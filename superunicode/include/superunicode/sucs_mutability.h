@@ -49,7 +49,15 @@ extern "C" {
 #define SUCS_MUTABILITY_POLICY_ACRONYM       "SUVMP"
 #define SUCS_MUTABILITY_POLICY_ANTITHESIS_OF "Unicode Stability Policy"
 
-/* Packed version identifier: 0x00MMmmPP (8 bits major/minor/patch each) */
+/* Packed version identifier: 0x00MMmmPP (8 bits major/minor/patch each).
+ * SuperUnicode 0.1.0 is the FIRST release: 0.0.0 is NOT a valid version,
+ * baseline, fallback, or initial state. SUCS_VERSION_PACK masks each field
+ * to 8 bits; values above 0x00FFFFFF are invalid packed representations.
+ * Rules take effect at their effective_version and remain in force until a
+ * later rule for the same character supersedes them (no end-version field).
+ * At equal versions, rules are ordered by insertion: the later-added rule
+ * wins. Exact duplicate rules are permitted (they encode repeated
+ * operations); the last one wins deterministically. */
 typedef uint32_t sucs_version_t;
 
 #define SUCS_VERSION_PACK(maj, min, patch) \
@@ -64,6 +72,11 @@ typedef uint32_t sucs_version_t;
 
 #define SUCS_VERSION_0_1_0   SUCS_VERSION_PACK(0u, 1u, 0u)
 #define SUCS_VERSION_CURRENT SUCS_VERSION_0_1_0
+#define SUCS_VERSION_MIN     SUCS_VERSION_0_1_0
+#define SUCS_VERSION_MAX     ((sucs_version_t)0x00FFFFFFu)
+#define SUCS_VERSION_IS_VALID(v) \
+    ((sucs_version_t)(v) >= SUCS_VERSION_MIN && \
+     (sucs_version_t)(v) <= SUCS_VERSION_MAX)
 
 /* Maximum number of relocation/rename hops resolved per query */
 #define SUCS_SUVMP_MAX_CHAIN_DEPTH 32u
@@ -126,7 +139,11 @@ typedef struct {
     const char         *name;
 } sucs_suvmp_rule_t;
 
-/* Detailed resolution record for a codepoint at a specific SU version */
+/* Detailed resolution record for a codepoint at a specific SU version.
+ * `mutated_in_version` is 0 only when no mutation rule (or baseline
+ * attribution) applies — it is an internal "none" sentinel, NOT version
+ * 0.0.0. `name` is a borrowed slice (UCD pool or rule name), valid while
+ * the registry/name pool lives, and `name_length` is its byte length. */
 typedef struct {
     sucs_suvmp_state_t  state;
     sucs_suvmp_reason_t reason;
@@ -268,7 +285,9 @@ const char *sucs_suvmp_get_name(const sucs_suvmp_registry_t *reg,
 
 /**
  * Copies the effective name at the specified version into out_buf as a
- * NUL-terminated string. Returns bytes copied, or 0 if unavailable/too small.
+ * NUL-terminated string. Returns bytes copied, or 0 if unavailable/too
+ * small; on every zero return out_buf[0] is set to '\0' when out_buf is
+ * non-NULL. Invalid versions are treated as "unavailable".
  */
 uint16_t sucs_suvmp_get_name_copy(const sucs_suvmp_registry_t *reg,
                                   sucs_version_t               version,
@@ -307,6 +326,7 @@ sucs_char_t sucs_suvmp_follow_merge(const sucs_suvmp_registry_t *reg,
  * Copies up to `capacity` entries into `out` (when non-NULL) and returns
  * the TOTAL number of matching rules, so callers can size buffers with a
  * NULL/0 query first. Passing reg == NULL uses the default registry.
+ * Invalid codepoints (trap/sentinel/out-of-range) yield 0.
  */
 size_t sucs_suvmp_get_history(const sucs_suvmp_registry_t *reg,
                               sucs_char_t                  cp,

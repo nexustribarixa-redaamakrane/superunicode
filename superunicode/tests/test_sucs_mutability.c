@@ -232,13 +232,14 @@ void test_merges_markers_and_history(void) {
     assert(sucs_suvmp_get_history(NULL, 0x2126u, NULL, 0u) == 1u);
 
     /* Version-aware history on a custom registry (the U+2118 example):
-     * allocate, rename at 0.1.0, rename again at 0.2.0. */
+     * allocate at 0.1.0, rename at 0.2.0, rename again at 0.3.0.
+     * 0.1.0 is the first legitimate SuperUnicode version. */
     {
         sucs_suvmp_rule_t buf[8];
         sucs_suvmp_registry_t reg;
-        sucs_version_t v00 = SUCS_VERSION_PACK(0u, 0u, 0u);
-        sucs_version_t v01 = SUCS_VERSION_PACK(0u, 1u, 0u);
-        sucs_version_t v02 = SUCS_VERSION_PACK(0u, 2u, 0u);
+        sucs_version_t v00 = SUCS_VERSION_PACK(0u, 1u, 0u);
+        sucs_version_t v01 = SUCS_VERSION_PACK(0u, 2u, 0u);
+        sucs_version_t v02 = SUCS_VERSION_PACK(0u, 3u, 0u);
         assert(sucs_suvmp_registry_init(&reg, buf, 8u, false) == SUCS_SUVMP_OK);
         assert(sucs_suvmp_allocate(&reg, v00, 0x2118u, "SCRIPT CAPITAL P") == SUCS_SUVMP_OK);
         assert(sucs_suvmp_rename(&reg, v01, 0x2118u, "WEIERSTRASS ELLIPTIC FUNCTION",
@@ -257,6 +258,22 @@ void test_merges_markers_and_history(void) {
         assert_suvmp_name(&reg, v00, 0x2118u, "SCRIPT CAPITAL P");
         assert_suvmp_name(&reg, v01, 0x2118u, "WEIERSTRASS ELLIPTIC FUNCTION");
         assert_suvmp_name(&reg, v02, 0x2118u, "WEIERSTRASS ELLIPTIC FUNCTION SYMBOL");
+        /* 0.0.0 and out-of-range packed versions are never valid. */
+        {
+            sucs_suvmp_resolution_t inv;
+            sucs_version_t bad = SUCS_VERSION_PACK(0u, 0u, 0u);
+            assert(sucs_suvmp_allocate(&reg, bad, 0x00130099u, "BAD") ==
+                   SUCS_SUVMP_ERR_INVALID_ARG);
+            assert(sucs_suvmp_allocate(&reg, 0x01000000u, 0x00130099u, "BAD") ==
+                   SUCS_SUVMP_ERR_INVALID_ARG);
+            assert(sucs_suvmp_resolve(&reg, bad, 0x2118u, &inv) == false);
+            assert(inv.state == SUCS_SUVMP_STATE_UNALLOCATED &&
+                   inv.queried_version == bad && inv.name == NULL);
+            assert(sucs_suvmp_get_name(&reg, bad, 0x2118u, NULL) == NULL);
+            assert(sucs_suvmp_follow_relocation(&reg, bad, 0x2118u) ==
+                   SUCS_INVALID_CODEPOINT);
+            assert(reg.count == 3u);
+        }
     }
 
     printf("[PASS] test_merges_markers_and_history\n");

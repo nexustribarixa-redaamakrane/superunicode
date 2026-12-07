@@ -26,6 +26,7 @@
  * they must stay active even when the Release build defines NDEBUG. */
 #undef NDEBUG
 #include <assert.h>
+#include <string.h>
 #include "superunicode/superunicode.h" // IWYU pragma: keep
 #include "superunicode/sucs_trap.h"     // IWYU pragma: keep
 #include "sutf.h"                       // IWYU pragma: keep
@@ -81,6 +82,7 @@
 #include "sutr/sutr_sumnls.h"           // IWYU pragma: keep
 #include "sutr/sutr_sucm.h"             // IWYU pragma: keep
 #include "sutr/sutr_oktp.h"             // IWYU pragma: keep
+#include "strata/strata.h"              // IWYU pragma: keep
 
 int main(void) {
 
@@ -1038,6 +1040,29 @@ int main(void) {
         assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_CURRENT, 0x0041u) == true);
         assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_CURRENT, 0x0149u) == false);
         assert(sucs_suvmp_follow_relocation(NULL, SUCS_VERSION_CURRENT, 0x212Bu) == 0x00120020u);
+    }
+
+    /* --- STRATA (character version control) coexists -------------------- */
+    {
+        static strata_revision_t s_revs[4];
+        static strata_change_t s_changes[16];
+        static char s_pool[1024];
+        static strata_change_t s_staged[8];
+        static strata_branch_t s_branches[2];
+        static strata_tag_t s_tags[2];
+        static sucs_suvmp_rule_t s_scratch[32];
+        strata_repo_t repo;
+        strata_rev_id_t base = STRATA_REV_NONE;
+        const char *base_name = NULL;
+        uint16_t base_len = 0u;
+        assert(strata_repo_init(&repo, s_revs, 4, s_changes, 16, s_pool, 1024,
+                                s_staged, 8, s_branches, 2, s_tags, 2) == STRATA_OK);
+        assert(strata_create_baseline(&repo, 1u, "baseline", 8u, "test", 4u,
+                                      &base) == STRATA_OK);
+        assert(strata_name_at(&repo, base, 0x0041u, s_scratch, 32,
+                              &base_name, &base_len) == STRATA_OK);
+        assert(base_len == 22u && memcmp(base_name, "LATIN CAPITAL LETTER A", 22) == 0);
+        assert(strata_revision_count(&repo) == 1u);
     }
 
     printf("[PASS] test_unified (all module headers coexist in one TU)\n");

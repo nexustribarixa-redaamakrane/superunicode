@@ -119,6 +119,7 @@ $Pages['ucd/naming'] = @{
                 '<strong>SUVMP</strong> (SuperUnicode Versioned Mutability Policy) is the antithesis of a freeze-forever name policy: wrong, misrepresentative or deprecated names and allocations are renamed, deleted or relocated under version control.'
                 'Every 0.1.0 rectification is recorded with its reason in <span class="mono">sucd/NamesList.txt</span>; the generated C name database (<span class="mono">sucs_ucd_names</span>, 41,214 entries) carries the effective names, and every codepoint&rsquo;s full mutation sequence is queryable via <span class="mono">sucs_suvmp_get_history</span>.'
                 'Old Unicode names are preserved as aliases in <span class="mono">names/NameAliases.txt</span> and superseded mappings in <span class="mono">mappings/OBSOLETE.txt</span> &mdash; nothing is silently rewritten.'
+                '<strong>STRATA</strong> (SUAS-023) versions the repertoire itself: Git-like revisions, branches, tags, diffs and merges over character changes, so any codepoint can be queried at any historical revision.'
             )
         }
     )

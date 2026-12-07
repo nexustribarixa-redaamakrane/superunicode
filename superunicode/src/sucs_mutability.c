@@ -524,6 +524,20 @@ static int suvmp_validate_cp(sucs_char_t cp) {
     return SUCS_SUVMP_OK;
 }
 
+/* Version 0.0.0 is never a valid SuperUnicode version: 0.1.0 is the
+ * first release. Values above the packed 24-bit representation are also
+ * invalid. There is deliberately no "implicit initial state" fallback. */
+static bool suvmp_version_valid(sucs_version_t v) {
+    return SUCS_VERSION_IS_VALID(v);
+}
+
+/* A registry with rules but no backing array is malformed, not empty.
+ * Public queries must fail rather than read a NULL array. */
+static bool suvmp_registry_usable(const sucs_suvmp_registry_t *reg) {
+    return reg != NULL &&
+           (reg->count == 0u || reg->rules != NULL);
+}
+
 static void suvmp_reset_resolution(sucs_suvmp_resolution_t *res,
                                    sucs_version_t           version,
                                    sucs_char_t              cp) {
@@ -787,14 +801,21 @@ int sucs_suvmp_registry_init(sucs_suvmp_registry_t *reg,
 
 int sucs_suvmp_add_rule(sucs_suvmp_registry_t   *reg,
                         const sucs_suvmp_rule_t *rule) {
-    if (reg == NULL || rule == NULL) {
+    if (reg == NULL || rule == NULL || reg->rules == NULL) {
         return SUCS_SUVMP_ERR_NULL;
     }
-    if (reg->rules == NULL || reg->count >= reg->capacity) {
+    if (reg->count >= reg->capacity) {
         return SUCS_SUVMP_ERR_FULL;
     }
 
     int cp_check = SUCS_SUVMP_OK;
+    if (!suvmp_version_valid(rule->effective_version)) {
+        return SUCS_SUVMP_ERR_INVALID_ARG;
+    }
+    if ((int)rule->reason < (int)SUCS_SUVMP_REASON_NONE ||
+        (int)rule->reason > (int)SUCS_SUVMP_REASON_REPLACEMENT) {
+        return SUCS_SUVMP_ERR_INVALID_ARG;
+    }
     switch (rule->action) {
         case SUCS_SUVMP_ACTION_ALLOCATE:
             cp_check = suvmp_validate_cp(rule->target_cp);
@@ -936,7 +957,8 @@ bool sucs_suvmp_resolve(const sucs_suvmp_registry_t *reg,
         (reg != NULL) ? reg : sucs_suvmp_default_registry();
 
     suvmp_reset_resolution(out_res, version, cp);
-    if (suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
+    if (!suvmp_version_valid(version) || !suvmp_registry_usable(active_reg) ||
+        suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
         return false;
     }
 
@@ -977,6 +999,7 @@ uint16_t sucs_suvmp_get_name_copy(const sucs_suvmp_registry_t *reg,
     }
 
     if (res.name_length >= buf_size) {
+        out_buf[0] = '\0';
         return 0u;
     }
 
@@ -1000,7 +1023,9 @@ sucs_char_t sucs_suvmp_follow_relocation(const sucs_suvmp_registry_t *reg,
     const sucs_suvmp_registry_t *active_reg =
         (reg != NULL) ? reg : sucs_suvmp_default_registry();
 
-    if (suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
+    if (!suvmp_version_valid(version) ||
+        !suvmp_registry_usable(active_reg) ||
+        suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
         return SUCS_INVALID_CODEPOINT;
     }
 
@@ -1029,7 +1054,9 @@ sucs_char_t sucs_suvmp_follow_merge(const sucs_suvmp_registry_t *reg,
     const sucs_suvmp_registry_t *active_reg =
         (reg != NULL) ? reg : sucs_suvmp_default_registry();
 
-    if (suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
+    if (!suvmp_version_valid(version) ||
+        !suvmp_registry_usable(active_reg) ||
+        suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
         return SUCS_INVALID_CODEPOINT;
     }
 
@@ -1062,8 +1089,13 @@ size_t sucs_suvmp_get_history(const sucs_suvmp_registry_t *reg,
     size_t i;
 
     /* Registry order is chronological (sorted by effective_version on
-     * insertion), so a single forward scan yields the version sequence
-     * of every mutation that named this codepoint as source or target. */
+     * insertion; later insertion wins ties), so a single forward scan
+     * yields the version sequence of every mutation that named this
+     * codepoint as source or target. */
+    if (!suvmp_registry_usable(active_reg) ||
+        suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
+        return 0u;
+    }
     for (i = 0u; i < active_reg->count; i++) {
         const sucs_suvmp_rule_t *r = &active_reg->rules[i];
         if (r->source_cp != cp && r->target_cp != cp) {

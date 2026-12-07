@@ -418,5 +418,33 @@ add_subdirectory(sust)
 add_subdirectory(suf)
 add_subdirectory(sutf_convert)
 
+# ── STRATA (SUAS-023) ─────────────────────────────────────────────
+# SuperUnicode Character Version Control System: Git-like revisions,
+# branches, tags, diffs and merges over the character repertoire.
+# STRATA records history; SUVMP (in superunicode_static) defines the
+# character-level mutations and resolves historical state.
+add_library(strata_static STATIC
+    src/strata/strata.c
+)
+
+target_include_directories(strata_static PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/superunicode/include)
+target_link_libraries(strata_static PUBLIC superunicode_static)
+if(MSVC)
+    target_compile_options(strata_static PRIVATE /X)
+else()
+    target_compile_options(strata_static PRIVATE -std=c99 -nostdlib -ffreestanding)
+endif()
+
+add_executable(test_strata tests/test_strata.c)
+target_link_libraries(test_strata PRIVATE strata_static)
+add_test(NAME test_strata COMMAND test_strata)
+
+add_executable(test_strata_suvmp tests/test_strata_suvmp.c)
+target_link_libraries(test_strata_suvmp PRIVATE strata_static)
+add_test(NAME test_strata_suvmp COMMAND test_strata_suvmp)
+
+
 # Unified header-coexistence test (all module headers in one TU)
 add_subdirectory(unified)
