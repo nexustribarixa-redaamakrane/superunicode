@@ -1,7 +1,7 @@
 ﻿<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Naming â€” Machine-Instruction Database</title>
-<meta name='description' content='NamesList, name aliases, and how names are assigned and stabilized.'>
+<title>Naming — Machine-Instruction Database</title>
+<meta name='description' content='The master NamesList, name aliases, and the SUVMP rectification policy.'>
 <link rel='icon' href='../favicon.ico' sizes='16x16 32x32 48x48'>
 <link rel='icon' href='../favicon.svg' type='image/svg+xml'>
 <link rel='apple-touch-icon' href='../assets/img/logo.png'>
@@ -31,8 +31,8 @@
  &raquo; <a href='../index.html'>Machine-Instruction Database</a>
  &raquo; Naming</nav>
 <h1>Naming</h1>
-<p class='subtitle'>How codepoints get their names, and why those names never change.</p>
-<p>Names live in <span class="mono">names/NamesList.txt</span>, with alternates in <span class="mono">names/NameAliases.txt</span>. In 0.1.0 the registry blocks and the Sentinel carry names; per-codepoint names arrive with native allocations in 0.2.0.</p>
+<p class='subtitle'>How codepoints get their names, and how SUVMP governs rectifications.</p>
+<p>The master per-codepoint list is <span class="mono">sucd/NamesList.txt</span>: all 41,406 Unicode 18.0 bridge entries plus 265 SuperUnicode allocations (SCP directives, the BANcode registry, native allocations, traps and the Sentinel). Block-level starter names live in <span class="mono">names/NamesList.txt</span> and old-to-effective aliases in <span class="mono">names/NameAliases.txt</span>. Names carry the <strong>SUVMP 0.1.0</strong> rectifications: 7 wrong or misrepresentative names corrected (e.g. U+FE18 &ldquo;BRAKCET&rdquo; &rarr; &ldquo;BRACKET&rdquo;, U+034F &rarr; COMBINING GRAPHEME SEPARATOR INHIBITOR), 9 deprecated codepoints deleted, and U+212B ANGSTROM SIGN relocated to the native archive <span class="mono">0x00120020</span>.</p>
 <div class="table-wrap"><table class="plain"><thead><tr>
 <th>Name</th>
 <th>Codepoint</th>
@@ -62,11 +62,11 @@
 <td><span class="mono">0x7FFFFFFF</span></td>
 </tr>
 </tbody></table></div>
-<h2>Stability</h2>
+<h2>SUVMP rectifications</h2>
 <ul>
-<li>Names, once assigned, are permanent and unique within the space.</li>
-<li>Names are stable across versions: a codepoint never changes name, and a name is never reused.</li>
-<li>Aliases may be added but never removed.</li>
+<li><strong>SUVMP</strong> (SuperUnicode Versioned Mutability Policy) is the antithesis of a freeze-forever name policy: wrong, misrepresentative or deprecated names and allocations are renamed, deleted or relocated under version control.</li>
+<li>Every 0.1.0 rectification is recorded with its reason in <span class="mono">sucd/NamesList.txt</span>; the generated C name database (<span class="mono">sucs_ucd_names</span>, 41,222 entries) carries the effective names.</li>
+<li>Old Unicode names are preserved as aliases in <span class="mono">names/NameAliases.txt</span> and superseded mappings in <span class="mono">mappings/OBSOLETE.txt</span> &mdash; nothing is silently rewritten.</li>
 </ul>
 </main>
 <footer class='site-footer'><div class='footer-inner'>

@@ -24,7 +24,7 @@ The bridge range `0x00000000`–`0x0010FFFF` is 1:1 with Unicode **by position**
 | `SUCS_UNICODE_VERSION_MAJOR` / `_MINOR` | `18` / `0` | Unicode release the UCS/UCB data is synchronized with |
 | `SUCS_UCD_UNICODE_VERSION` | `1800` | Same, packed as `major * 100 + minor` |
 | `SUCS_UCD_BLOCK_COUNT` | `353` | Unicode blocks in `sucs_compat.h` |
-| `SUCS_UCD_NAME_COUNT` | `41232` | Named codepoints in `sucs_ucd_names.h` |
+| `SUCS_UCD_NAME_COUNT` | `41222` | Named codepoints in `sucs_ucd_names.h` (SUVMP 0.1.0 effective) |
 
 - `sucs_compat.h` — per-block `SUCS_UCD_BLOCK_*_MIN/_MAX` defines plus a sorted `sucs_ucd_blocks[]` table with `sucs_ucd_block_lookup()` (binary search; the table must stay strictly ascending and non-overlapping).
 - `sucs_ucd_names.h/.c` — generated character-name database (`sucs_ucd_get_name()`, `sucs_ucd_name_length()`, `sucs_ucd_get_name_copy()`). The name pool is packed **without** NUL terminators, so `sucs_ucd_get_name()` returns a length-bounded slice; use `sucs_ucd_get_name_copy()` for a NUL-terminated string.

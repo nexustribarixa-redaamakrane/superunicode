@@ -212,7 +212,7 @@ static const sucpm_bridge_range_t g_sucpm_bridge[] = {
                           SUCPM_F_ALPHABETIC | SUCPM_F_LOWERCASE |
                           SUCPM_M_BIDI(SUCPM_BIDI_LTR) |
                           SUCPM_M_SCR(SUCPM_SCRIPT_LATIN) },
-    { 0x0149u, 0x017Fu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_LU) |
+    { 0x014Au, 0x017Fu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_LU) |
                           SUCPM_F_ALPHABETIC | SUCPM_F_UPPERCASE |
                           SUCPM_M_BIDI(SUCPM_BIDI_LTR) |
                           SUCPM_M_SCR(SUCPM_SCRIPT_LATIN) },
@@ -439,9 +439,7 @@ static const sucpm_bridge_range_t g_sucpm_bridge[] = {
     { 0x2069u, 0x2069u, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_CF) |
                           SUCPM_F_DEFAULT_IGNORABLE | SUCPM_F_BIDI_CONTROL |
                           SUCPM_M_LB(SUCPM_LB_CM) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
-    { 0x206Au, 0x206Fu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_CF) |
-                          SUCPM_F_DEFAULT_IGNORABLE | SUCPM_F_BIDI_CONTROL |
-                          SUCPM_M_LB(SUCPM_LB_CM) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
+    /* 0x206A-0x206F deleted by SUVMP 0.1.0: no property entry remains. */
 
     /* ── Currency symbols ── */
     { 0x20A0u, 0x20BFu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SC) |
@@ -496,7 +494,7 @@ static const sucpm_bridge_range_t g_sucpm_bridge[] = {
     { 0x2124u, 0x2124u, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
                           SUCPM_F_MATH | SUCPM_M_MC(SUCPM_MC_N) |
                           SUCPM_M_LB(SUCPM_LB_AL) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
-    { 0x2125u, 0x212Bu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
+    { 0x2125u, 0x212Au, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
                           SUCPM_M_LB(SUCPM_LB_AL) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
     { 0x212Cu, 0x212Cu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
                           SUCPM_F_MATH | SUCPM_M_MC(SUCPM_MC_N) |

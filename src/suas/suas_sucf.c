@@ -267,7 +267,7 @@ static const sucf_decomp_t SUCF_DECOMP_TABLE[] = {
     /* Singleton composition exclusions (decompose but never recompose) */
     { 0x2126, 0x03A9, 0x0000 }, /* Ω OHM SIGN → Ω */
     { 0x212A, 0x004B, 0x0000 }, /* K KELVIN SIGN → K */
-    { 0x212B, 0x00C5, 0x0000 }, /* Å ANGSTROM SIGN → Å */
+    /* U+212B ANGSTROM SIGN removed: relocated by SUVMP 0.1.0 to 0x00120020. */
 };
 
 /* ── Whether a codepoint is excluded from composition ────────────────

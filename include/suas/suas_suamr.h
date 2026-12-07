@@ -173,7 +173,7 @@ typedef enum {
 #define SUAMR_CCC_ABOVE          230u /* all other above marks               */
 
 /* ── CGJ and the transients (§5) ──────────────────────────────────── */
-#define SUAMR_CGJ                0x0000034FUL /* COMBINING GRAPHEME JOINER */
+#define SUAMR_CGJ                0x0000034FUL /* COMBINING GRAPHEME SEPARATOR INHIBITOR */
 #define SUAMR_SHADDA_CP          0x00000651UL /* ARABIC SHADDA             */
 
 /* ── Verification outcomes (§9) ───────────────────────────────────── */

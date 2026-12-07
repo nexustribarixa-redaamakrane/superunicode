@@ -105,7 +105,7 @@ terminal cursor from grid width, never from storage width.
 | `H` | **Halfwidth** | 1 | Compatibility forms with `<narrow>` decomposition, `U+20A9 ₩ WON SIGN` |
 | `W` | **Wide** | 2 | Han ideographs, Hangul, half-to-fullwidth CJK, Emoji_Presentation |
 | `Na` | **Narrow** | 1 | ASCII, most Latin-1 (e.g. `U+00A5 ¥`) |
-| `A` | **Ambiguous** | 1 or 2 by context | `U+01D4`, `U+212B Å` |
+| `A` | **Ambiguous** | 1 or 2 by context | `U+01D4` |
 | `N` | **Neutral** | 1 | Neither wide nor narrow (most other codepoints; `U+01D3`, `U+00C5`) |
 
 The class values are modeled on the Unic Econf East_Asian_Width property. The
@@ -166,7 +166,7 @@ UAX #11 and its companion UTS #51:
 - **`Na` (Narrow):** ASCII, Latin-1 (including `U+00A5 ¥`), and the vast
   majority of non-CJK letters and digits which carry a narrow advance.
 - **`A` (Ambiguous):** codepoints that may be narrow or wide, resolved per
-  §5.2. Examples include `U+01D4`, `U+212B Å ANGSTROM SIGN`.
+  §5.2. Examples include `U+01D4`.
 - **`N` (Neutral):** the default for most remaining codepoints, including
   `U+01D3`, `U+00C5 Å` (whose decomposition starts with a Narrow form), and
   the General Punctuation controls.
@@ -196,9 +196,11 @@ the context atom.
 ### 5.3 Canonical Equivalence Is Not Preserved
 
 The width class is **not** preserved under canonical equivalence. Example:
-`U+00C5 Å` is `N`, while its compatiblity counterpart `U+212B Å ANGSTROM
-SIGN` is `A`. Classify the accepted codepoint directly; do not normalize
-before classifying, or the grid metric will be wrong.
+`U+00C5 Å` is `N`, while its former compatiblity counterpart `U+212B Å
+ANGSTROM SIGN` — relocated by SUVMP 0.1.0 to the native archive codepoint
+`0x00120020` — now falls to the bridge default `Na` at its old slot.
+Classify the accepted codepoint directly; do not normalize before
+classifying, or the grid metric will be wrong.
 
 ### 5.4 Zone Dispatch (64-bit SUCS)
 

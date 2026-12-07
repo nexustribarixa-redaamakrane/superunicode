@@ -284,7 +284,7 @@ static int sts_is_format(uint32_t c)
 {
     return c == 0x00AD || c == 0x061C || c == 0x180E || c == 0x200B ||
            sts_in(c, 0x200E, 0x200F) || sts_in(c, 0x202A, 0x202E) ||
-           sts_in(c, 0x2060, 0x2064) || sts_in(c, 0x2066, 0x206F) ||
+           sts_in(c, 0x2060, 0x2064) || sts_in(c, 0x2066, 0x2069) ||
            c == 0xFEFF || sts_in(c, 0xFFF9, 0xFFFB) ||
            sts_in(c, 0x110BD, 0x110BD) || c == 0x13430;
 }
@@ -604,7 +604,7 @@ suas_sts_gcb_t suas_sts_classify_grapheme(sucs_ex_char_t cp)
         c == 0x00AD || c == 0x061C || c == 0x180E || c == 0x200B ||
         sts_in(c, 0x200E, 0x200F) || sts_in(c, 0x2028, 0x2029) ||
         sts_in(c, 0x202A, 0x202E) || sts_in(c, 0x2060, 0x2064) ||
-        sts_in(c, 0x2066, 0x206F) || c == 0xFEFF ||
+        sts_in(c, 0x2066, 0x2069) || c == 0xFEFF ||
         sts_in(c, 0xFFF9, 0xFFFB))
         return SUAS_STS_GCB_CONTROL;
     return SUAS_STS_GCB_OTHER;

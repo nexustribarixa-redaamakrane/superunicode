@@ -15,7 +15,7 @@
 #define EXPECT_UNICODE_MAJOR 18
 #define EXPECT_UNICODE_MINOR 0
 #define EXPECT_BLOCK_COUNT   353
-#define EXPECT_NAME_COUNT    41232
+#define EXPECT_NAME_COUNT    41222 /* 41232 raw U18 names - 9 SUVMP deletions - 1 relocation */
 
 void test_ext_ucd_version(void) {
     assert(EXTSUCS_UNICODE_VERSION_MAJOR == EXPECT_UNICODE_MAJOR);
@@ -69,6 +69,10 @@ void test_ext_unicode18_names(void) {
     assert_ext_name(0x191A0, "JURCHEN RADICAL-01");
     assert_ext_name(0x1D250, "MUSICAL SYMBOL COMBINING FLAG-6");
     assert_ext_name(0x1DB00, "LEIBNIZIAN EQUALS SIGN");
+
+    /* SUVMP 0.1.0 effective names are baked into the shared database */
+    assert_ext_name(0x2118, "WEIERSTRASS ELLIPTIC FUNCTION");
+    assert(extsucs_ucd_get_name(0x212BULL) == NULL);
 
     printf("[PASS] test_ext_unicode18_names\n");
 }

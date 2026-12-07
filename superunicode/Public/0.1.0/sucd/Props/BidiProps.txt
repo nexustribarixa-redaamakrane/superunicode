@@ -68,7 +68,9 @@ FF5D;MIRRORED    # fullwidth right curly bracket
 # Latin script (strong LTR)
 0041-005A;LTR
 0061-007A;LTR
-00C0-024F;LTR
+00C0-0148;LTR
+014A-024F;LTR
+# (0149 deleted by SUVMP 0.1.0: unallocated, default applies)
 # Greek
 0370-03FF;LTR
 # Cyrillic
@@ -76,10 +78,13 @@ FF5D;MIRRORED    # fullwidth right curly bracket
 # Latin Extended Additional
 1E00-1EFF;LTR
 # General script ranges (LTR)
-2000-206F;NEUTRAL
+2000-2069;NEUTRAL
+# (206A-206F deleted by SUVMP 0.1.0: unallocated, default applies)
 
 # Arabic script (right-to-left, letters carry ARABIC_AL)
-0600-06FF;ARABIC_AL
+0600-0672;ARABIC_AL
+0674-06FF;ARABIC_AL
+# (0673 deleted by SUVMP 0.1.0: unallocated, default applies)
 0750-077F;ARABIC_AL
 08A0-08FF;ARABIC_AL
 FB50-FDFF;ARABIC_AL

@@ -391,7 +391,7 @@ static const sdf_crange_t SDF_BIDI_CLASS[] = {
     { 0x2067, 0x2067, SUAS_SDF_BIDI_RLI },
     { 0x2068, 0x2068, SUAS_SDF_BIDI_FSI },
     { 0x2069, 0x2069, SUAS_SDF_BIDI_PDI },
-    { 0x206A, 0x206F, SUAS_SDF_BIDI_BN },
+    /* 0x206A-0x206F deleted by SUVMP 0.1.0: no Bidi entry remains. */
     { 0x3000, 0x3000, SUAS_SDF_BIDI_WS },
     { 0xFEFF, 0xFEFF, SUAS_SDF_BIDI_BN },
     { 0x0300, 0x036F, SUAS_SDF_BIDI_NSM },

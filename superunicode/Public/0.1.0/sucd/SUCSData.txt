@@ -3,13 +3,37 @@
 #   type 0 = printable native allocation (cursor advances)
 #   type 1 = control / machine instruction (cursor does NOT advance)
 # Ranges follow the architecture memory:
-#   Unicode Bridge  0x00000000-0x0010FFFF  (1:1 with Unicode, type 0)
+#   Unicode Bridge  0x00000000-0x0010FFFF  (1:1 with Unicode, type 0;
+#                                          SUVMP 0.1.0 exceptions below)
 #   SCP             0x00110000-0x0011FFFF  (control plane, type 1)
 #   Native          0x00120000-0x7FFFFFFF  (native allocations)
 #   Traps           0x7FFFFFF0-0x7FFFFFFE  (type 1)
 #   Sentinel        0x7FFFFFFF             (SUCS_CP_SENTINEL, not an allocation)
 00000000-0010FFFF;UNICODE BRIDGE;0
-00110000-0011FFFF;SUPERUNICODE CONTROL PLANE;1
+# SUVMP 0.1.0 exceptions (override the enclosing bridge/native ranges):
+# renames keep their slot; deleted and relocated-away codepoints are
+# unallocated (type 1); native allocations are type 0.
+00000149;<deleted>;1
+000001A2;LATIN CAPITAL LETTER GHA;0
+000001A3;LATIN SMALL LETTER GHA;0
+0000034F;COMBINING GRAPHEME SEPARATOR INHIBITOR;0
+00000673;<deleted>;1
+0000206A;<deleted>;1
+0000206B;<deleted>;1
+0000206C;<deleted>;1
+0000206D;<deleted>;1
+0000206E;<deleted>;1
+0000206F;<deleted>;1
+00002118;WEIERSTRASS ELLIPTIC FUNCTION;0
+0000212B;<relocated>;1
+0000A015;YI SYLLABLE ITERATION MARK;0
+0000FE18;PRESENTATION FORM FOR VERTICAL RIGHT WHITE LENTICULAR BRACKET;0
+0000FEFF;BYTE ORDER MARK;0
+000E0001;<deleted>;1
+00120000;SUCS PROTOTYPE SEAL;0
+00120001;SUCS VERSION MARKER;0
+00120020;DEPRECATED ANGSTROM SIGN ARCHIVE;0
+00110000-0011FFFF;SYSTEM CONTROL PLANE;1
 0011A000-0011A7FF;BANCODE BLOCK (B+);1
 0011A800-0011ABFF;WARNCODE BLOCK (W+);1
 0011AC00-0011ADFF;COMCODE BLOCK (C+);1

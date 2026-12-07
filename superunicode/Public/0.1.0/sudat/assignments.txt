@@ -4,3 +4,10 @@
 # 0x0011A800-0x0011ABFF, COMcode 0x0011AC00-0x0011ADFF, SOFTcode
 # 0x0011AE00-0x0011AEFF. Slots below 0x0011A000 are reserved for
 # future registry blocks; see control/SCP.txt.
+#
+# SUVMP 0.1.0 native allocations (outside the SCP registry):
+#   00120000  SUCS PROTOTYPE SEAL
+#   00120001  SUCS VERSION MARKER
+#   00120020  DEPRECATED ANGSTROM SIGN ARCHIVE (relocated from U+212B)
+# SUVMP 0.1.0 bridge deletions (unallocated):
+#   00000149 00000673 0000206A-0000206F 000E0001 0000212B (relocated away)

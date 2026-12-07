@@ -160,7 +160,7 @@ $Pages['encoding/sgw'] = @{
             @('<span class="mono">H</span> (Halfwidth)', '1', '<span class="mono">U+20A9 &#8361;</span>')
             @('<span class="mono">W</span> (Wide)', '2', 'Han ranges (incl. unassigned), Emoji_Presentation')
             @('<span class="mono">Na</span> (Narrow)', '1', '<span class="mono">U+00A5 &yen;</span>')
-            @('<span class="mono">A</span> (Ambiguous)', '1 or 2 (context-dependent)', '<span class="mono">U+212B &#8491;</span>, <span class="mono">U+01D4</span>')
+            @('<span class="mono">A</span> (Ambiguous)', '1 or 2 (context-dependent)', '<span class="mono">U+01D4</span>')
             @('<span class="mono">N</span> (Neutral)', '1', '<span class="mono">U+00C5 &Aring;</span>, <span class="mono">U+01D3</span>')
         ) }
         @{ t = 'ul'; items = @(
@@ -218,7 +218,7 @@ $Pages['encoding/scf'] = @{
         @{ t = 'ul'; items = @(
             '<strong>CCC reordering</strong> &mdash; marks sort ascending by Canonical Combining Class; swap iff <span class="mono">CCC_A &gt; CCC_B</span> and <span class="mono">CCC_B &ne; 0</span>; stable for equal classes; starters never move.'
             '<strong>Hangul</strong> &mdash; syllables <span class="mono">0xAC00&ndash;0xD7A3</span> decompose algorithmically (no table rows); SUCF-C composes L+V and LV+T arithmetically.'
-            '<strong>Composition exclusions</strong> &mdash; singletons (e.g. <span class="mono">U+212B &Aring;</span>) and non-starter exclusions never recompose.'
+            '<strong>Composition exclusions</strong> &mdash; singletons (e.g. <span class="mono">U+2126 &Omega;</span>) and non-starter exclusions never recompose.'
             '<strong>SCP immunity</strong> &mdash; SCP <span class="mono">0x00110000&ndash;0x0011FFFF</span>, BANcodes, Trap and Sentinel pass through untouched and never disturb combining state.'
             '<strong>Stream-safe</strong> &mdash; 30 non-starters per run; <strong>quick check</strong> returns YES/NO/MAYBE; streaming equals bulk transform.'
         ) }

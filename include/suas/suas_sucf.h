@@ -52,7 +52,7 @@ typedef uint64_t sucs_ex_char_t;
 #define SUCF_HANGUL_N_COUNT     (SUCF_HANGUL_V_COUNT * SUCF_HANGUL_T_COUNT)
 
 /* ── Combining / control special codepoints ──────────────────────── */
-#define SUCF_CP_CGJ             0x034FUL   /* COMBINING GRAPHEME JOINER */
+#define SUCF_CP_CGJ             0x034FUL   /* COMBINING GRAPHEME SEPARATOR INHIBITOR */
 #define SUCF_CP_MAXCCC          0xFEUL     /* largest legal CCC (254)  */
 
 /* ── Stream-safe combining window bound (UAX #15 convention) ────────

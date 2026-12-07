@@ -1,4 +1,4 @@
-# SCP.txt - SuperUnicode Control Plane layout (starter)
+# SCP.txt - System Control Plane layout (starter)
 # The control plane is the machine-instruction registry of Base SUCS.
 PLANE         00110000-0011FFFF   Control
 RESERVED      00110000-0011A000   Future registry blocks

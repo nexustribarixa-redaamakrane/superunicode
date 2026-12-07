@@ -19,6 +19,30 @@ SRC_DIR = os.path.join(PROJECT_ROOT, "src")
 # Unicode release the UCS/UCB name database is generated from.
 SUCD_UNICODE_VERSION = "18.0"
 
+# SuperUnicode Versioned Mutability Policy (SUVMP) 0.1.0 rectifications,
+# applied to the Unicode 18.0 baseline so the generated database carries the
+# EFFECTIVE SuperUnicode 0.1.0 names (the same rectifications recorded as
+# rules in src/sucs_mutability.c and in Public/0.1.0/sucd/NamesList.txt):
+#   - RENAMES:    codepoint -> effective name (old UCD name preserved in
+#                 NameAliases.txt / NamesList.txt annotations)
+#   - DELETIONS:  deprecated codepoints removed from the database entirely
+#   - RELOCATIONS: source codepoint removed; the character lives at the
+#                 native archive codepoint (outside the bridge table)
+SUVMP_RENAMES = {
+    0xFE18: "PRESENTATION FORM FOR VERTICAL RIGHT WHITE LENTICULAR BRACKET",
+    0x2118: "WEIERSTRASS ELLIPTIC FUNCTION",
+    0x034F: "COMBINING GRAPHEME SEPARATOR INHIBITOR",
+    0x01A2: "LATIN CAPITAL LETTER GHA",
+    0x01A3: "LATIN SMALL LETTER GHA",
+    0xA015: "YI SYLLABLE ITERATION MARK",
+    0xFEFF: "BYTE ORDER MARK",
+}
+SUVMP_DELETIONS = {0x0149, 0x0673, 0x206A, 0x206B, 0x206C, 0x206D,
+                   0x206E, 0x206F, 0xE0001}
+SUVMP_RELOCATIONS = {
+    0x212B: 0x00120020,  # ANGSTROM SIGN -> DEPRECATED ANGSTROM SIGN ARCHIVE
+}
+
 def detect_version(path, fallback):
     """Recover the Unicode version from a versioned UCD path (…/18.0.0/…)."""
     m = re.search(r"(\d+)\.(\d+)\.(\d+)", str(path).replace("\\", "/"))
@@ -51,6 +75,10 @@ def parse_udata(path):
                 continue
             if name == "<control>" or not name:
                 continue
+            # SUVMP 0.1.0 effective rectifications (see tables above).
+            if cp in SUVMP_DELETIONS or cp in SUVMP_RELOCATIONS:
+                continue
+            name = SUVMP_RENAMES.get(cp, name)
             entries.append((cp, name))
     entries.sort(key=lambda x: x[0])
     return entries
@@ -76,6 +104,11 @@ def write_header(count, out_path, version):
         f.write("#endif\n\n")
         f.write("/* ========================================================================\n")
         f.write(f" * Unicode Character Database Name Lookup (Unicode {version})\n")
+        f.write(" *\n")
+        f.write(" * Names carry the SUVMP 0.1.0 effective rectifications (renames,\n")
+        f.write(" * deletions, and the U+212B relocation) defined in\n")
+        f.write(" * tools/gen_ucd_names.py and src/sucs_mutability.c; this is the\n")
+        f.write(" * effective SuperUnicode 0.1.0 database, not raw UCD parity.\n")
         f.write(" *\n")
         f.write(" * Provides codepoint -> character name resolution for all named\n")
         f.write(" * codepoints in the Unicode Compatibility Range (0x000000 - 0x10FFFF).\n")
@@ -125,6 +158,8 @@ def write_source(pool, index, out_path, version):
         f.write("#include <stdbool.h>\n\n")
         f.write("/* ========================================================================\n")
         f.write(f" * Auto-generated Unicode {version} Character Name Database\n")
+        f.write(" * SUVMP 0.1.0 rectifications applied (see tools/gen_ucd_names.py);\n")
+        f.write(" * this is the effective SuperUnicode 0.1.0 name database.\n")
         f.write(f" * Source: https://www.unicode.org/Public/{version}.0/ucd/UnicodeData.txt\n")
         f.write(f" * Entries: {len(index)} named codepoints\n")
         f.write(f" * Pool size: {len(pool)} bytes\n")

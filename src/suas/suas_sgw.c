@@ -36,8 +36,8 @@ static const sgw_range_t SGW_BRIDGE_TABLE[] = {
     /* Halfwidth: U+20A9 WON SIGN (per EAW H rule without <narrow>). */
     { 0x20A9, 0x20A9, SUAS_SGW_W_HALFWIDTH },
 
-    /* Ambiguous: U+212B ANGSTROM SIGN. */
-    { 0x212B, 0x212B, SUAS_SGW_W_AMBIGUOUS },
+    /* U+212B ANGSTROM SIGN was relocated by SUVMP 0.1.0 to the native
+     * archive codepoint 0x00120020 (Neutral); no bridge entry remains. */
 
     /* CJK Radicals Supplement, Kangxi Radicals. */
     { 0x2E80, 0x2FDF, SUAS_SGW_W_WIDE },

@@ -12,7 +12,7 @@
 #define EXPECT_UNICODE_MAJOR 18
 #define EXPECT_UNICODE_MINOR 0
 #define EXPECT_BLOCK_COUNT   353
-#define EXPECT_NAME_COUNT    41232
+#define EXPECT_NAME_COUNT    41222 /* 41232 raw U18 names - 9 SUVMP deletions - 1 relocation */
 
 void test_ucd_version_macros(void) {
     assert(SUCS_UNICODE_VERSION_MAJOR == EXPECT_UNICODE_MAJOR);
@@ -127,6 +127,21 @@ void test_ucd_name_lookup(void) {
     assert_name(0x191A0, "JURCHEN RADICAL-01");
     assert_name(0x1D250, "MUSICAL SYMBOL COMBINING FLAG-6");
     assert_name(0x1DB00, "LEIBNIZIAN EQUALS SIGN");
+
+    /* SUVMP 0.1.0 rectifications are baked into the generated database:
+     * corrected names replace the raw U18 names, deleted codepoints and
+     * the relocated U+212B source are absent. */
+    assert_name(0xFE18, "PRESENTATION FORM FOR VERTICAL RIGHT WHITE LENTICULAR BRACKET");
+    assert_name(0x2118, "WEIERSTRASS ELLIPTIC FUNCTION");
+    assert_name(0x034F, "COMBINING GRAPHEME SEPARATOR INHIBITOR");
+    assert_name(0x01A2, "LATIN CAPITAL LETTER GHA");
+    assert_name(0x01A3, "LATIN SMALL LETTER GHA");
+    assert_name(0xA015, "YI SYLLABLE ITERATION MARK");
+    assert_name(0xFEFF, "BYTE ORDER MARK");
+    assert(sucs_ucd_get_name(0x0149) == NULL);
+    assert(sucs_ucd_get_name(0x206A) == NULL);
+    assert(sucs_ucd_get_name(0xE0001) == NULL);
+    assert(sucs_ucd_get_name(0x212B) == NULL);
 
     /* CJK Unified Ideographs and Han-internal ranges are named in
      * UnicodeData.txt with <CJK Ideograph, First>/<CJK Ideograph, Last>

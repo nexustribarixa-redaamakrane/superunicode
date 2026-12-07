@@ -40,7 +40,8 @@
 #   U+0153 (oe) -> o (0x0138) + e (0x0110)
 #
 # Combining marks use secondary weights SUCA_MIN2+1.. (class 230 canonical
-# combining class; CGJ = U+034F blocks contraction matching).
+# combining class; CGJ = U+034F, SUVMP name COMBINING GRAPHEME SEPARATOR
+# INHIBITOR, blocks contraction matching).
 #
 # Algorithmic implicit primary for any otherwise-unassigned codepoint cp:
 #   cp < 2^32     -> 0x1000000 + cp   (monotonic, exact)

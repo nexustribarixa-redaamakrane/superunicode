@@ -14,3 +14,7 @@ add_executable(test_sucs_ucd test_sucs_ucd.c)
 target_link_libraries(test_sucs_ucd PRIVATE superunicode_static)
 add_test(NAME test_sucs_ucd COMMAND test_sucs_ucd)
 
+add_executable(test_sucs_mutability test_sucs_mutability.c)
+target_link_libraries(test_sucs_mutability PRIVATE superunicode_static)
+add_test(NAME test_sucs_mutability COMMAND test_sucs_mutability)
+

@@ -222,7 +222,7 @@ Latin/Greek/Cyrillic precomposed forms, with SUCD as the source of truth.
 - **post-composition-version exclusions** — codepoints that did not compose at
   the time they were canonically added and therefore stay decomposed,
 - **singleton exclusions** — a starter decomposing to a single codepoint (e.g.
-  `U+212B Å → U+00C5 Å`),
+  `U+2126 Ω → U+03A9 Ω`; `U+212B` was removed by the SUVMP 0.1.0 relocation),
 - **non-starter decompositions** — a decomposition whose first element is
   itself a non-starter; the pair never composes.
 
@@ -352,7 +352,8 @@ is an application responsibility layered on SUCF-D, not a separate form.
 - **ExtSUCS** — the `sucs_ex_char_t` fast-path view of the unbounded ExtSUCS codepoint space (Base + plugins).
 - **UAX #15** — Unicode Normalization Forms; SUCF's Unicode Bridge semantics
   are modeled on it.
-- **CGJ** — `U+034F` COMBINING GRAPHEME JOINER; a zero-width, non-reordering
+- **CGJ** — `U+034F` COMBINING GRAPHEME SEPARATOR INHIBITOR (SUVMP 0.1.0
+  name; formerly COMBINING GRAPHEME JOINER); a zero-width, non-reordering
   separator (§3.4).
 - **Starter** — a CCC-0 codepoint that begins a combining sequence.
 - **Combining mark** — a non-zero-CCC codepoint attached to a starter.

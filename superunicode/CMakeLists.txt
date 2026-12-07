@@ -15,6 +15,7 @@ add_library(superunicode_static STATIC
     src/sucs_string.c
     src/sucs_trap.c
     src/sucs_ucd_names.c
+    src/sucs_mutability.c
     src/sucs_conv.c
 )
 

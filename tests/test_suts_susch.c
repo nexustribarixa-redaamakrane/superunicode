@@ -170,16 +170,15 @@ static void test_invisibles(void)
 {
     static const uint32_t invisible[] = {
         0x000000ADu, /* SOFT HYPHEN                          */
-        0x0000034Fu, /* COMBINING GRAPHEME JOINER            */
+        0x0000034Fu, /* COMBINING GRAPHEME SEPARATOR INHIBITOR */
         0x0000115Fu, /* HANGUL CHOSEONG FILLER               */
         0x0000200Bu, /* ZERO WIDTH SPACE                     */
         0x00002060u, /* WORD JOINER                          */
-        0x0000206Au, /* INVISIBLE TIMES                      */
-        0x0000FEFFu, /* ZERO WIDTH NO-BREAK SPACE            */
+        0x0000FEFFu, /* BYTE ORDER MARK                      */
         0x0000FFA0u, /* HALFWIDTH HANGUL FILLER              */
         0x0000FFF9u, /* INTERLINEAR ANNOTATION SEPARATOR     */
         0x0001BCA0u, /* SHORTHAND FORMAT LETTERS             */
-        0x000E0001u  /* LANGUAGE TAG                         */
+        0x000E0001u  /* LANGUAGE TAG (SUVMP-DELETED)         */
     };
     size_t i;
 
@@ -191,6 +190,9 @@ static void test_invisibles(void)
         assert((attr.security_mask & SUSCH_FLAG_VALID_IDENTIFIER) == 0u);
         assert(attr.identifier_status == (uint8_t)SUSCH_IDENT_DISALLOWED);
     }
+
+    /* SUVMP 0.1.0 deleted 0x206A-0x206F: no invisible classification remains. */
+    assert(!suts_susch_is_invisible(0x0000206Au));
 
     /* The two joining controls are invisible but admissible under contextual
      * restriction, so they carry the joining-control flag and are

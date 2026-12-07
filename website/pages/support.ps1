@@ -78,7 +78,7 @@ $Pages['charts/index'] = @{
             @{ title = 'Base SUCS blocks'; href = 'charts/blocks.html'; html = 'From the Unicode Bridge to the Sentinel.' }
             @{ title = 'Plugin ranges'; href = 'charts/plugins.html'; html = 'Charts for recorded Extended plugins.' }
         ) }
-        @{ t = 'note'; html = 'The normative tables live in the database: <span class="mono">sucd/Blocks.txt</span>, <span class="mono">names/NamesList.txt</span>, <span class="mono">sucd/Props/PropList.txt</span>.' }
+        @{ t = 'note'; html = 'The normative tables live in the database: <span class="mono">sucd/Blocks.txt</span>, <span class="mono">sucd/NamesList.txt</span>, <span class="mono">sucd/Props/PropList.txt</span>.' }
     )
 }
 
@@ -94,7 +94,7 @@ $Pages['charts/blocks'] = @{
     body    = @(
         @{ t = 'table'; head = @('Block', 'Range', 'Space'); rows = @(
             @('Unicode Bridge', '<span class="mono">0000..0010FFFF</span>', 'Unicode Compatibility Space')
-            @('SuperUnicode Control Plane', '<span class="mono">00110000..0011FFFF</span>', 'System Control Plane')
+            @('System Control Plane', '<span class="mono">00110000..0011FFFF</span>', 'System Control Plane')
             @('BANcode', '<span class="mono">0011A000..0011A7FF</span>', 'System Control Plane')
             @('WARNcode', '<span class="mono">0011A800..0011ABFF</span>', 'System Control Plane')
             @('COMcode', '<span class="mono">0011AC00..0011ADFF</span>', 'System Control Plane')

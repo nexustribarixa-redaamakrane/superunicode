@@ -709,7 +709,7 @@ $Pages['reports/SUAS-002'] = @{
             '<strong>H</strong> (Halfwidth) &mdash; characters that are always narrow (e.g. <span class="mono">U+20A9 &#8361;</span>).'
             '<strong>W</strong> (Wide) &mdash; characters that are wide in East Asian context (e.g. Han ideographs, Emoji_Presentation).'
             '<strong>Na</strong> (Narrow) &mdash; characters that are always narrow (e.g. <span class="mono">U+00A5 &yen;</span>).'
-            '<strong>A</strong> (Ambiguous) &mdash; characters whose width depends on context (e.g. <span class="mono">U+212B &#8491;</span>, <span class="mono">U+01D4</span>).'
+            '<strong>A</strong> (Ambiguous) &mdash; characters whose width depends on context (e.g. <span class="mono">U+01D4</span>).'
             '<strong>N</strong> (Neutral) &mdash; characters that do not occur in East Asian text (e.g. <span class="mono">U+00C5 &Aring;</span>, <span class="mono">U+01D3</span>).'
         ) }
         @{ t = 'h2'; html = 'Zone dispatch' }
@@ -722,7 +722,7 @@ $Pages['reports/SUAS-002'] = @{
         ) }
         @{ t = 'h2'; html = 'Key rules' }
         @{ t = 'ul'; items = @(
-            '<span class="mono">U+20A9 &#8361;</span> = H, <span class="mono">U+00A5 &yen;</span> = Na, <span class="mono">U+00C5 &Aring;</span> = N, <span class="mono">U+212B &#8491;</span> = A.'
+            '<span class="mono">U+20A9 &#8361;</span> = H, <span class="mono">U+00A5 &yen;</span> = Na, <span class="mono">U+00C5 &Aring;</span> = N. (U+212B was relocated by SUVMP 0.1.0 to the native archive <span class="mono">0x00120020</span>.)'
             '<span class="mono">U+01D4</span> = A, <span class="mono">U+01D3</span> = N.'
             'Han ranges = Wide (including unassigned).'
             'Emoji_Presentation = Wide except Regional_Indicator (<span class="mono">U+1F1E6..1F1FF</span>).'
@@ -1445,7 +1445,7 @@ $Pages['reports/SUAS-015'] = @{
     crumbName = 'SUAS-015 — SUAMR'
     crumbs  = @( @{ label = 'Technical Reports'; href = 'index.html' } )
     h1      = 'SUAS-015 &mdash; SuperUnicode <span class="grad">Arabic Mark Rendering</span>'
-    subtitle= 'The runtime counterpart of UAX #53: one 12-byte mark-layout record, a parallel combining-class table, and an in-place AMTRA pass the caller can override with a combining grapheme joiner.'
+    subtitle= 'The runtime counterpart of UAX #53: one 12-byte mark-layout record, a parallel combining-class table, and an in-place AMTRA pass the caller can override with a combining grapheme separator inhibitor.'
     body    = @(
         @{ t = 'p'; html = 'SUAS-015 (SUAMR) is the fifteenth SuperUnicode Architecture Standard and the <strong>runtime counterpart of UAX #53</strong>, Unicode Arabic Mark Rendering. UAX #53 defines the Arabic Mark Transient Reordering Algorithm (AMTRA) in prose and leaves the actual placement of each diacritic to an OpenType shaping engine with dynamically parsed font metrics and runtime heuristics. SUAMR keeps the algorithm and closes the architecture around it: a byte-packed table, a bounded lookup, and a verification surface the compiler must satisfy before it emits a record.' }
         @{ t = 'p'; html = 'SUAMR does not re-implement <a href="SUAS-006.html">SUAS-006 (STS)</a>. STS decides where a grapheme cluster begins and ends; SUAMR takes the cluster the caller supplies and reorders its marks. The two compose; neither re-derives the other.' }
@@ -1455,7 +1455,7 @@ $Pages['reports/SUAS-015'] = @{
             @('Metrics', 'Font tables parsed at run time', 'Fixed-point offsets compiled at build time')
             @('Memory', 'Heap-allocated shaping buffers', 'Zero allocation; the caller owns every buffer')
             @('Ordering', 'Left to the shaper', 'One deterministic AMTRA pass, byte-identical everywhere')
-            @('Override', 'A shaper-specific escape hatch', 'A combining grapheme joiner the algorithm never crosses')
+            @('Override', 'A shaper-specific escape hatch', 'A combining grapheme separator inhibitor the algorithm never crosses')
             @('Unlisted mark', 'Undefined', 'A total algorithmic default &mdash; every mark answers')
             @('Failure mode', 'An implementer&rsquo;s own reconciliation', 'The verifier names the first of twelve defects')
         ) }
@@ -1477,7 +1477,7 @@ $Pages['reports/SUAS-015'] = @{
         @{ t = 'h2'; html = 'The canonical combining classes' }
         @{ t = 'p'; html = 'UAX #53 <strong>Table 1</strong> assigns eleven non-zero <span class="mono">ccc</span> values to Arabic script combining marks, plus two generalized classes. SUAMR carries each as a closed constant and, for an uncurated mark, derives the class from its block.' }
         @{ t = 'table'; head = @('ccc', 'Marks'); rows = @(
-            @('<span class="mono">0</span>', 'Combining grapheme joiner, combining alef overlay')
+            @('<span class="mono">0</span>', 'Combining grapheme separator inhibitor, combining alef overlay')
             @('<span class="mono">27&ndash;29</span>', 'Fathatan / dammatan / kasratan and their open forms')
             @('<span class="mono">30&ndash;32</span>', 'Fatha / damma / kasra and their small forms')
             @('<span class="mono">33</span>', 'Shadda')
@@ -1494,7 +1494,7 @@ $Pages['reports/SUAS-015'] = @{
             @('kasra, hamza below (MCM)', 'hamza below, kasra')
             @('shadda, fatha, hamza below (MCM)', 'hamza below, shadda, fatha')
         ) }
-        @{ t = 'callout'; html = 'The <strong>combining grapheme joiner</strong> (<span class="mono">U+034F</span>) pins the mark that follows it: AMTRA never moves a mark across a CGJ. Encode <span class="mono">&lt;damma, CGJ, hamza above&gt;</span> to place the hamza above over the damma &mdash; the exceptional order, exactly as the orthography demands.' }
+        @{ t = 'callout'; html = 'The <strong>combining grapheme separator inhibitor</strong> (<span class="mono">U+034F</span>, SUVMP name; formerly combining grapheme joiner) pins the mark that follows it: AMTRA never moves a mark across a CGJ. Encode <span class="mono">&lt;damma, CGJ, hamza above&gt;</span> to place the hamza above over the damma &mdash; the exceptional order, exactly as the orthography demands.' }
         @{ t = 'h2'; html = 'The mistaken U+08D9 assignment' }
         @{ t = 'p'; html = '<span class="mono">U+08D9 ARABIC SMALL LOW NOON WITH KASRA</span> appears <em>below</em> the text but was mistakenly given <span class="mono">ccc=230</span> in Unicode 9.0, and that cannot now be changed. SUAMR records it as it is &mdash; ccc=230, but stacking <strong>below</strong> &mdash; and a conforming implementation gives it no effect on the marks above.' }
         @{ t = 'h2'; html = 'Zones and the total default' }

@@ -1033,6 +1033,13 @@ int main(void) {
         assert(suas_ssre_is_registered(SUTR_OKTP_SPEC_ID) == true);
     }
 
+    /* --- SUVMP (SuperUnicode Versioned Mutability Policy) coexists ------ */
+    {
+        assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_CURRENT, 0x0041u) == true);
+        assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_CURRENT, 0x0149u) == false);
+        assert(sucs_suvmp_follow_relocation(NULL, SUCS_VERSION_CURRENT, 0x212Bu) == 0x00120020u);
+    }
+
     printf("[PASS] test_unified (all module headers coexist in one TU)\n");
     return 0;
 }

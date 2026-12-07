@@ -217,7 +217,7 @@ $Pages['standard/where-is'] = @{
     subtitle= 'Four ways to locate a codepoint.'
     body    = @(
         @{ t = 'h2'; html = '1. You know the name' }
-        @{ t = 'p'; html = 'Look it up in the <span class="mono">NamesList.txt</span> from the database. In 0.1.0 the registry blocks are named; per-codepoint names arrive with native allocations in 0.2.0.' }
+        @{ t = 'p'; html = 'Look it up in <span class="mono">sucd/NamesList.txt</span>, the master list covering every Unicode 18.0 bridge codepoint plus the SuperUnicode allocations, with SUVMP 0.1.0 rectifications applied and annotated.' }
         @{ t = 'h2'; html = '2. You know the range or block' }
         @{ t = 'p'; html = 'Browse <span class="mono">Blocks.txt</span> or the <a href="../charts/index.html">charts</a>. Blocks are named runs; every block belongs to exactly one of the three spaces.' }
         @{ t = 'h2'; html = '3. You know a property' }

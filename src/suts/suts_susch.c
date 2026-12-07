@@ -201,7 +201,7 @@ static const susch_range_row_t susch_class_table[] = {
     { 0x00002060u, 0x00002065u, SUSCH_CLS_INVISIBLE | SUSCH_CLS_IGNORABLE },
     { 0x00002066u, 0x00002069u, SUSCH_CLS_BIDI | SUSCH_CLS_INVISIBLE
                                         | SUSCH_CLS_IGNORABLE },
-    { 0x0000206Au, 0x0000206Fu, SUSCH_CLS_INVISIBLE | SUSCH_CLS_IGNORABLE },
+    /* 0x206A-0x206F deleted by SUVMP 0.1.0: no classification entry remains. */
     { 0x00002100u, 0x0000214Fu, SUSCH_CLS_RISK },
     { 0x00002153u, 0x0000215Fu, SUSCH_CLS_RISK },
     { 0x00002212u, 0x00002215u, SUSCH_CLS_RISK },
@@ -380,7 +380,8 @@ static const susch_skeleton_row_t susch_skeleton_table[] = {
     { 0x0001D44u, 'A' }, { 0x0001E9Eu, 'S' },
 
     /* Letterlike symbols that read as Latin letters. */
-    { 0x00002126u, 'O' }, { 0x0000212Au, 'K' }, { 0x0000212Bu, 'A' },
+    { 0x00002126u, 'O' }, { 0x0000212Au, 'K' }, /* 0x212B 'A' fold removed:
+                                                   SUVMP-relocated to 0x00120020 */
     { 0x00002130u, 'E' }, { 0x00002131u, 'F' }, { 0x00002133u, 'M' },
     { 0x00002134u, 'o' }, { 0x00002135u, 'a' }, { 0x00002C6Cu, 'l' },
     { 0x00002C70u, 't' }, { 0x00002C92u, 'l' }, { 0x00002CA0u, 'C' },

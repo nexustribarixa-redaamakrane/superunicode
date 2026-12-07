@@ -1647,7 +1647,7 @@ static const sueas_eaw_range_t sueas_eaw_ranges[] = {
     { 0x00002123u, 0x00002125u, 0u },
     { 0x00002126u, 0x00002126u, 1u },
     { 0x00002127u, 0x0000212Au, 0u },
-    { 0x0000212Bu, 0x0000212Bu, 1u },
+    /* 0x212B removed: relocated by SUVMP 0.1.0 to 0x00120020. */
     { 0x0000212Cu, 0x00002152u, 0u },
     { 0x00002153u, 0x00002154u, 1u },
     { 0x00002155u, 0x0000215Au, 0u },
@@ -2435,7 +2435,7 @@ static const sueas_eaw_range_t sueas_eaw_ranges[] = {
     { 0x0001FB94u, 0x0001FBFAu, 0u },
     { 0x00020000u, 0x0002FFFDu, 3u },
     { 0x00030000u, 0x0003FFFDu, 3u },
-    { 0x000E0001u, 0x000E0001u, 0u },
+    /* 0xE0001 removed: deleted by SUVMP 0.1.0 (default class applies). */
     { 0x000E0020u, 0x000E007Fu, 0u },
     { 0x000E0100u, 0x000E01EFu, 1u },
     { 0x000F0000u, 0x000FFFFDu, 1u },
