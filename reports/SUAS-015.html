@@ -31,7 +31,7 @@
  &raquo; <a href='../index.html'>Technical Reports</a>
  &raquo; SUAS-015 — SUAMR</nav>
 <h1>SUAS-015 &mdash; SuperUnicode <span class="grad">Arabic Mark Rendering</span></h1>
-<p class='subtitle'>The runtime counterpart of UAX #53: one 12-byte mark-layout record, a parallel combining-class table, and an in-place AMTRA pass the caller can override with a combining grapheme joiner.</p>
+<p class='subtitle'>The runtime counterpart of UAX #53: one 12-byte mark-layout record, a parallel combining-class table, and an in-place AMTRA pass the caller can override with a combining grapheme separator inhibitor.</p>
 <p>SUAS-015 (SUAMR) is the fifteenth SuperUnicode Architecture Standard and the <strong>runtime counterpart of UAX #53</strong>, Unicode Arabic Mark Rendering. UAX #53 defines the Arabic Mark Transient Reordering Algorithm (AMTRA) in prose and leaves the actual placement of each diacritic to an OpenType shaping engine with dynamically parsed font metrics and runtime heuristics. SUAMR keeps the algorithm and closes the architecture around it: a byte-packed table, a bounded lookup, and a verification surface the compiler must satisfy before it emits a record.</p>
 <p>SUAMR does not re-implement <a href="SUAS-006.html">SUAS-006 (STS)</a>. STS decides where a grapheme cluster begins and ends; SUAMR takes the cluster the caller supplies and reorders its marks. The two compose; neither re-derives the other.</p>
 <h2>Why a binary property</h2>
@@ -63,7 +63,7 @@
 <tr>
 <td>Override</td>
 <td>A shaper-specific escape hatch</td>
-<td>A combining grapheme joiner the algorithm never crosses</td>
+<td>A combining grapheme separator inhibitor the algorithm never crosses</td>
 </tr>
 <tr>
 <td>Unlisted mark</td>
@@ -126,7 +126,7 @@
 </tr></thead><tbody>
 <tr>
 <td><span class="mono">0</span></td>
-<td>Combining grapheme joiner, combining alef overlay</td>
+<td>Combining grapheme separator inhibitor, combining alef overlay</td>
 </tr>
 <tr>
 <td><span class="mono">27&ndash;29</span></td>
@@ -180,7 +180,7 @@
 <td>hamza below, shadda, fatha</td>
 </tr>
 </tbody></table></div>
-<div class='callout '><p>The <strong>combining grapheme joiner</strong> (<span class="mono">U+034F</span>) pins the mark that follows it: AMTRA never moves a mark across a CGJ. Encode <span class="mono">&lt;damma, CGJ, hamza above&gt;</span> to place the hamza above over the damma &mdash; the exceptional order, exactly as the orthography demands.</p></div>
+<div class='callout '><p>The <strong>combining grapheme separator inhibitor</strong> (<span class="mono">U+034F</span>, SUVMP name; formerly combining grapheme joiner) pins the mark that follows it: AMTRA never moves a mark across a CGJ. Encode <span class="mono">&lt;damma, CGJ, hamza above&gt;</span> to place the hamza above over the damma &mdash; the exceptional order, exactly as the orthography demands.</p></div>
 <h2>The mistaken U+08D9 assignment</h2>
 <p><span class="mono">U+08D9 ARABIC SMALL LOW NOON WITH KASRA</span> appears <em>below</em> the text but was mistakenly given <span class="mono">ccc=230</span> in Unicode 9.0, and that cannot now be changed. SUAMR records it as it is &mdash; ccc=230, but stacking <strong>below</strong> &mdash; and a conforming implementation gives it no effect on the marks above.</p>
 <h2>Zones and the total default</h2>

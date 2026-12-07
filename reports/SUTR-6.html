@@ -71,13 +71,13 @@
 </tr>
 <tr>
 <td><span class='mono'>SUCS_UCD_NAME_COUNT</span></td>
-<td><span class='mono'>41232</span></td>
-<td>Named codepoints in <span class='mono'>sucs_ucd_names.h</span></td>
+<td><span class='mono'>41222</span></td>
+<td>Named codepoints in <span class='mono'>sucs_ucd_names.h</span> (SUVMP 0.1.0 effective: 41232 raw U18 names − 9 deletions − 1 relocation)</td>
 </tr>
 </tbody></table></div>
 <p><span class='mono'>SUCS_UNICODE_MAX_COMPAT</span> fixes the bridge ceiling at <span class='mono'>0x0010FFFFUL</span>, and is independent of the synchronized release: it does not move when Unicode grows, because the bridge ceiling is a SuperUnicode constant, not a Unicode one.</p>
 <h2>4. Adopting a New Unicode Release</h2>
-<p>The tables are regenerated from <span class='mono'>unicode.org/Public/&lt;version&gt;/ucd/</span> by <span class='mono'>superunicode/tools/gen_ucd_names.py</span>, which carries the target version in <span class='mono'>SUCD_UNICODE_VERSION</span> and resolves the download and output paths from it. Adopting a release means updating that constant, regenerating <span class='mono'>sucs_compat.h</span>, <span class='mono'>sucs_ucd_names.h</span> and <span class='mono'>sucs_ucd_names.c</span>, and updating the pinned expectations in the test suite.</p>
+<p>The tables are regenerated from <span class='mono'>unicode.org/Public/&lt;version&gt;/ucd/</span> by <span class='mono'>superunicode/tools/gen_ucd_names.py</span>, which carries the target version in <span class='mono'>SUCD_UNICODE_VERSION</span> and resolves the download and output paths from it. Adopting a release means updating that constant, regenerating <span class='mono'>sucs_compat.h</span>, <span class='mono'>sucs_ucd_names.h</span> and <span class='mono'>sucs_ucd_names.c</span>, and updating the pinned expectations in the test suite. The generator applies the SUVMP 0.1.0 rectifications (renames, deletions, U+212B relocation) defined in <span class='mono'>tools/gen_ucd_names.py</span>, so the generated name table carries effective SuperUnicode 0.1.0 names rather than raw UCD parity.</p>
 <h3>4.1 Test-Pinned Values</h3>
 <p><span class='mono'>test_sucs_ucd</span> pins the version, block count and name count, and asserts block sortedness, non-overlap, and the Unicode 18 additions. A <strong>partial</strong> bump &mdash; new macro without regenerated tables, or vice versa &mdash; therefore fails the build rather than shipping inconsistent data. The suite also pins the practical edge cases of the generated name table:</p>
 <ul>

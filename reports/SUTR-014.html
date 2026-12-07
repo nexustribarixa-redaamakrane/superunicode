@@ -1,0 +1,707 @@
+﻿<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>SUTR-014 &mdash; OpenWindows Kernel Text Integration Profile (OKTP)</title>
+<meta name='description' content='An informative profile of the SuperUnicode documents that the OpenWindows kernel and OpenWindows-Essentials text paths should adopt, the order in which they should adopt them, and the evidence that shows what is actually implemented'>
+<link rel='icon' href='../favicon.ico' sizes='16x16 32x32 48x48'>
+<link rel='icon' href='../favicon.svg' type='image/svg+xml'>
+<link rel='apple-touch-icon' href='../assets/img/logo.png'>
+<link rel='manifest' href='../manifest.webmanifest'>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link href='https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&family=Noto+Serif:ital,wght@0,100..900;1,100..900&family=Noto+Serif+Display:ital,wght@0,100..900;1,100..900&family=Noto+Sans+Mono:wght@100..900&display=swap' rel='stylesheet'>
+<link rel='stylesheet' href='../assets/css/main.css'>
+</head><body>
+<div class='banner'>SuperUnicode 0.1.0 is out &mdash; multi-page site, machine-instruction database, plugin subsystem and SDK. <a href='../versions/index.html'>Release notes &raquo;</a></div>
+<header class='site-header'><div class='masthead'>
+<a class='brand' href='../index.html'><img src='../assets/img/logo.png' alt='SuperUnicode logo'>
+<span><span class='brand-name'>Super<em>Unicode</em></span><br><span class='brand-tag'>Native character encoding of the OpenWindows kernel</span></span></a>
+</div><nav class="site-nav">
+<a href='../index.html'>Home</a>
+<a href='../standard/index.html'>The Standard</a>
+<a href='../ucd/index.html'>Machine-Instruction Database</a>
+<a href='../extended/index.html'>Extended</a>
+<a href='../reports/index.html' class='active'>Technical Reports</a>
+<a href='../versions/index.html'>Versions</a>
+<a href='../charts/index.html'>Charts</a>
+<a href='../faq/index.html'>FAQ</a>
+<a href='../modules/index.html'>Repositories</a>
+</nav></header>
+<main class='page'>
+<nav class='breadcrumbs'><a href='../index.html'>Home</a>
+ &raquo; <a href='../index.html'>Technical Reports</a>
+ &raquo; SUTR-014 &mdash; OpenWindows Kernel Text Integration Profile (OKTP)</nav>
+<h1><span class='mono'>SUTR-014</span> &mdash; <span class='grad'>OpenWindows Kernel Text Integration Profile (OKTP)</span></h1>
+<p class='subtitle'>An informative profile of the SuperUnicode documents that the OpenWindows kernel and OpenWindows-Essentials text paths should adopt, the order in which they should adopt them, and the evidence that shows what is actually implemented</p>
+<p class='note'><strong>Standard ID:</strong> <span class='mono'>SUTR-014</span><br><strong>Status:</strong> 0.1.0 &mdash; Published<br><strong>Scope:</strong> An informative profile of the SuperUnicode documents that the OpenWindows kernel and OpenWindows-Essentials text paths should adopt, the order in which they should adopt them, and the evidence that shows what is actually implemented<br><strong>Applies to:</strong> the OpenWindows microkernel, OpenWindows-Essentials, and any reader trying to determine which SuperUnicode requirements bind a given subsystem<br><strong>Last updated:</strong> <span class='mono'>2026-10-28</span><br><strong>Source:</strong> <span class='mono'>docs/sutr/SUTR-014-oktp.md</span> &mdash; this page is generated from it, and the repository copy governs where they differ.</p>
+<h2>1. Purpose</h2>
+<p>This report answers one question:</p>
+<div class='callout '><p>Given the SuperUnicode corpus and the OpenWindows tree as they exist today, which documents should each text-handling subsystem adopt, and how would anyone know whether it did?</p></div>
+<p>It is a <strong>profile</strong>, not a standard. It creates no requirement. Every obligation it discusses comes from a SUAS or SUTS document, and where this report and a normative document disagree, the normative document governs.</p>
+<p>The profile exists because the corpus had grown to nineteen architecture standards, twelve technical specifications, fifteen reports, and one implementation note, while the kernel linked exactly two SuperUnicode translation units. "Adopt SuperUnicode" had stopped being an actionable instruction. This report turns it into a matrix and a set of gates.</p>
+<h3>1.1 Binding force</h3>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Family</th>
+<th>Force</th>
+<th>Effect here</th>
+</tr></thead><tbody>
+<tr>
+<td>SUAS</td>
+<td>normative, mandatory</td>
+<td>every MUST binds any SuperUnicode-conforming implementation</td>
+</tr>
+<tr>
+<td>SUTS</td>
+<td>optional, binding on claim</td>
+<td>binds only an implementation that claims that specification</td>
+</tr>
+<tr>
+<td>SUTR</td>
+<td>informative</td>
+<td>this report; binds nothing</td>
+</tr>
+<tr>
+<td>SUTN</td>
+<td>informative, non-normative</td>
+<td>implementation guidance; binds nothing and establishes no conformance</td>
+</tr>
+</tbody></table></div>
+<p>The report uses <strong>should</strong> and <strong>recommended</strong> for its own advice, and <strong>must</strong> only when quoting a normative document, in which case the citation is given.</p>
+<h2>2. Method and Evidence Rules</h2>
+<p>The profile classifies each subsystem on two axes.</p>
+<p><strong>Adoption status</strong></p>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Linked</strong></td>
+<td>the subsystem's build actually compiles and links the SuperUnicode translation unit</td>
+</tr>
+<tr>
+<td><strong>Present</strong></td>
+<td>the translation unit or header exists in the tree but is not on the subsystem's build path</td>
+</tr>
+<tr>
+<td><strong>Specified</strong></td>
+<td>the governing document exists but no implementation exists</td>
+</tr>
+<tr>
+<td><strong>Absent</strong></td>
+<td>neither document nor implementation exists</td>
+</tr>
+</tbody></table></div>
+<p><strong>Adoption tier</strong></p>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Tier</th>
+<th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>T0 &mdash; Adopt now</strong></td>
+<td>the requirement is already violated by observable code, or the subsystem cannot be made safe without it</td>
+</tr>
+<tr>
+<td><strong>T1 &mdash; Adopt with the feature</strong></td>
+<td>the requirement becomes binding when a specific feature is enabled (BiDi UI, vertical text, IDN, …)</td>
+</tr>
+<tr>
+<td><strong>T2 &mdash; Deferred</strong></td>
+<td>useful, not blocking, and no consumer exists</td>
+</tr>
+<tr>
+<td><strong>N/A</strong></td>
+<td>out of scope for this kernel</td>
+</tr>
+</tbody></table></div>
+<p>A component is recorded as <strong>Linked</strong> only when a build file names the translation unit, the public header is on the include path, and a test executes. A document's existence never upgrades a status. A passing test proves the behaviour that test checks, nothing more.</p>
+<p>SUTN notes are not cited in the matrix. They create no obligation to adopt, so a row that pointed at one would blur the line between guidance and a claim. Where a note describes an implementation of a SUAS or SUTS requirement, the matrix cites the normative document instead.</p>
+<h2>3. The Current Text Stack</h2>
+<p>The table records what the two repositories contain at the time of writing. It is evidence, not a conformance claim.</p>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Layer</th>
+<th>Repository</th>
+<th>File</th>
+<th>Current state</th>
+</tr></thead><tbody>
+<tr>
+<td>SUCS mode</td>
+<td>OpenWindows</td>
+<td><span class='mono'>lib/sucs.c</span>, <span class='mono'>sucs/sucs_mode.o</span></td>
+<td>Linked; Base/Extended switch with a deferred-commit path</td>
+</tr>
+<tr>
+<td>SUTF-8 codec</td>
+<td>OpenWindows</td>
+<td><span class='mono'>sutf/src/sutf8.c</span>, <span class='mono'>sucs/sutf8.o</span></td>
+<td>Linked</td>
+</tr>
+<tr>
+<td>SUTF-16/4/2, vSUTF</td>
+<td>superunicode</td>
+<td><span class='mono'>sutf/</span></td>
+<td>Present; not linked into the kernel</td>
+</tr>
+<tr>
+<td>SUAS/SUTS/SUTR engines</td>
+<td>superunicode</td>
+<td><span class='mono'>src/suas/</span>, <span class='mono'>src/suts/</span>, <span class='mono'>src/sutr/</span></td>
+<td>Present; none linked into the kernel</td>
+</tr>
+<tr>
+<td>Kernel strings</td>
+<td>OpenWindows</td>
+<td><span class='mono'>lib/kstring.c</span></td>
+<td>NUL-terminated <span class='mono'>char *</span>; no length, no capacity</td>
+</tr>
+<tr>
+<td>Kernel formatting</td>
+<td>OpenWindows</td>
+<td><span class='mono'>lib/kprintf.c</span></td>
+<td>Byte sink; <span class='mono'>%s</span> walks to <span class='mono'>'\0'</span></td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>OpenWindows</td>
+<td><span class='mono'>shell/shell.c</span></td>
+<td>Fixed 512/256/128-byte buffers</td>
+</tr>
+<tr>
+<td>VFS names</td>
+<td>OpenWindows</td>
+<td><span class='mono'>vfs/vfs.c</span></td>
+<td><span class='mono'>ow_strcmp</span>, fixed-width copy at 223 bytes</td>
+</tr>
+<tr>
+<td>ALPC names</td>
+<td>OpenWindows</td>
+<td><span class='mono'>core/alpc.c</span></td>
+<td><span class='mono'>char *</span> port names</td>
+</tr>
+<tr>
+<td>Image names</td>
+<td>OpenWindows</td>
+<td><span class='mono'>ps/owx_loader.c</span></td>
+<td>Scans to <span class='mono'>'.'</span> or <span class='mono'>'\0'</span></td>
+</tr>
+<tr>
+<td>Syscall admission</td>
+<td>OpenWindows</td>
+<td><span class='mono'>syscall/dispatcher.c</span></td>
+<td><span class='mono'>syscall_user_range</span> + <span class='mono'>syscall_copy_name</span>; page-wise, rejects overlong names</td>
+</tr>
+<tr>
+<td>Console plane</td>
+<td>Essentials</td>
+<td><span class='mono'>DLL/suct/suct.c</span></td>
+<td>25x80 plane, private width table, PUA zones</td>
+</tr>
+<tr>
+<td>Terminal controls</td>
+<td>Essentials</td>
+<td><span class='mono'>Software/owterm</span></td>
+<td>escape sequences parsed inline; no separate terminal model</td>
+</tr>
+<tr>
+<td>TTY driver</td>
+<td>Essentials</td>
+<td><span class='mono'>Drivers/ttydrv/ttydrv.c</span></td>
+<td><span class='mono'>uint8_t</span> ASCII cells</td>
+</tr>
+<tr>
+<td>Font engine</td>
+<td>Essentials</td>
+<td><span class='mono'>DLL/owfont64/owfont64.c</span></td>
+<td>1-bpp bitmap blit</td>
+</tr>
+<tr>
+<td>Locale</td>
+<td>Essentials</td>
+<td><span class='mono'>DLL/owlocale64/</span></td>
+<td>Present; no SUAS/SUTS binding</td>
+</tr>
+<tr>
+<td>Keyboard</td>
+<td>Essentials</td>
+<td><span class='mono'>Drivers/kbdlayout/</span></td>
+<td>scan-code to character; ASCII-oriented, no composition state or dead-key model</td>
+</tr>
+</tbody></table></div>
+<p>Two facts dominate the profile:</p>
+<ol>
+<li><strong>The kernel links encoding and nothing else.</strong> SUCS mode and SUTF-8 are compiled in; the string, name, console, and segmentation layers are not.</li>
+<li><strong>The two text stacks do not share a contract.</strong> <span class='mono'>suct</span> computes widths locally, <span class='mono'>kstring</span> measures by terminator, and neither has an ownership model, so text that crosses between them is copied by convention only.</li>
+</ol>
+<h2>4. Adoption Matrix</h2>
+<p>The matrix is the core of this report. It has 40 rows: 9 kernel-core paths, 10 console and presentation paths, and 21 text algorithms. The 21 algorithm rows are not a backlog by themselves; the tier decides whether a row is work now, work with a feature, or no work at all.</p>
+<h3>4.1 Kernel core</h3>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Subsystem</th>
+<th>Documents</th>
+<th>Tier</th>
+<th>Why</th>
+</tr></thead><tbody>
+<tr>
+<td><span class='mono'>lib/sucs.c</span> mode switching</td>
+<td>SUTR-0, SUTR-1, SUTR-10</td>
+<td><strong>Linked</strong></td>
+<td>already the only integration point; SUTR-10 zero-allocation gate applies</td>
+</tr>
+<tr>
+<td><span class='mono'>lib/kstring.c</span></td>
+<td>SUAS-018 (SKTO)</td>
+<td><strong>T0</strong></td>
+<td>NUL dependence and no capacity is the root defect behind most others</td>
+</tr>
+<tr>
+<td><span class='mono'>lib/kprintf.c</span></td>
+<td>SUAS-018, SUAS-002</td>
+<td><strong>T0</strong></td>
+<td><span class='mono'>%s</span> is an unbounded read; width is needed for column arithmetic</td>
+</tr>
+<tr>
+<td><span class='mono'>syscall/dispatcher.c</span></td>
+<td>SUAS-018 §7</td>
+<td><strong>T0</strong></td>
+<td>admission exists for one call site; the standard generalizes it</td>
+</tr>
+<tr>
+<td><span class='mono'>vfs/vfs.c</span> names</td>
+<td>SUAS-018, SUAS-007, SUAS-004, SUTS-005</td>
+<td><strong>T0</strong></td>
+<td>names are resolved and re-resolved; publication immutability closes the race</td>
+</tr>
+<tr>
+<td><span class='mono'>core/alpc.c</span> port names</td>
+<td>SUAS-018, SUAS-007</td>
+<td><strong>T0</strong></td>
+<td>same defect as VFS, same fix</td>
+</tr>
+<tr>
+<td><span class='mono'>ps/owx_loader.c</span> image names</td>
+<td>SUAS-018, SUTS-005</td>
+<td><strong>T1</strong></td>
+<td>bounded names matter at the trust boundary; no immutability need yet</td>
+</tr>
+<tr>
+<td><span class='mono'>shell/shell.c</span> lexing</td>
+<td>SUAS-018, SUAS-007, SUAS-006, SUAS-003</td>
+<td><strong>T1</strong></td>
+<td>line editing and token boundaries need STS/SBR once the shell accepts non-ASCII</td>
+</tr>
+<tr>
+<td>Diagnostics and <span class='mono'>bancode/</span></td>
+<td>SUTR-0, SUAS-018</td>
+<td><strong>T0</strong></td>
+<td>BANcodes are SCP values and must not enter text objects</td>
+</tr>
+</tbody></table></div>
+<h3>4.2 Console and presentation</h3>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Subsystem</th>
+<th>Documents</th>
+<th>Tier</th>
+<th>Why</th>
+</tr></thead><tbody>
+<tr>
+<td><span class='mono'>DLL/suct</span> plane</td>
+<td>SUTS-011, SUAS-002</td>
+<td><strong>T0</strong></td>
+<td>private width table is a direct conflict with the mandatory standard</td>
+</tr>
+<tr>
+<td><span class='mono'>DLL/suct</span> wrapping</td>
+<td>SUTS-011, SUAS-003</td>
+<td><strong>T0</strong></td>
+<td>wrap points are break decisions</td>
+</tr>
+<tr>
+<td><span class='mono'>DLL/suct</span> clustering</td>
+<td>SUTS-011, SUAS-006</td>
+<td><strong>T0</strong></td>
+<td>combining marks are currently dropped</td>
+</tr>
+<tr>
+<td><span class='mono'>DLL/suct</span> PUA zones</td>
+<td>SUTS-011 §7.4, SUTR-8</td>
+<td><strong>T1</strong></td>
+<td>registry needed before any second consumer of the zones appears</td>
+</tr>
+<tr>
+<td><span class='mono'>Drivers/ttydrv</span></td>
+<td>SUTS-011 §7.1 (L0)</td>
+<td><strong>T1</strong></td>
+<td>legal, but must be declared lossy and never presented as conformant</td>
+</tr>
+<tr>
+<td><span class='mono'>DLL/owfont64</span></td>
+<td>SUTR-8, SUAS-014</td>
+<td><strong>T2</strong></td>
+<td>rasterizer does not need properties until vertical or complex scripts arrive</td>
+</tr>
+<tr>
+<td><span class='mono'>DLL/bootvid</span></td>
+<td>SUTS-011 §7</td>
+<td><strong>T1</strong></td>
+<td>boot glyphs are a PUA consumer; needs zone registration</td>
+</tr>
+<tr>
+<td><span class='mono'>Software/owterm</span></td>
+<td>SUTS-011, SUAS-002/003/006</td>
+<td><strong>T1</strong></td>
+<td>the user-facing console should claim SCTS before it claims anything else</td>
+</tr>
+<tr>
+<td><span class='mono'>Software/owterm</span> input</td>
+<td>SUAS-019 (STIM), SUAS-018</td>
+<td><strong>T1</strong></td>
+<td>key events reach a text sink with no declared event-to-text model</td>
+</tr>
+<tr>
+<td><span class='mono'>Software/owterm</span> emulation</td>
+<td>SUTS-011 (SCTE), SUTS-011</td>
+<td><strong>T1</strong></td>
+<td>control sequences are interpreted inline instead of through SCTE</td>
+</tr>
+</tbody></table></div>
+<h3>4.3 Text algorithms</h3>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Subsystem</th>
+<th>Documents</th>
+<th>Tier</th>
+<th>Why</th>
+</tr></thead><tbody>
+<tr>
+<td>Shell identifier checking</td>
+<td>SUAS-007 (SIS)</td>
+<td><strong>T1</strong></td>
+<td>only when the shell accepts non-ASCII identifiers</td>
+</tr>
+<tr>
+<td>Confusable and homograph checks</td>
+<td>SUTS-005 (SCSS)</td>
+<td><strong>T1</strong></td>
+<td>needed once names can contain non-ASCII</td>
+</tr>
+<tr>
+<td>Canonical equivalence in names</td>
+<td>SUAS-004 (SUCF)</td>
+<td><strong>T1</strong></td>
+<td>needed once names can be canonically equivalent</td>
+</tr>
+<tr>
+<td>Line breaking</td>
+<td>SUAS-003 (SBR)</td>
+<td><strong>T0</strong> for any wrapping surface; <strong>T2</strong> otherwise</td>
+<td>no wrapping surface outside the console yet</td>
+</tr>
+<tr>
+<td>Segmentation</td>
+<td>SUAS-006 (STS)</td>
+<td><strong>T1</strong></td>
+<td>line editor, word motion, selection</td>
+</tr>
+<tr>
+<td>Collation</td>
+<td>SUTS-001 (SUCA)</td>
+<td><strong>T2</strong></td>
+<td>no sorted user-visible list yet</td>
+</tr>
+<tr>
+<td>Regex</td>
+<td>SUTS-002 (SRE)</td>
+<td><strong>T2</strong></td>
+<td>no in-kernel regex consumer</td>
+</tr>
+<tr>
+<td>Locale formatting</td>
+<td>SUTS-003 (SLDF)</td>
+<td><strong>T2</strong></td>
+<td><span class='mono'>owlocale64</span> exists but does not format through a schema</td>
+</tr>
+<tr>
+<td>Variation sequences</td>
+<td>SUTS-004 (SIVD)</td>
+<td><strong>T2</strong></td>
+<td>needs a font that carries them</td>
+</tr>
+<tr>
+<td>Emoji sequences</td>
+<td>SUTS-007 (SUEPS)</td>
+<td><strong>T2</strong></td>
+<td>no colour glyph path</td>
+</tr>
+<tr>
+<td>Source-code handling</td>
+<td>SUTS-008 (SUSCH)</td>
+<td><strong>N/A</strong></td>
+<td>no kernel source pipeline</td>
+</tr>
+<tr>
+<td>Link detection</td>
+<td>SUTS-009 (SULDF)</td>
+<td><strong>N/A</strong></td>
+<td>no user-facing link surface</td>
+</tr>
+<tr>
+<td>Set notation</td>
+<td>SUTS-010 (SUSN)</td>
+<td><strong>T1</strong></td>
+<td>useful for compiled allow/deny sets in policy checks</td>
+</tr>
+<tr>
+<td>IDN</td>
+<td>SUTS-006 (SIDN)</td>
+<td><strong>T2</strong></td>
+<td>network exists; no internationalized labels yet</td>
+</tr>
+<tr>
+<td>BiDi</td>
+<td>SUAS-001 (SDF)</td>
+<td><strong>T2</strong></td>
+<td>no right-to-left UI</td>
+</tr>
+<tr>
+<td>Vertical text</td>
+<td>SUAS-014 (SUVTL)</td>
+<td><strong>T2</strong></td>
+<td>no vertical surface</td>
+</tr>
+<tr>
+<td>Arabic marks</td>
+<td>SUAS-015 (SUAMR)</td>
+<td><strong>T2</strong></td>
+<td>no shaping pipeline</td>
+</tr>
+<tr>
+<td>Mongolian</td>
+<td>SUTR-11 (SUMS)</td>
+<td><strong>T2</strong></td>
+<td>no shaping pipeline</td>
+</tr>
+<tr>
+<td>Cuneiform, hieroglyphs, East Asian script data</td>
+<td>SUAS-016, SUAS-017, SUTR-012</td>
+<td><strong>T2</strong></td>
+<td>data-only; adopt with the fonts that need them</td>
+</tr>
+<tr>
+<td>East Asian spacing</td>
+<td>SUTR-013 (SUEAS)</td>
+<td><strong>T2</strong></td>
+<td>SGW already answers the grid question</td>
+</tr>
+<tr>
+<td>Mathematical layout</td>
+<td>SUTR-9 (SUMNLS)</td>
+<td><strong>T2</strong></td>
+<td>no math surface</td>
+</tr>
+</tbody></table></div>
+<h3>4.4 What the matrix is not</h3>
+<p>The tier is a judgement about <strong>this tree</strong>, not a claim that a document is unimportant. SUCA and SRE are fully implemented and tested; they are T2 here only because no kernel subsystem consumes collation or regular expressions yet.</p>
+<h2>5. Profile Levels</h2>
+<p>Three cumulative levels describe how far a kernel has adopted the text architecture. They are informative labels for planning, not claims a document confers.</p>
+<h3>5.1 KT-0 &mdash; Encoding only</h3>
+<p>The implementation links SUCS and one SUTF form, and can encode, decode, and validate a byte stream.</p>
+<p>Current OpenWindows status: <strong>met</strong>. It links SUTF-8 and SUCS mode.</p>
+<p>What KT-0 does not give: any guarantee about text ownership, name stability, or console correctness. A kernel at KT-0 can still walk off a buffer, split a name between check and use, and drop combining marks.</p>
+<h3>5.2 KT-1 &mdash; Bounded text</h3>
+<p>KT-0 plus SUAS-018: text objects with explicit length and capacity, the four ownership classes, admission for untrusted text, and immutable published names. This is the level at which the kernel's own interfaces stop being the weakest part of the chain.</p>
+<p>Current OpenWindows status: <strong>not met</strong>. <span class='mono'>syscall_copy_name</span> implements part of the admission pattern for one call site; there is no text object anywhere.</p>
+<h3>5.3 KT-2 &mdash; Conformant console</h3>
+<p>KT-1 plus SUTS-011: a plane that takes width from SGW, breaks from SBR, clusters from STS, and declares its sink level. An input surface additionally follows SUAS-019 (STIM), and a console that interprets control sequences follows SUTS-011 (SCTE) on top of SCTS.</p>
+<p>Current OpenWindows status: <strong>not met</strong>. <span class='mono'>suct</span> is close in shape and conflicts in authority.</p>
+<p>Levels are cumulative in the sense that a KT-2 implementation that is not KT-1 is not really KT-2: a console built on unbounded strings inherits every one of their defects.</p>
+<h2>6. Gaps</h2>
+<p>Each gap names the normative document that closes it and the observable evidence that it is open. The profile records 11 gaps.</p>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>#</th>
+<th>Gap</th>
+<th>Closed by</th>
+<th>Evidence</th>
+</tr></thead><tbody>
+<tr>
+<td>G-1</td>
+<td>Kernel text has no length independent of a terminator</td>
+<td>SUAS-018</td>
+<td><span class='mono'>lib/kstring.c</span> <span class='mono'>ow_strlen</span></td>
+</tr>
+<tr>
+<td>G-2</td>
+<td>No ownership or lifetime classes</td>
+<td>SUAS-018</td>
+<td><span class='mono'>inc/ow_string.h</span> is all <span class='mono'>char *</span></td>
+</tr>
+<tr>
+<td>G-3</td>
+<td>Name publication is mutable</td>
+<td>SUAS-018 §9</td>
+<td><span class='mono'>vfs/vfs.c</span> writes <span class='mono'>e-&gt;Name</span> in place</td>
+</tr>
+<tr>
+<td>G-4</td>
+<td>Resolve-then-use races on names</td>
+<td>SUAS-018 §9.4</td>
+<td><span class='mono'>vfs/vfs.c</span> compares, then acts</td>
+</tr>
+<tr>
+<td>G-5</td>
+<td>Console owns a second width table</td>
+<td>SUTS-011 §1.2 / SUAS-002</td>
+<td><span class='mono'>suct.c</span> <span class='mono'>zero_width_ranges</span>, <span class='mono'>wide_ranges</span></td>
+</tr>
+<tr>
+<td>G-6</td>
+<td>Console drops combining marks</td>
+<td>SUTS-011 §5.1 / SUAS-006</td>
+<td><span class='mono'>plane_emit_cp</span> returns OK for <span class='mono'>w == 0</span></td>
+</tr>
+<tr>
+<td>G-7</td>
+<td>PUA zones are unregistered and overlap markers</td>
+<td>SUTS-011 §7.4</td>
+<td><span class='mono'>suct.h</span> <span class='mono'>0xEE00</span>/<span class='mono'>0xEE01</span> inside the OWM block</td>
+</tr>
+<tr>
+<td>G-8</td>
+<td>Legacy ASCII sink is indistinguishable from a conformant one</td>
+<td>SUTS-011 §7.1</td>
+<td><span class='mono'>ttydrv.h</span> <span class='mono'>uint8_t ch</span></td>
+</tr>
+<tr>
+<td>G-9</td>
+<td>No SCP filtering in text</td>
+<td>SUAS-018 §4.3</td>
+<td>no kernel path rejects <span class='mono'>0x110000</span>-<span class='mono'>0x11FFFF</span></td>
+</tr>
+<tr>
+<td>G-10</td>
+<td>Key events reach a text sink without a declared model</td>
+<td>SUAS-019</td>
+<td><span class='mono'>owterm</span> input path has no composition or repeat contract</td>
+</tr>
+<tr>
+<td>G-11</td>
+<td>Console control sequences are interpreted without a terminal model</td>
+<td>SUTS-012</td>
+<td><span class='mono'>owterm</span> parses escapes inline; no SCTS/SCTE separation</td>
+</tr>
+</tbody></table></div>
+<p>The registry-drift gap recorded during the 2026-10-23 audit is closed: the curated counts and the corpus now agree at 47 specifications (19 mandatory, 12 optional, 15 reference, 1 note), and D-4 asserts that agreement. It is not carried as an open gap here.</p>
+<h2>7. Gates</h2>
+<p>A gate is a check that can be run and that produces a pass or fail. The gates below are recommendations for this repository; they do not create obligations beyond the documents they test.</p>
+<h3>7.1 What each gate proves</h3>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Gate</th>
+<th>Command</th>
+<th>Proves</th>
+</tr></thead><tbody>
+<tr>
+<td>D-1</td>
+<td><span class='mono'>cmake &ndash;build build &ndash;target verify-docs</span></td>
+<td>the four family indexes exist</td>
+</tr>
+<tr>
+<td>D-2</td>
+<td><span class='mono'>ctest &ndash;test-dir build</span></td>
+<td>the unit suites pass, including registry self-consistency and header coexistence</td>
+</tr>
+<tr>
+<td>D-3</td>
+<td><span class='mono'>ctest &ndash;test-dir build -R test_unified</span></td>
+<td>every public header compiles in one translation unit</td>
+</tr>
+<tr>
+<td>D-4</td>
+<td><span class='mono'>ctest &ndash;test-dir build -R test_suas_ssre</span></td>
+<td>the curated registry agrees with its own tests</td>
+</tr>
+<tr>
+<td>K-1</td>
+<td>OpenWindows <span class='mono'>hosttest</span></td>
+<td>the kernel boots and its integration assertions pass</td>
+</tr>
+<tr>
+<td>K-2</td>
+<td>OpenWindows <span class='mono'>make qemu</span></td>
+<td>the boot path and SUCS commit assertions pass</td>
+</tr>
+</tbody></table></div>
+<h3>7.2 What the gates do not prove</h3>
+<ul>
+<li>D-1 checks <strong>document shape and cross-reference integrity</strong>: family directories and indexes, required fields, index links, duplicate identifiers, SUTN disclaimers, and one-to-one coverage between the corpus and the SSRE registry. It does not check prose quality, the truth of a status or version claim, or that every conformance clause has an executing test. A document with a correct shape and an overstated status still passes D-1.</li>
+<li>D-2 proves the behaviour each test asserts. The SUAS-018, SUTS-011, SUAS-019, and SUTS-012 reference implementations now ship with unit suites in this repository, and D-2 runs them. Those suites prove the cases they assert; none proves that the OpenWindows kernel, <span class='mono'>suct</span>, <span class='mono'>owterm</span>, or any other consumer has adopted the standard.</li>
+<li>K-1 and K-2 run in a different repository and were not run for this report.</li>
+</ul>
+<p>The honest status of the corpus is therefore: <strong>documents present, indexes verified for presence, reference implementations and their unit suites present for SUAS-018, SUTS-011, SUAS-019, and SUTS-012, no OpenWindows integration evidence for any of them, and no claim of conformance.</strong></p>
+<h3>7.3 Sequencing</h3>
+<p>The recommended order follows the dependency graph rather than the document number:</p>
+<ol>
+<li><strong>KT-1 foundation.</strong> SUAS-018 first, because VFS, ALPC, the shell, and the console all consume text and all currently consume it unsafely. Landing a console standard before a text object standard builds a console on the defect it is meant to remove.</li>
+<li><strong>Name safety.</strong> SUAS-007 and SUTS-005 follow immediately, since admission without policy still admits homographs.</li>
+<li><strong>Console authority.</strong> SUTS-011, replacing <span class='mono'>suct_cell_width</span> with SGW and the wrap heuristic with SBR.</li>
+<li><strong>Identity and search.</strong> SUAS-004, then SUCA and SRE when a consumer exists.</li>
+<li><strong>Everything gated on a feature.</strong> BiDi, vertical, shaping, IDN, emoji.</li>
+</ol>
+<h2>8. Answers to the Open Questions</h2>
+<p>The repository audit of 2026-10-23 left several questions open. This report records a position on the ones that concern text. A position here is advice.</p>
+<ul>
+<li><strong>Q5 &mdash; Which documents are mandatory?</strong> The family hierarchy answers it: SUAS is mandatory, SUTS is optional but binding on claim, SUTR is informative. There is no separate list of "important" documents; the prefix is the list. See <span class='mono'>docs/INDEX.md</span>.</li>
+<li><strong>Q8 &mdash; What is the OpenWindows conformance target?</strong> KT-1 is the realistic near target and KT-2 the next. KT-0 is met today and is not a meaningful claim on its own.</li>
+<li><strong>Q4 &mdash; Governance for new identifiers?</strong> Not answered here. The SSRE registry (SUAS-010) provides the mechanism, but who may allocate a number, and what review a new SUAS requires, is still unwritten. This report flags it rather than deciding it.</li>
+</ul>
+<h2>9. Non-Goals</h2>
+<p>This profile explicitly does not do the following.</p>
+<ul>
+<li><strong>No BiDi.</strong> OpenWindows has no right-to-left UI. SUAS-001 stays T2.</li>
+<li><strong>No vertical text.</strong> SUAS-014 stays T2 until a vertical surface exists.</li>
+<li><strong>No shaping.</strong> Arabic, Mongolian, and Indic shaping need a shaping engine that does not exist in either repository.</li>
+<li><strong>No emoji rendering.</strong> A colour glyph path is a graphics problem; SUAS-007 (SUTS-007) can wait for it.</li>
+<li><strong>No font work.</strong> This profile does not ask <span class='mono'>owfont64</span> to gain features.</li>
+<li><strong>No storage changes.</strong> OWFS/USFS formats are SUTR-3's business.</li>
+<li><strong>No collation or regex adoption.</strong> Both are implemented; neither has a consumer.</li>
+<li><strong>No renumbering.</strong> The profile adopts the existing identifiers and does not propose renames.</li>
+<li><strong>No conformance claim.</strong> Nothing in this report asserts that OpenWindows conforms to any SUAS or SUTS document beyond KT-0.</li>
+</ul>
+<h2>10. Change Control</h2>
+<p>This report is informative and may be revised whenever the evidence changes. Its own rules:</p>
+<ol>
+<li>The matrix must cite a file or a command for every status it asserts.</li>
+<li>A status may be downgraded without notice; an upgrade requires the evidence rule of section 2.</li>
+<li>New documents are added to the matrix when they are registered in SUAS-010, not when they are drafted.</li>
+<li>When a normative document changes, the affected rows are re-derived rather than edited to match the old conclusion.</li>
+</ol>
+<h2>11. Terms and Conventions</h2>
+<ul>
+<li><strong>KT-0, KT-1, KT-2</strong> are the informative profile levels of section 5.</li>
+<li><strong>T0, T1, T2</strong> are the adoption tiers of section 2.</li>
+<li><strong>SKTO</strong> is SUAS-018, System Kernel Text Objects.</li>
+<li><strong>STIM</strong> is SUAS-019, System Text Input Model.</li>
+<li><strong>SCTS</strong> is SUTS-011, System Console Text Service.</li>
+<li><strong>SCTE</strong> is SUTS-012, System Console Terminal Emulation.</li>
+<li><strong>SGW</strong>, <strong>SBR</strong>, <strong>STS</strong>, <strong>SIS</strong>, <strong>SDF</strong>, <strong>SUCF</strong>, <strong>SUCD</strong> are the SUAS standards named in their citations.</li>
+<li><strong>SSRE</strong> is the specification registry (SUAS-010).</li>
+<li><strong>SUCM</strong> is the conformance model (SUTR-10).</li>
+<li>The key words must, should, and may carry no normative force in this report; where a normative sentence is quoted, its source document is cited.</li>
+</ul>
+<h2>Annex A. References</h2>
+<ul>
+<li><span class='mono'>docs/INDEX.md</span> &mdash; family hierarchy and binding force.</li>
+<li><span class='mono'>docs/suas/SUAS-018-skto.md</span> &mdash; System Kernel Text Objects.</li>
+<li><span class='mono'>docs/suas/SUAS-019-stim.md</span> &mdash; System Text Input Model.</li>
+<li><span class='mono'>docs/suts/SUTS-011-scts.md</span> &mdash; System Console Text Service.</li>
+<li><span class='mono'>docs/suts/SUTS-012-scte.md</span> &mdash; System Console Terminal Emulation.</li>
+<li><span class='mono'>docs/sutn/SUTN-001-superunicode-implementation-checklist.md</span> &mdash; the non-normative implementation checklist.</li>
+<li><span class='mono'>docs/audit/2026-10-29-gap-analysis.md</span> &mdash; the corpus gap analysis that selected SUAS-019, SUTS-012, and SUTN-001.</li>
+<li><span class='mono'>docs/suas/SUAS-002-sgw.md</span>, <span class='mono'>SUAS-003-sbr.md</span>, <span class='mono'>SUAS-006-sts.md</span>, <span class='mono'>SUAS-007-sis.md</span> &mdash; width, breaks, clusters, identifiers.</li>
+<li><span class='mono'>docs/suas/SUAS-010-ssre.md</span> &mdash; the registry this profile uses as a gate.</li>
+<li><span class='mono'>docs/sutr/SUTR-10-sucm.md</span> &mdash; zero-allocation and verification gates.</li>
+<li><span class='mono'>docs/audit/2026-10-23-repository-audit.md</span> &mdash; the audit this profile answers.</li>
+<li><span class='mono'>OpenWindows/krnl_spec.md</span> &mdash; the kernel's own inventory.</li>
+<li><span class='mono'>OpenWindows-Essentials/SUPERUNICODE_INTEGRATION.md</span> &mdash; how Essentials consumes the vendored corpus.</li>
+</ul>
+</main>
+<footer class='site-footer'><div class='footer-inner'>
+<span>SuperUnicode&reg; &mdash; native character encoding of the OpenWindows kernel.</span>
+<span><a href='../index.html'>Home</a> &middot; <a href='../standard/index.html'>Standard</a> &middot; <a href='../ucd/index.html'>SUCD</a> &middot; <a href='../extended/index.html'>Extended</a> &middot; <a href='../reports/index.html'>Reports</a> &middot; <a href='../faq/index.html'>FAQ</a> &middot; <a href='../sitemap.html'>Sitemap</a></span>
+</div></footer>
+</body></html>
