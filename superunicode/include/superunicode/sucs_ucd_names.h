@@ -12,7 +12,8 @@ extern "C" {
  * Unicode Character Database Name Lookup (Unicode 18.0)
  *
  * Names carry the SUVMP 0.1.0 effective rectifications (renames,
- * deletions, and the U+212B relocation) defined in
+ * deletions, the U+212B relocation, and canonical-duplicate
+ * merges) defined in
  * tools/gen_ucd_names.py and src/sucs_mutability.c; this is the
  * effective SuperUnicode 0.1.0 database, not raw UCD parity.
  *
@@ -23,7 +24,7 @@ extern "C" {
  * ======================================================================== */
 
 /* Total named codepoints in database */
-#define SUCS_UCD_NAME_COUNT 41222
+#define SUCS_UCD_NAME_COUNT 41214
 
 /* Index entry: codepoint -> name pool offset */
 typedef struct {

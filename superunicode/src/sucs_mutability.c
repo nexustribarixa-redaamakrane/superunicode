@@ -90,6 +90,11 @@ static sucs_suvmp_rule_t sucs_suvmp_default_rules[] = {
     { SUCS_VERSION_0_1_0, SUCS_SUVMP_ACTION_DELETE, SUCS_SUVMP_REASON_DEPRECATED, 0x0000206Eu, 0x0000206Eu, NULL },
     { SUCS_VERSION_0_1_0, SUCS_SUVMP_ACTION_DELETE, SUCS_SUVMP_REASON_DEPRECATED, 0x0000206Fu, 0x0000206Fu, NULL },
     { SUCS_VERSION_0_1_0, SUCS_SUVMP_ACTION_DELETE, SUCS_SUVMP_REASON_DEPRECATED, 0x000E0001u, 0x000E0001u, NULL },
+    /* Remaining Unicode 18.0 Deprecated-property codepoints (PropList.txt): */
+    { SUCS_VERSION_0_1_0, SUCS_SUVMP_ACTION_DELETE, SUCS_SUVMP_REASON_DEPRECATED, 0x00000F77u, 0x00000F77u, NULL },
+    { SUCS_VERSION_0_1_0, SUCS_SUVMP_ACTION_DELETE, SUCS_SUVMP_REASON_DEPRECATED, 0x00000F79u, 0x00000F79u, NULL },
+    { SUCS_VERSION_0_1_0, SUCS_SUVMP_ACTION_DELETE, SUCS_SUVMP_REASON_DEPRECATED, 0x000017A3u, 0x000017A3u, NULL },
+    { SUCS_VERSION_0_1_0, SUCS_SUVMP_ACTION_DELETE, SUCS_SUVMP_REASON_DEPRECATED, 0x000017A4u, 0x000017A4u, NULL },
 
     /* ── 0.1.0: Relocation of misplaced canonical duplicate ────────── */
     {
@@ -99,6 +104,43 @@ static sucs_suvmp_rule_t sucs_suvmp_default_rules[] = {
         0x0000212Bu,
         0x00120020u,
         "DEPRECATED ANGSTROM SIGN ARCHIVE"
+    },
+
+    /* ── 0.1.0: Merges of canonical duplicates into their letters ────── */
+    /* Determined from Unicode 18.0 UnicodeData.txt: canonical singleton
+     * decompositions (no <tag>) in the letterlike/bracket repertoire.
+     * Compatibility (<font>/<compat>) decompositions are NOT merges. */
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_MERGE,
+        SUCS_SUVMP_REASON_DUPLICATE,
+        0x00002126u, /* OHM SIGN */
+        0x000003A9u, /* GREEK CAPITAL LETTER OMEGA */
+        NULL
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_MERGE,
+        SUCS_SUVMP_REASON_DUPLICATE,
+        0x0000212Au, /* KELVIN SIGN */
+        0x0000004Bu, /* LATIN CAPITAL LETTER K */
+        NULL
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_MERGE,
+        SUCS_SUVMP_REASON_DUPLICATE,
+        0x00002329u, /* LEFT-POINTING ANGLE BRACKET (deprecated) */
+        0x00003008u, /* LEFT ANGLE BRACKET */
+        NULL
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_MERGE,
+        SUCS_SUVMP_REASON_DUPLICATE,
+        0x0000232Au, /* RIGHT-POINTING ANGLE BRACKET (deprecated) */
+        0x00003009u, /* RIGHT ANGLE BRACKET */
+        NULL
     },
 
     /* ── 0.1.0: Version-controlled native SU allocations ────────────── */
@@ -117,7 +159,331 @@ static sucs_suvmp_rule_t sucs_suvmp_default_rules[] = {
         0x00120001u,
         0x00120001u,
         "SUCS VERSION MARKER"
-    }
+    },
+
+    /* ── 0.1.0: SUVMP marker allocations ─────────────────────────────── */
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_ALLOCATE,
+        SUCS_SUVMP_REASON_VERSIONED_ALLOC,
+        0x00120002u,
+        0x00120002u,
+        "SUCS DEPRECATED CHARACTER MARKER"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_ALLOCATE,
+        SUCS_SUVMP_REASON_VERSIONED_ALLOC,
+        0x00120003u,
+        0x00120003u,
+        "SUCS RELOCATION MARKER"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_ALLOCATE,
+        SUCS_SUVMP_REASON_VERSIONED_ALLOC,
+        0x00120004u,
+        0x00120004u,
+        "SUCS MUTABILITY MARKER"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_ALLOCATE,
+        SUCS_SUVMP_REASON_VERSIONED_ALLOC,
+        0x00120005u,
+        0x00120005u,
+        "SUCS LEGACY NAME MARKER"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_ALLOCATE,
+        SUCS_SUVMP_REASON_VERSIONED_ALLOC,
+        0x00120006u,
+        0x00120006u,
+        "SUCS VERSION BOUNDARY MARKER"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_ALLOCATE,
+        SUCS_SUVMP_REASON_VERSIONED_ALLOC,
+        0x00120007u,
+        0x00120007u,
+        "SUCS CHARACTER REVISION MARKER"
+    },
+
+    /* ── 0.1.0: Historical-correction renames (U18 NameAliases) ─────── */
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000616u,
+        0x00000616u,
+        "ARABIC SMALL HIGH LIGATURE ALEF WITH YEH BARREE"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000709u,
+        0x00000709u,
+        "SYRIAC SUBLINEAR COLON SKEWED LEFT"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000CDEu,
+        0x00000CDEu,
+        "KANNADA LETTER LLLA"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000E9Du,
+        0x00000E9Du,
+        "LAO LETTER FO FON"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000E9Fu,
+        0x00000E9Fu,
+        "LAO LETTER FO FAY"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000EA3u,
+        0x00000EA3u,
+        "LAO LETTER RO"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000EA5u,
+        0x00000EA5u,
+        "LAO LETTER LO"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00000FD0u,
+        0x00000FD0u,
+        "TIBETAN MARK BKA- SHOG GI MGO RGYAN"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x000011ECu,
+        0x000011ECu,
+        "HANGUL JONGSEONG YESIEUNG-KIYEOK"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x000011EDu,
+        0x000011EDu,
+        "HANGUL JONGSEONG YESIEUNG-SSANGKIYEOK"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x000011EEu,
+        0x000011EEu,
+        "HANGUL JONGSEONG SSANGYESIEUNG"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x000011EFu,
+        0x000011EFu,
+        "HANGUL JONGSEONG YESIEUNG-KHIEUKH"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00001BBDu,
+        0x00001BBDu,
+        "SUNDANESE LETTER ARCHAIC I"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00002448u,
+        0x00002448u,
+        "MICR ON US SYMBOL"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00002449u,
+        0x00002449u,
+        "MICR DASH SYMBOL"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00002B7Au,
+        0x00002B7Au,
+        "LEFTWARDS TRIANGLE-HEADED ARROW WITH DOUBLE VERTICAL STROKE"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00002B7Cu,
+        0x00002B7Cu,
+        "RIGHTWARDS TRIANGLE-HEADED ARROW WITH DOUBLE VERTICAL STROKE"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0000AA6Eu,
+        0x0000AA6Eu,
+        "MYANMAR LETTER KHAMTI LLA"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x000122D4u,
+        0x000122D4u,
+        "CUNEIFORM SIGN NU11 TENU"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x000122D5u,
+        0x000122D5u,
+        "CUNEIFORM SIGN NU11 OVER NU11 BUR OVER BUR"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00012327u,
+        0x00012327u,
+        "CUNEIFORM SIGN KALAM"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0001680Bu,
+        0x0001680Bu,
+        "BAMUM LETTER PHASE-A MAEMGBIEE"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00016881u,
+        0x00016881u,
+        "BAMUM LETTER PHASE-B PUNGGAAM"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0001688Eu,
+        0x0001688Eu,
+        "BAMUM LETTER PHASE-B NGGOM"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x000168DCu,
+        0x000168DCu,
+        "BAMUM LETTER PHASE-C SHETFON"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0001697Du,
+        0x0001697Du,
+        "BAMUM LETTER PHASE-E NGGOP"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00016E56u,
+        0x00016E56u,
+        "MEDEFAIDRIN CAPITAL LETTER H"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00016E57u,
+        0x00016E57u,
+        "MEDEFAIDRIN CAPITAL LETTER NG"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00016E76u,
+        0x00016E76u,
+        "MEDEFAIDRIN SMALL LETTER H"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x00016E77u,
+        0x00016E77u,
+        "MEDEFAIDRIN SMALL LETTER NG"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0001B001u,
+        0x0001B001u,
+        "HENTAIGANA LETTER E-1"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0001D0C5u,
+        0x0001D0C5u,
+        "BYZANTINE MUSICAL SYMBOL FTHORA SKLIRON CHROMA VASIS"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0001E899u,
+        0x0001E899u,
+        "MENDE KIKAKUI SYLLABLE M172 MBO"
+    },
+    {
+        SUCS_VERSION_0_1_0,
+        SUCS_SUVMP_ACTION_RENAME,
+        SUCS_SUVMP_REASON_HISTORICAL_CORRECTION,
+        0x0001E89Au,
+        0x0001E89Au,
+        "MENDE KIKAKUI SYLLABLE M174 MBOO"
+    },
 };
 
 static const sucs_suvmp_registry_t sucs_suvmp_builtin_registry = {
@@ -287,6 +653,29 @@ static void suvmp_eval_cp(const sucs_suvmp_registry_t *reg,
             return;
         }
 
+        if (r->action == SUCS_SUVMP_ACTION_MERGE && r->source_cp == cp) {
+            sucs_suvmp_resolution_t prev;
+            suvmp_eval_cp(reg, r->effective_version, cp, idx, depth + 1u, &prev);
+            if (!suvmp_state_holds_character(prev.state) &&
+                prev.state != SUCS_SUVMP_STATE_UNALLOCATED) {
+                *out_res = prev;
+                out_res->queried_version = version;
+                return;
+            }
+            /* The source held a character before this rule, or is already
+             * absent from the effective baseline (duplicate merged away at
+             * generation time): either way it is absorbed by the target.
+             * The target itself is NOT matched by this branch, so it keeps
+             * resolving to its own character unchanged. */
+            suvmp_reset_resolution(out_res, version, cp);
+            out_res->state = SUCS_SUVMP_STATE_MERGED_FROM;
+            out_res->reason = r->reason;
+            out_res->mutated_in_version = r->effective_version;
+            out_res->origin_cp = prev.origin_cp;
+            out_res->redirect_cp = r->target_cp;
+            return;
+        }
+
         if (r->action == SUCS_SUVMP_ACTION_RELOCATE && r->source_cp == cp) {
             sucs_suvmp_resolution_t prev;
             suvmp_eval_cp(reg, r->effective_version, cp, idx, depth + 1u, &prev);
@@ -333,13 +722,20 @@ const char *sucs_suvmp_policy_acronym(void) {
 
 const char *sucs_suvmp_reason_name(sucs_suvmp_reason_t reason) {
     switch (reason) {
-        case SUCS_SUVMP_REASON_NONE:              return "NONE";
-        case SUCS_SUVMP_REASON_WRONG_NAME:        return "WRONG_NAME";
-        case SUCS_SUVMP_REASON_MISREPRESENTATIVE: return "MISREPRESENTATIVE";
-        case SUCS_SUVMP_REASON_DEPRECATED:        return "DEPRECATED";
-        case SUCS_SUVMP_REASON_VERSIONED_ALLOC:   return "VERSIONED_ALLOC";
-        case SUCS_SUVMP_REASON_REORGANIZED:       return "REORGANIZED";
-        default:                                 return "UNKNOWN";
+        case SUCS_SUVMP_REASON_NONE:                   return "NONE";
+        case SUCS_SUVMP_REASON_WRONG_NAME:             return "WRONG_NAME";
+        case SUCS_SUVMP_REASON_MISREPRESENTATIVE:      return "MISREPRESENTATIVE";
+        case SUCS_SUVMP_REASON_DEPRECATED:             return "DEPRECATED";
+        case SUCS_SUVMP_REASON_VERSIONED_ALLOC:        return "VERSIONED_ALLOC";
+        case SUCS_SUVMP_REASON_REORGANIZED:            return "REORGANIZED";
+        case SUCS_SUVMP_REASON_CLARIFICATION:          return "CLARIFICATION";
+        case SUCS_SUVMP_REASON_DUPLICATE:              return "DUPLICATE";
+        case SUCS_SUVMP_REASON_MISCLASSIFIED:          return "MISCLASSIFIED";
+        case SUCS_SUVMP_REASON_HISTORICAL_CORRECTION:  return "HISTORICAL_CORRECTION";
+        case SUCS_SUVMP_REASON_SEMANTIC_CORRECTION:    return "SEMANTIC_CORRECTION";
+        case SUCS_SUVMP_REASON_COMPATIBILITY:          return "COMPATIBILITY";
+        case SUCS_SUVMP_REASON_REPLACEMENT:            return "REPLACEMENT";
+        default:                                       return "UNKNOWN";
     }
 }
 
@@ -349,7 +745,8 @@ const char *sucs_suvmp_action_name(sucs_suvmp_action_t action) {
         case SUCS_SUVMP_ACTION_RENAME:   return "RENAME";
         case SUCS_SUVMP_ACTION_RELOCATE: return "RELOCATE";
         case SUCS_SUVMP_ACTION_DELETE:   return "DELETE";
-        default:                        return "UNKNOWN";
+        case SUCS_SUVMP_ACTION_MERGE:    return "MERGE";
+        default:                         return "UNKNOWN";
     }
 }
 
@@ -361,7 +758,8 @@ const char *sucs_suvmp_state_name(sucs_suvmp_state_t state) {
         case SUCS_SUVMP_STATE_RELOCATED_TO:   return "RELOCATED_TO";
         case SUCS_SUVMP_STATE_RELOCATED_FROM: return "RELOCATED_FROM";
         case SUCS_SUVMP_STATE_DELETED:        return "DELETED";
-        default:                             return "UNKNOWN";
+        case SUCS_SUVMP_STATE_MERGED_FROM:    return "MERGED_FROM";
+        default:                              return "UNKNOWN";
     }
 }
 
@@ -414,6 +812,7 @@ int sucs_suvmp_add_rule(sucs_suvmp_registry_t   *reg,
             }
             break;
 
+        case SUCS_SUVMP_ACTION_MERGE:
         case SUCS_SUVMP_ACTION_RELOCATE:
             cp_check = suvmp_validate_cp(rule->source_cp);
             if (cp_check != SUCS_SUVMP_OK) return cp_check;
@@ -502,6 +901,21 @@ int sucs_suvmp_delete(sucs_suvmp_registry_t *reg,
     rule.reason = reason;
     rule.source_cp = cp;
     rule.target_cp = cp;
+    rule.name = NULL;
+    return sucs_suvmp_add_rule(reg, &rule);
+}
+
+int sucs_suvmp_merge(sucs_suvmp_registry_t *reg,
+                     sucs_version_t         version,
+                     sucs_char_t            source_cp,
+                     sucs_char_t            target_cp,
+                     sucs_suvmp_reason_t    reason) {
+    sucs_suvmp_rule_t rule;
+    rule.effective_version = version;
+    rule.action = SUCS_SUVMP_ACTION_MERGE;
+    rule.reason = reason;
+    rule.source_cp = source_cp;
+    rule.target_cp = target_cp;
     rule.name = NULL;
     return sucs_suvmp_add_rule(reg, &rule);
 }
@@ -607,4 +1021,67 @@ sucs_char_t sucs_suvmp_follow_relocation(const sucs_suvmp_registry_t *reg,
     }
 
     return SUCS_INVALID_CODEPOINT;
+}
+
+sucs_char_t sucs_suvmp_follow_merge(const sucs_suvmp_registry_t *reg,
+                                    sucs_version_t               version,
+                                    sucs_char_t                  cp) {
+    const sucs_suvmp_registry_t *active_reg =
+        (reg != NULL) ? reg : sucs_suvmp_default_registry();
+
+    if (suvmp_validate_cp(cp) != SUCS_SUVMP_OK) {
+        return SUCS_INVALID_CODEPOINT;
+    }
+
+    sucs_char_t cur = cp;
+    for (uint32_t step = 0u; step < SUCS_SUVMP_MAX_CHAIN_DEPTH; step++) {
+        sucs_suvmp_resolution_t res;
+        sucs_suvmp_resolve(active_reg, version, cur, &res);
+
+        if (suvmp_state_holds_character(res.state)) {
+            return cur;
+        }
+        if (res.state == SUCS_SUVMP_STATE_MERGED_FROM &&
+            res.redirect_cp != SUCS_INVALID_CODEPOINT) {
+            cur = res.redirect_cp;
+            continue;
+        }
+        return SUCS_INVALID_CODEPOINT;
+    }
+
+    return SUCS_INVALID_CODEPOINT;
+}
+
+size_t sucs_suvmp_get_history(const sucs_suvmp_registry_t *reg,
+                              sucs_char_t                  cp,
+                              sucs_suvmp_history_entry_t  *out,
+                              size_t                       capacity) {
+    const sucs_suvmp_registry_t *active_reg =
+        (reg != NULL) ? reg : sucs_suvmp_default_registry();
+    size_t total = 0u;
+    size_t i;
+
+    /* Registry order is chronological (sorted by effective_version on
+     * insertion), so a single forward scan yields the version sequence
+     * of every mutation that named this codepoint as source or target. */
+    for (i = 0u; i < active_reg->count; i++) {
+        const sucs_suvmp_rule_t *r = &active_reg->rules[i];
+        if (r->source_cp != cp && r->target_cp != cp) {
+            continue;
+        }
+        if (out != NULL && total < capacity) {
+            sucs_suvmp_history_entry_t *e = &out[total];
+            e->version = r->effective_version;
+            e->action = r->action;
+            e->reason = r->reason;
+            e->source_cp = r->source_cp;
+            e->target_cp = r->target_cp;
+            e->name = r->name;
+            e->name_length = (r->name != NULL)
+                                 ? suvmp_strlen_bounded(r->name)
+                                 : 0u;
+        }
+        total++;
+    }
+    return total;
 }

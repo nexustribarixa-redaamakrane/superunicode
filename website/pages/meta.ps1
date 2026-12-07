@@ -218,7 +218,7 @@ $Pages['encoding/scf'] = @{
         @{ t = 'ul'; items = @(
             '<strong>CCC reordering</strong> &mdash; marks sort ascending by Canonical Combining Class; swap iff <span class="mono">CCC_A &gt; CCC_B</span> and <span class="mono">CCC_B &ne; 0</span>; stable for equal classes; starters never move.'
             '<strong>Hangul</strong> &mdash; syllables <span class="mono">0xAC00&ndash;0xD7A3</span> decompose algorithmically (no table rows); SUCF-C composes L+V and LV+T arithmetically.'
-            '<strong>Composition exclusions</strong> &mdash; singletons (e.g. <span class="mono">U+2126 &Omega;</span>) and non-starter exclusions never recompose.'
+            '<strong>Composition exclusions</strong> &mdash; singletons and non-starter exclusions never recompose.'
             '<strong>SCP immunity</strong> &mdash; SCP <span class="mono">0x00110000&ndash;0x0011FFFF</span>, BANcodes, Trap and Sentinel pass through untouched and never disturb combining state.'
             '<strong>Stream-safe</strong> &mdash; 30 non-starters per run; <strong>quick check</strong> returns YES/NO/MAYBE; streaming equals bulk transform.'
         ) }

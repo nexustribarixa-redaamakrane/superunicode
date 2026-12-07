@@ -474,9 +474,9 @@ static const sueas_spacing_range_t sueas_spacing_ranges[] = {
     { 0x00002119u, 0x0000211Du, 1u },
     { 0x00002121u, 0x00002122u, 0u },
     { 0x00002124u, 0x00002124u, 1u },
-    { 0x00002126u, 0x00002126u, 1u },
+    /* 0x2126 SUVMP-merged into 0x03A9; 0x212A/0x212B merged/relocated. */
     { 0x00002128u, 0x00002128u, 1u },
-    { 0x0000212Au, 0x0000212Du, 1u },
+    { 0x0000212Cu, 0x0000212Du, 1u },
     { 0x0000212Fu, 0x00002139u, 1u },
     { 0x0000213Cu, 0x0000213Fu, 1u },
     { 0x00002145u, 0x00002149u, 1u },
@@ -522,7 +522,7 @@ static const sueas_spacing_range_t sueas_spacing_ranges[] = {
     { 0x000022BFu, 0x000022BFu, 0u },
     { 0x00002312u, 0x00002312u, 0u },
     { 0x0000231Au, 0x0000231Bu, 0u },
-    { 0x00002329u, 0x0000232Au, 0u },
+    /* 0x2329/0x232A SUVMP-merged into 0x3008/0x3009. */
     { 0x000023E9u, 0x000023ECu, 0u },
     { 0x000023F0u, 0x000023F0u, 0u },
     { 0x000023F3u, 0x000023F3u, 0u },
@@ -1645,8 +1645,8 @@ static const sueas_eaw_range_t sueas_eaw_ranges[] = {
     { 0x00002117u, 0x00002120u, 0u },
     { 0x00002121u, 0x00002122u, 1u },
     { 0x00002123u, 0x00002125u, 0u },
-    { 0x00002126u, 0x00002126u, 1u },
-    { 0x00002127u, 0x0000212Au, 0u },
+    /* 0x2126 SUVMP-merged into 0x03A9; range end excludes merged 0x212A. */
+    { 0x00002127u, 0x00002129u, 0u },
     /* 0x212B removed: relocated by SUVMP 0.1.0 to 0x00120020. */
     { 0x0000212Cu, 0x00002152u, 0u },
     { 0x00002153u, 0x00002154u, 1u },
@@ -1729,7 +1729,7 @@ static const sueas_eaw_range_t sueas_eaw_ranges[] = {
     { 0x00002313u, 0x00002319u, 0u },
     { 0x0000231Au, 0x0000231Bu, 3u },
     { 0x0000231Cu, 0x00002328u, 0u },
-    { 0x00002329u, 0x0000232Au, 3u },
+    /* 0x2329/0x232A SUVMP-merged into 0x3008/0x3009. */
     { 0x0000232Bu, 0x000023E8u, 0u },
     { 0x000023E9u, 0x000023ECu, 3u },
     { 0x000023EDu, 0x000023EFu, 0u },

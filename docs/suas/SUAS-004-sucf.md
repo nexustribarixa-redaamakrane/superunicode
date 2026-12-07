@@ -221,8 +221,9 @@ Latin/Greek/Cyrillic precomposed forms, with SUCD as the source of truth.
   refuses to compose (e.g. some scripts where composition is prohibited),
 - **post-composition-version exclusions** — codepoints that did not compose at
   the time they were canonically added and therefore stay decomposed,
-- **singleton exclusions** — a starter decomposing to a single codepoint (e.g.
-  `U+2126 Ω → U+03A9 Ω`; `U+212B` was removed by the SUVMP 0.1.0 relocation),
+- **singleton exclusions** — a starter decomposing to a single codepoint
+  (the curated table's singletons were all removed by SUVMP 0.1.0:
+  `U+2126`/`U+212A` merged into their letters, `U+212B` relocated),
 - **non-starter decompositions** — a decomposition whose first element is
   itself a non-starter; the pair never composes.
 

@@ -185,11 +185,89 @@ void test_custom_registry_version_evolution_and_guards(void) {
     printf("[PASS] test_custom_registry_version_evolution_and_guards\n");
 }
 
+void test_merges_markers_and_history(void) {
+    sucs_suvmp_resolution_t res;
+    sucs_suvmp_history_entry_t hist[8];
+
+    /* New reasons/actions/states have stable names. */
+    assert(strcmp(sucs_suvmp_reason_name(SUCS_SUVMP_REASON_DUPLICATE), "DUPLICATE") == 0);
+    assert(strcmp(sucs_suvmp_reason_name(SUCS_SUVMP_REASON_HISTORICAL_CORRECTION),
+                  "HISTORICAL_CORRECTION") == 0);
+    assert(strcmp(sucs_suvmp_reason_name(SUCS_SUVMP_REASON_REPLACEMENT), "REPLACEMENT") == 0);
+    assert(strcmp(sucs_suvmp_action_name(SUCS_SUVMP_ACTION_MERGE), "MERGE") == 0);
+    assert(strcmp(sucs_suvmp_state_name(SUCS_SUVMP_STATE_MERGED_FROM), "MERGED_FROM") == 0);
+
+    /* Canonical duplicates are merged into their letters (U18 data). */
+    assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, 0x2126u, &res) == false);
+    assert(res.state == SUCS_SUVMP_STATE_MERGED_FROM);
+    assert(res.reason == SUCS_SUVMP_REASON_DUPLICATE);
+    assert(res.redirect_cp == 0x03A9u);
+    assert(sucs_suvmp_follow_merge(NULL, SUCS_VERSION_0_1_0, 0x2126u) == 0x03A9u);
+    assert(sucs_suvmp_follow_merge(NULL, SUCS_VERSION_0_1_0, 0x212Au) == 0x004Bu);
+    assert(sucs_suvmp_follow_merge(NULL, SUCS_VERSION_0_1_0, 0x2329u) == 0x3008u);
+    assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_0_1_0, 0x03A9u) == true);
+
+    /* Remaining U18 Deprecated-property codepoints are deleted. */
+    assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_0_1_0, 0x0F77u) == false);
+    assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, 0x17A4u, &res) == false);
+    assert(res.state == SUCS_SUVMP_STATE_DELETED);
+
+    /* Historical-correction rename is effective. */
+    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x0616u,
+                      "ARABIC SMALL HIGH LIGATURE ALEF WITH YEH BARREE");
+
+    /* SUVMP marker allocations. */
+    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120002u, "SUCS DEPRECATED CHARACTER MARKER");
+    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120003u, "SUCS RELOCATION MARKER");
+    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120004u, "SUCS MUTABILITY MARKER");
+    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120005u, "SUCS LEGACY NAME MARKER");
+    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120006u, "SUCS VERSION BOUNDARY MARKER");
+    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120007u, "SUCS CHARACTER REVISION MARKER");
+
+    /* Builtin history for a merged codepoint: exactly the merge rule. */
+    assert(sucs_suvmp_get_history(NULL, 0x2126u, hist, 8) == 1u);
+    assert(hist[0].action == SUCS_SUVMP_ACTION_MERGE);
+    assert(hist[0].target_cp == 0x03A9u);
+    assert(hist[0].version == SUCS_VERSION_0_1_0);
+    assert(sucs_suvmp_get_history(NULL, 0x2126u, NULL, 0u) == 1u);
+
+    /* Version-aware history on a custom registry (the U+2118 example):
+     * allocate, rename at 0.1.0, rename again at 0.2.0. */
+    {
+        sucs_suvmp_rule_t buf[8];
+        sucs_suvmp_registry_t reg;
+        sucs_version_t v00 = SUCS_VERSION_PACK(0u, 0u, 0u);
+        sucs_version_t v01 = SUCS_VERSION_PACK(0u, 1u, 0u);
+        sucs_version_t v02 = SUCS_VERSION_PACK(0u, 2u, 0u);
+        assert(sucs_suvmp_registry_init(&reg, buf, 8u, false) == SUCS_SUVMP_OK);
+        assert(sucs_suvmp_allocate(&reg, v00, 0x2118u, "SCRIPT CAPITAL P") == SUCS_SUVMP_OK);
+        assert(sucs_suvmp_rename(&reg, v01, 0x2118u, "WEIERSTRASS ELLIPTIC FUNCTION",
+                                  SUCS_SUVMP_REASON_MISREPRESENTATIVE) == SUCS_SUVMP_OK);
+        assert(sucs_suvmp_rename(&reg, v02, 0x2118u, "WEIERSTRASS ELLIPTIC FUNCTION SYMBOL",
+                                  SUCS_SUVMP_REASON_CLARIFICATION) == SUCS_SUVMP_OK);
+        assert(sucs_suvmp_merge(&reg, v02, 0x2118u, 0x2118u,
+                                 SUCS_SUVMP_REASON_DUPLICATE) == SUCS_SUVMP_ERR_INVALID_ARG);
+        assert(sucs_suvmp_get_history(&reg, 0x2118u, hist, 8) == 3u);
+        assert(hist[0].version == v00 && hist[0].action == SUCS_SUVMP_ACTION_ALLOCATE);
+        assert(strcmp(hist[0].name, "SCRIPT CAPITAL P") == 0);
+        assert(hist[1].version == v01 && hist[1].action == SUCS_SUVMP_ACTION_RENAME);
+        assert(strcmp(hist[1].name, "WEIERSTRASS ELLIPTIC FUNCTION") == 0);
+        assert(hist[2].version == v02);
+        assert(strcmp(hist[2].name, "WEIERSTRASS ELLIPTIC FUNCTION SYMBOL") == 0);
+        assert_suvmp_name(&reg, v00, 0x2118u, "SCRIPT CAPITAL P");
+        assert_suvmp_name(&reg, v01, 0x2118u, "WEIERSTRASS ELLIPTIC FUNCTION");
+        assert_suvmp_name(&reg, v02, 0x2118u, "WEIERSTRASS ELLIPTIC FUNCTION SYMBOL");
+    }
+
+    printf("[PASS] test_merges_markers_and_history\n");
+}
+
 int main(void) {
     printf("--- Running SUCS SUVMP (Versioned Mutability Policy) Tests ---\n");
     test_policy_identity_and_versions();
     test_ucd18_raw_vs_suvmp_0_1_0();
     test_custom_registry_version_evolution_and_guards();
+    test_merges_markers_and_history();
     printf("--- ALL SUVMP TESTS PASSED ---\n");
     return 0;
 }

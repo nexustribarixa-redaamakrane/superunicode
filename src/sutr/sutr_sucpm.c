@@ -494,7 +494,10 @@ static const sucpm_bridge_range_t g_sucpm_bridge[] = {
     { 0x2124u, 0x2124u, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
                           SUCPM_F_MATH | SUCPM_M_MC(SUCPM_MC_N) |
                           SUCPM_M_LB(SUCPM_LB_AL) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
-    { 0x2125u, 0x212Au, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
+    /* 0x2126/0x212A SUVMP-merged into 0x03A9/0x004B: excluded here. */
+    { 0x2125u, 0x2125u, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
+                          SUCPM_M_LB(SUCPM_LB_AL) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
+    { 0x2128u, 0x2129u, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
                           SUCPM_M_LB(SUCPM_LB_AL) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
     { 0x212Cu, 0x212Cu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SO) |
                           SUCPM_F_MATH | SUCPM_M_MC(SUCPM_MC_N) |
@@ -617,9 +620,7 @@ static const sucpm_bridge_range_t g_sucpm_bridge[] = {
     { 0x2308u, 0x230Bu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_SM) |
                           SUCPM_F_MATH | SUCPM_M_MC(SUCPM_MC_F) |
                           SUCPM_M_LB(SUCPM_LB_AL) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
-    { 0x2329u, 0x232Au, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_PS) |
-                          SUCPM_F_MATH | SUCPM_M_MC(SUCPM_MC_F) |
-                          SUCPM_M_LB(SUCPM_LB_OP) | SUCPM_M_SCR(SUCPM_SCRIPT_COMMON) },
+    /* 0x2329/0x232A SUVMP-merged into 0x3008/0x3009: no entry remains. */
 
     /* ── Enclosed alphanumerics and CJK ── */
     { 0x2460u, 0x24FFu, SUCPM_BRIDGE_BASE | SUCPM_M_GC(SUCPM_GC_NO) |

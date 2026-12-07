@@ -36,11 +36,56 @@ SUVMP_RENAMES = {
     0x01A3: "LATIN SMALL LETTER GHA",
     0xA015: "YI SYLLABLE ITERATION MARK",
     0xFEFF: "BYTE ORDER MARK",
+    # Unicode 18.0 NameAliases corrections (historical-correction renames):
+    0x0616: "ARABIC SMALL HIGH LIGATURE ALEF WITH YEH BARREE",
+    0x0709: "SYRIAC SUBLINEAR COLON SKEWED LEFT",
+    0x0CDE: "KANNADA LETTER LLLA",
+    0x0E9D: "LAO LETTER FO FON",
+    0x0E9F: "LAO LETTER FO FAY",
+    0x0EA3: "LAO LETTER RO",
+    0x0EA5: "LAO LETTER LO",
+    0x0FD0: "TIBETAN MARK BKA- SHOG GI MGO RGYAN",
+    0x11EC: "HANGUL JONGSEONG YESIEUNG-KIYEOK",
+    0x11ED: "HANGUL JONGSEONG YESIEUNG-SSANGKIYEOK",
+    0x11EE: "HANGUL JONGSEONG SSANGYESIEUNG",
+    0x11EF: "HANGUL JONGSEONG YESIEUNG-KHIEUKH",
+    0x1BBD: "SUNDANESE LETTER ARCHAIC I",
+    0x2448: "MICR ON US SYMBOL",
+    0x2449: "MICR DASH SYMBOL",
+    0x2B7A: "LEFTWARDS TRIANGLE-HEADED ARROW WITH DOUBLE VERTICAL STROKE",
+    0x2B7C: "RIGHTWARDS TRIANGLE-HEADED ARROW WITH DOUBLE VERTICAL STROKE",
+    0xAA6E: "MYANMAR LETTER KHAMTI LLA",
+    0x122D4: "CUNEIFORM SIGN NU11 TENU",
+    0x122D5: "CUNEIFORM SIGN NU11 OVER NU11 BUR OVER BUR",
+    0x12327: "CUNEIFORM SIGN KALAM",
+    0x1680B: "BAMUM LETTER PHASE-A MAEMGBIEE",
+    0x16881: "BAMUM LETTER PHASE-B PUNGGAAM",
+    0x1688E: "BAMUM LETTER PHASE-B NGGOM",
+    0x168DC: "BAMUM LETTER PHASE-C SHETFON",
+    0x1697D: "BAMUM LETTER PHASE-E NGGOP",
+    0x16E56: "MEDEFAIDRIN CAPITAL LETTER H",
+    0x16E57: "MEDEFAIDRIN CAPITAL LETTER NG",
+    0x16E76: "MEDEFAIDRIN SMALL LETTER H",
+    0x16E77: "MEDEFAIDRIN SMALL LETTER NG",
+    0x1B001: "HENTAIGANA LETTER E-1",
+    0x1D0C5: "BYZANTINE MUSICAL SYMBOL FTHORA SKLIRON CHROMA VASIS",
+    0x1E899: "MENDE KIKAKUI SYLLABLE M172 MBO",
+    0x1E89A: "MENDE KIKAKUI SYLLABLE M174 MBOO",
 }
 SUVMP_DELETIONS = {0x0149, 0x0673, 0x206A, 0x206B, 0x206C, 0x206D,
-                   0x206E, 0x206F, 0xE0001}
+                   0x206E, 0x206F, 0xE0001,
+                   # Remaining Unicode 18.0 Deprecated-property codepoints
+                   0x0F77, 0x0F79, 0x17A3, 0x17A4}
 SUVMP_RELOCATIONS = {
     0x212B: 0x00120020,  # ANGSTROM SIGN -> DEPRECATED ANGSTROM SIGN ARCHIVE
+}
+# Canonical duplicates merged into their letters (canonical singleton
+# decompositions in Unicode 18.0 UnicodeData.txt; no <tag>):
+SUVMP_MERGES = {
+    0x2126: 0x03A9,  # OHM SIGN -> GREEK CAPITAL LETTER OMEGA
+    0x212A: 0x004B,  # KELVIN SIGN -> LATIN CAPITAL LETTER K
+    0x2329: 0x3008,  # LEFT-POINTING ANGLE BRACKET -> LEFT ANGLE BRACKET
+    0x232A: 0x3009,  # RIGHT-POINTING ANGLE BRACKET -> RIGHT ANGLE BRACKET
 }
 
 def detect_version(path, fallback):
@@ -76,7 +121,8 @@ def parse_udata(path):
             if name == "<control>" or not name:
                 continue
             # SUVMP 0.1.0 effective rectifications (see tables above).
-            if cp in SUVMP_DELETIONS or cp in SUVMP_RELOCATIONS:
+            if (cp in SUVMP_DELETIONS or cp in SUVMP_RELOCATIONS
+                    or cp in SUVMP_MERGES):
                 continue
             name = SUVMP_RENAMES.get(cp, name)
             entries.append((cp, name))
@@ -106,7 +152,8 @@ def write_header(count, out_path, version):
         f.write(f" * Unicode Character Database Name Lookup (Unicode {version})\n")
         f.write(" *\n")
         f.write(" * Names carry the SUVMP 0.1.0 effective rectifications (renames,\n")
-        f.write(" * deletions, and the U+212B relocation) defined in\n")
+        f.write(" * deletions, the U+212B relocation, and canonical-duplicate\n")
+        f.write(" * merges) defined in\n")
         f.write(" * tools/gen_ucd_names.py and src/sucs_mutability.c; this is the\n")
         f.write(" * effective SuperUnicode 0.1.0 database, not raw UCD parity.\n")
         f.write(" *\n")

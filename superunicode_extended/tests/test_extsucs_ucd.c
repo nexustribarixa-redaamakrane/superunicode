@@ -15,7 +15,7 @@
 #define EXPECT_UNICODE_MAJOR 18
 #define EXPECT_UNICODE_MINOR 0
 #define EXPECT_BLOCK_COUNT   353
-#define EXPECT_NAME_COUNT    41222 /* 41232 raw U18 names - 9 SUVMP deletions - 1 relocation */
+#define EXPECT_NAME_COUNT    41214 /* 41232 raw U18 names - 13 SUVMP deletions - 1 relocation - 4 merges */
 
 void test_ext_ucd_version(void) {
     assert(EXTSUCS_UNICODE_VERSION_MAJOR == EXPECT_UNICODE_MAJOR);

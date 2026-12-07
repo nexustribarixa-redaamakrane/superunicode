@@ -264,10 +264,9 @@ static const sucf_decomp_t SUCF_DECOMP_TABLE[] = {
     /* Non-starter composition exclusion */
     { 0x1E9B, 0x017F, 0x0307 }, /* ẛ (long s + dot) */
 
-    /* Singleton composition exclusions (decompose but never recompose) */
-    { 0x2126, 0x03A9, 0x0000 }, /* Ω OHM SIGN → Ω */
-    { 0x212A, 0x004B, 0x0000 }, /* K KELVIN SIGN → K */
-    /* U+212B ANGSTROM SIGN removed: relocated by SUVMP 0.1.0 to 0x00120020. */
+    /* Singleton composition exclusions (decompose but never recompose):
+     * none remain in the curated table — U+2126/U+212A were SUVMP-merged
+     * into U+03A9/U+004B and U+212B was SUVMP-relocated to 0x00120020. */
 };
 
 /* ── Whether a codepoint is excluded from composition ────────────────

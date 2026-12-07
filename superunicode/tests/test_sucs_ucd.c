@@ -12,7 +12,7 @@
 #define EXPECT_UNICODE_MAJOR 18
 #define EXPECT_UNICODE_MINOR 0
 #define EXPECT_BLOCK_COUNT   353
-#define EXPECT_NAME_COUNT    41222 /* 41232 raw U18 names - 9 SUVMP deletions - 1 relocation */
+#define EXPECT_NAME_COUNT    41214 /* 41232 raw U18 names - 13 SUVMP deletions - 1 relocation - 4 merges */
 
 void test_ucd_version_macros(void) {
     assert(SUCS_UNICODE_VERSION_MAJOR == EXPECT_UNICODE_MAJOR);
@@ -142,6 +142,15 @@ void test_ucd_name_lookup(void) {
     assert(sucs_ucd_get_name(0x206A) == NULL);
     assert(sucs_ucd_get_name(0xE0001) == NULL);
     assert(sucs_ucd_get_name(0x212B) == NULL);
+    /* Remaining U18 Deprecated-property codepoints are deleted; canonical
+     * duplicates are merged away (their letters remain). */
+    assert(sucs_ucd_get_name(0x0F77) == NULL);
+    assert(sucs_ucd_get_name(0x17A3) == NULL);
+    assert(sucs_ucd_get_name(0x2126) == NULL);
+    assert(sucs_ucd_get_name(0x212A) == NULL);
+    assert(sucs_ucd_get_name(0x2329) == NULL);
+    assert(sucs_ucd_get_name(0x232A) == NULL);
+    assert_name(0x0616, "ARABIC SMALL HIGH LIGATURE ALEF WITH YEH BARREE");
 
     /* CJK Unified Ideographs and Han-internal ranges are named in
      * UnicodeData.txt with <CJK Ideograph, First>/<CJK Ideograph, Last>
