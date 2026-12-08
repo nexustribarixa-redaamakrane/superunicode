@@ -207,6 +207,19 @@ typedef struct {
     bool               has_baseline;
 } strata_repo_t;
 
+/* Caller-provided scratch for ancestry-dependent operations. `rules` backs
+ * a temporary SUVMP registry (ancestry + staged rules); `walk` is split
+ * into a DFS stack and visited-id set by the traversal helpers. Both
+ * buffers must remain valid only for the duration of the call. The `_ex`
+ * API variants take this struct; legacy variants supply fixed internal
+ * scratch (STRATA_TRAVERSAL_LIMIT) and are therefore bounded. */
+typedef struct {
+    sucs_suvmp_rule_t *rules;
+    size_t             rule_capacity;
+    strata_rev_id_t   *walk;
+    size_t             walk_capacity;
+} strata_scratch_t;
+
 /* ========================================================================
  * Diff and conflict records
  * ======================================================================== */
@@ -324,6 +337,15 @@ int strata_commit(strata_repo_t  *repo,
                   sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
                   strata_rev_id_t *out_rev);
 
+/* Ancestry-dependent operations with explicit caller scratch. These are
+ * unbounded by STRATA_TRAVERSAL_LIMIT; insufficient scratch returns
+ * STRATA_ERR_CAPACITY without modifying repository state. */
+int strata_commit_ex(strata_repo_t *repo, sucs_version_t version,
+                     strata_time_t timestamp,
+                     const char *message, uint16_t message_length,
+                     const char *author, uint16_t author_length,
+                     strata_scratch_t *scratch, strata_rev_id_t *out_rev);
+
 /* ========================================================================
  * Revision access, checkout, log, ancestry
  * ======================================================================== */
@@ -438,10 +460,18 @@ int strata_resolve_at(const strata_repo_t *repo, strata_rev_id_t rev,
                       sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
                       sucs_suvmp_resolution_t *out_res);
 
+int strata_resolve_at_ex(const strata_repo_t *repo, strata_rev_id_t rev,
+                         sucs_char_t cp, strata_scratch_t *scratch,
+                         sucs_suvmp_resolution_t *out_res);
+
 bool strata_is_allocated_at(const strata_repo_t *repo, strata_rev_id_t rev,
                             sucs_char_t cp,
                             sucs_suvmp_rule_t *scratch,
                             size_t scratch_capacity);
+
+/* Returns 1/0 or STRATA_ERR_* (including insufficient scratch). */
+int strata_is_allocated_at_ex(const strata_repo_t *repo, strata_rev_id_t rev,
+                              sucs_char_t cp, strata_scratch_t *scratch);
 
 /* Effective name slice at `rev` (borrowed: UCD pool or name pool), or
  * NULL with length 0 when unallocated there. */
@@ -449,6 +479,10 @@ int strata_name_at(const strata_repo_t *repo, strata_rev_id_t rev,
                    sucs_char_t cp,
                    sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
                    const char **out_name, uint16_t *out_length);
+
+int strata_name_at_ex(const strata_repo_t *repo, strata_rev_id_t rev,
+                      sucs_char_t cp, strata_scratch_t *scratch,
+                      const char **out_name, uint16_t *out_length);
 
 /* Resolves at the newest revision on the current checkout's ancestry
  * whose version is <= `version` (ties by creation order). Versions
@@ -458,6 +492,11 @@ int strata_resolve_at_version(const strata_repo_t *repo, sucs_version_t version,
                               sucs_suvmp_rule_t *scratch,
                               size_t scratch_capacity,
                               sucs_suvmp_resolution_t *out_res);
+
+int strata_resolve_at_version_ex(const strata_repo_t *repo,
+                                 sucs_version_t version, sucs_char_t cp,
+                                 strata_scratch_t *scratch,
+                                 sucs_suvmp_resolution_t *out_res);
 
 /* Complete revision-tagged history of a codepoint across the whole
  * repository, in creation order. Copies up to `capacity` entries (NULL
@@ -475,6 +514,11 @@ int strata_diff(const strata_repo_t *repo,
                 strata_rev_id_t from_rev, strata_rev_id_t to_rev,
                 sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
                 strata_diff_entry_t *out, size_t capacity);
+
+int strata_diff_ex(const strata_repo_t *repo,
+                   strata_rev_id_t from_rev, strata_rev_id_t to_rev,
+                   strata_scratch_t *scratch,
+                   strata_diff_entry_t *out, size_t capacity);
 
 /* ========================================================================
  * Reset and revert
@@ -501,6 +545,14 @@ int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
                   sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
                   char *name_scratch, size_t name_scratch_capacity,
                   strata_rev_id_t *out_rev);
+
+int strata_revert_ex(strata_repo_t *repo, strata_rev_id_t target_rev,
+                     sucs_version_t version, strata_time_t timestamp,
+                     const char *message, uint16_t message_length,
+                     const char *author, uint16_t author_length,
+                     strata_scratch_t *scratch,
+                     char *name_scratch, size_t name_scratch_capacity,
+                     strata_rev_id_t *out_rev);
 
 /* ========================================================================
  * Branch merging
@@ -535,6 +587,16 @@ int strata_merge(strata_repo_t *repo,
                  size_t *out_conflict_total,
                  strata_rev_id_t *out_rev);
 
+int strata_merge_ex(strata_repo_t *repo,
+                    const char *name, uint16_t name_length,
+                    sucs_version_t version, strata_time_t timestamp,
+                    const char *message, uint16_t message_length,
+                    const char *author, uint16_t author_length,
+                    strata_scratch_t *scratch,
+                    strata_conflict_t *conflicts, size_t conflict_capacity,
+                    size_t *out_conflict_total,
+                    strata_rev_id_t *out_rev);
+
 /* Completes a conflicted merge. The merge revision stores ONLY the
  * staged resolutions (never a replay of the other parent's changes).
  * Each conflicted codepoint must have a staged change whose source (or,
@@ -551,6 +613,17 @@ int strata_commit_merge(strata_repo_t *repo,
                         strata_conflict_t *conflicts, size_t conflict_capacity,
                         size_t *out_conflict_total,
                         strata_rev_id_t *out_rev);
+
+int strata_commit_merge_ex(strata_repo_t *repo,
+                           const char *name, uint16_t name_length,
+                           sucs_version_t version, strata_time_t timestamp,
+                           const char *message, uint16_t message_length,
+                           const char *author, uint16_t author_length,
+                           strata_scratch_t *scratch,
+                           strata_conflict_t *conflicts,
+                           size_t conflict_capacity,
+                           size_t *out_conflict_total,
+                           strata_rev_id_t *out_rev);
 
 #ifdef __cplusplus
 }

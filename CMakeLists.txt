@@ -425,6 +425,7 @@ add_subdirectory(sutf_convert)
 # character-level mutations and resolves historical state.
 add_library(strata_static STATIC
     src/strata/strata.c
+    src/strata/strata_persist.c
 )
 
 target_include_directories(strata_static PUBLIC
@@ -444,6 +445,14 @@ add_test(NAME test_strata COMMAND test_strata)
 add_executable(test_strata_suvmp tests/test_strata_suvmp.c)
 target_link_libraries(test_strata_suvmp PRIVATE strata_static)
 add_test(NAME test_strata_suvmp COMMAND test_strata_suvmp)
+
+add_executable(test_strata_persist tests/test_strata_persist.c)
+target_link_libraries(test_strata_persist PRIVATE strata_static)
+add_test(NAME test_strata_persist COMMAND test_strata_persist)
+
+add_executable(strata_inspector tools/strata_inspector.c)
+target_link_libraries(strata_inspector PRIVATE strata_static)
+add_test(NAME test_strata_inspector COMMAND strata_inspector --selftest)
 
 
 # Unified header-coexistence test (all module headers in one TU)

@@ -367,6 +367,50 @@ static void test_ambiguous_merge_base(void) {
     printf("[PASS] test_ambiguous_merge_base\n");
 }
 
+
+static void test_caller_scratch_ex_apis(void) {
+    strata_repo_t r;
+    strata_rev_id_t v1;
+    strata_rev_id_t small_walk[2];
+    strata_rev_id_t big_walk[64];
+    sucs_suvmp_rule_t rules[64];
+    strata_scratch_t small, big;
+    sucs_suvmp_resolution_t res;
+    strata_diff_entry_t diffs[4];
+    int rc;
+    init_repo(&r);
+    (void)baseline(&r);
+    stage(&r, SUCS_SUVMP_ACTION_ALLOCATE, 0x00131060u, 0x00131060u, "SCRATCH GLYPH");
+    v1 = commit(&r, V010, 1001u);
+
+    small.rules = rules;
+    small.rule_capacity = 64u;
+    small.walk = small_walk;
+    small.walk_capacity = 2u; /* 1 stack + 1 visited: insufficient */
+    big.rules = rules;
+    big.rule_capacity = 64u;
+    big.walk = big_walk;
+    big.walk_capacity = 64u;
+
+    assert(strata_resolve_at_ex(&r, v1, 0x00131060u, &small, &res) ==
+           STRATA_ERR_CAPACITY);
+    assert(strata_resolve_at_ex(&r, v1, 0x00131060u, &big, &res) == STRATA_OK);
+    assert(strata_name_at_ex(&r, v1, 0x00131060u, &big, NULL, NULL) ==
+           STRATA_ERR_NULL);
+    rc = strata_is_allocated_at_ex(&r, v1, 0x00131060u, &big);
+    assert(rc == 1);
+    assert(strata_diff_ex(&r, STRATA_REV_NONE, v1, &small, diffs, 4u) < 0 ||
+           strata_diff_ex(&r, STRATA_REV_NONE, v1, &big, diffs, 4u) == 1);
+
+    /* Failed commit_ex with insufficient traversal scratch keeps staging. */
+    stage(&r, SUCS_SUVMP_ACTION_ALLOCATE, 0x00131061u, 0x00131061u, "PENDING2");
+    assert(strata_commit_ex(&r, V010, 1002u, "x", 1u, "t", 1u,
+                            &small, NULL) == STRATA_ERR_CAPACITY);
+    assert(strata_status(&r, NULL, 0u) == 1);
+    assert(strata_revision_count(&r) == 2u);
+    printf("[PASS] test_caller_scratch_ex_apis\n");
+}
+
 int main(void) {
     printf("--- Running STRATA x SUVMP Integration Tests ---\n");
     test_baseline_and_versions();
@@ -376,6 +420,7 @@ int main(void) {
     test_revert_and_failure_preservation();
     test_capacity_and_traversal();
     test_ambiguous_merge_base();
+    test_caller_scratch_ex_apis();
     printf("--- ALL STRATA x SUVMP TESTS PASSED ---\n");
     return 0;
 }

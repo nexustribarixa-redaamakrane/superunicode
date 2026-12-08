@@ -397,16 +397,21 @@ typedef struct {
 } strata_rule_scope_t;
 
 static bool strata_scope_includes(const strata_repo_t *repo,
-                                  const strata_rule_scope_t *scope,
-                                  strata_rev_id_t id, int *err) {
-    bool in_left = strata_reaches_checked(repo, scope->left, id, err);
+                                   const strata_rule_scope_t *scope,
+                                   strata_rev_id_t id,
+                                   strata_scratch_t *s, int *err) {
+    bool in_left = strata_reaches_ex_checked(repo, scope->left, id,
+                                            s->walk, s->walk_capacity, err);
     bool in_right = false;
     if (*err != STRATA_OK) return false;
     if (scope->right != STRATA_REV_NONE) {
-        in_right = strata_reaches_checked(repo, scope->right, id, err);
+        in_right = strata_reaches_ex_checked(repo, scope->right, id,
+                                            s->walk, s->walk_capacity, err);
         if (*err != STRATA_OK) return false;
         if (in_right && scope->base != STRATA_REV_NONE) {
-            in_right = !strata_reaches_checked(repo, scope->base, id, err);
+            in_right = !strata_reaches_ex_checked(repo, scope->base, id,
+                                                 s->walk, s->walk_capacity,
+                                                 err);
             if (*err != STRATA_OK) return false;
         }
     }
@@ -414,13 +419,15 @@ static bool strata_scope_includes(const strata_repo_t *repo,
 }
 
 static int strata_scope_rule_count(const strata_repo_t *repo,
-                                   const strata_rule_scope_t *scope,
-                                   size_t *out_count) {
+                                    const strata_rule_scope_t *scope,
+                                    strata_scratch_t *s,
+                                    size_t *out_count) {
     size_t ri, n = 0u;
     int err = STRATA_OK;
     *out_count = 0u;
     for (ri = 0u; ri < repo->rev_count; ri++) {
-        if (strata_scope_includes(repo, scope, repo->revisions[ri].id, &err)) {
+        if (strata_scope_includes(repo, scope, repo->revisions[ri].id,
+                                  s, &err)) {
             n += repo->revisions[ri].change_count;
         }
         if (err != STRATA_OK) return err;
@@ -430,13 +437,14 @@ static int strata_scope_rule_count(const strata_repo_t *repo,
 }
 
 static int strata_add_scope_rules(const strata_repo_t *repo,
-                                  const strata_rule_scope_t *scope,
-                                  sucs_suvmp_registry_t *reg) {
+                                   const strata_rule_scope_t *scope,
+                                   strata_scratch_t *s,
+                                   sucs_suvmp_registry_t *reg) {
     size_t ri, ci;
     int err = STRATA_OK;
     for (ri = 0u; ri < repo->rev_count; ri++) {
         const strata_revision_t *r = &repo->revisions[ri];
-        if (!strata_scope_includes(repo, scope, r->id, &err)) {
+        if (!strata_scope_includes(repo, scope, r->id, s, &err)) {
             if (err != STRATA_OK) return err;
             continue;
         }
@@ -452,11 +460,10 @@ static int strata_add_scope_rules(const strata_repo_t *repo,
     return STRATA_OK;
 }
 
-static int strata_build_registry(const strata_repo_t *repo,
-                                 strata_rev_id_t rev,
-                                 sucs_suvmp_rule_t *scratch,
-                                 size_t scratch_capacity,
-                                 sucs_suvmp_registry_t *out_reg) {
+static int strata_build_registry_ex(const strata_repo_t *repo,
+                                     strata_rev_id_t rev,
+                                     strata_scratch_t *scratch,
+                                     sucs_suvmp_registry_t *out_reg) {
     strata_rule_scope_t scope;
     size_t n = 0u;
     int e;
@@ -464,35 +471,36 @@ static int strata_build_registry(const strata_repo_t *repo,
     scope.left = rev;
     scope.right = STRATA_REV_NONE;
     scope.base = STRATA_REV_NONE;
-    e = strata_scope_rule_count(repo, &scope, &n);
+    e = strata_scope_rule_count(repo, &scope, scratch, &n);
     if (e != STRATA_OK) return e;
-    if (n > scratch_capacity) return STRATA_ERR_CAPACITY;
-    e = sucs_suvmp_registry_init(out_reg, scratch, scratch_capacity, true);
+    if (n > scratch->rule_capacity) return STRATA_ERR_CAPACITY;
+    e = sucs_suvmp_registry_init(out_reg, scratch->rules,
+                                 scratch->rule_capacity, true);
     if (e != (int)SUCS_SUVMP_OK) return strata_map_suvmp_err(e);
-    return strata_add_scope_rules(repo, &scope, out_reg);
+    return strata_add_scope_rules(repo, &scope, scratch, out_reg);
 }
 
 /* Registry for a merge of left+right since base: the union of both
  * histories, with shared ancestors represented once. */
-static int strata_build_union_registry(const strata_repo_t *repo,
-                                       strata_rev_id_t left,
-                                       strata_rev_id_t right,
-                                       strata_rev_id_t base,
-                                       sucs_suvmp_rule_t *scratch,
-                                       size_t scratch_capacity,
-                                       sucs_suvmp_registry_t *out_reg) {
+static int strata_build_union_registry_ex(const strata_repo_t *repo,
+                                            strata_rev_id_t left,
+                                            strata_rev_id_t right,
+                                            strata_rev_id_t base,
+                                            strata_scratch_t *scratch,
+                                            sucs_suvmp_registry_t *out_reg) {
     strata_rule_scope_t scope;
     size_t n = 0u;
     int e;
     scope.left = left;
     scope.right = right;
     scope.base = base;
-    e = strata_scope_rule_count(repo, &scope, &n);
+    e = strata_scope_rule_count(repo, &scope, scratch, &n);
     if (e != STRATA_OK) return e;
-    if (n > scratch_capacity) return STRATA_ERR_CAPACITY;
-    e = sucs_suvmp_registry_init(out_reg, scratch, scratch_capacity, true);
+    if (n > scratch->rule_capacity) return STRATA_ERR_CAPACITY;
+    e = sucs_suvmp_registry_init(out_reg, scratch->rules,
+                                 scratch->rule_capacity, true);
     if (e != (int)SUCS_SUVMP_OK) return strata_map_suvmp_err(e);
-    return strata_add_scope_rules(repo, &scope, out_reg);
+    return strata_add_scope_rules(repo, &scope, scratch, out_reg);
 }
 
 /* Validates one change against the registry at `version`, then records
@@ -736,12 +744,12 @@ int strata_status(const strata_repo_t *repo,
     return strata_count_to_int(repo->staged_count);
 }
 
-int strata_commit(strata_repo_t  *repo,
+int strata_commit_ex(strata_repo_t  *repo,
                   sucs_version_t  version,
                   strata_time_t   timestamp,
                   const char     *message, uint16_t message_length,
                   const char     *author,  uint16_t author_length,
-                  sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
+                  strata_scratch_t *scratch,
                   strata_rev_id_t *out_rev) {
     sucs_suvmp_registry_t reg;
     strata_rev_id_t parents[2];
@@ -754,8 +762,7 @@ int strata_commit(strata_repo_t  *repo,
     }
     if (!strata_version_valid(version)) return STRATA_ERR_VERSION;
     if (repo->staged_count == 0u) return STRATA_ERR_INVALID_ARG;
-    e = strata_build_registry(repo, repo->current_rev, scratch,
-                              scratch_capacity, &reg);
+    e = strata_build_registry_ex(repo, repo->current_rev, scratch, &reg);
     if (e != STRATA_OK) return e;
     for (i = 0u; i < repo->staged_count; i++) {
         e = strata_validate_and_add(&reg, &repo->staged[i], version);
@@ -774,6 +781,24 @@ int strata_commit(strata_repo_t  *repo,
     }
     if (out_rev != NULL) *out_rev = new_id;
     return STRATA_OK;
+}
+/* Legacy variant: fixed internal traversal stack. */
+int strata_commit(strata_repo_t  *repo,
+                  sucs_version_t  version,
+                  strata_time_t   timestamp,
+                  const char     *message, uint16_t message_length,
+                  const char     *author,  uint16_t author_length,
+                  sucs_suvmp_rule_t *rules, size_t rule_capacity,
+                  strata_rev_id_t *out_rev) {
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL) return STRATA_ERR_NULL;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_commit_ex(repo, version, timestamp, message, message_length,
+                            author, author_length, &s, out_rev);
 }
 
 /* ------------------------------------------------------------------------
@@ -934,10 +959,9 @@ int strata_tag_delete(strata_repo_t *repo,
  * Historical queries
  * ------------------------------------------------------------------------ */
 
-int strata_resolve_at(const strata_repo_t *repo, strata_rev_id_t rev,
-                      sucs_char_t cp,
-                      sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
-                      sucs_suvmp_resolution_t *out_res) {
+int strata_resolve_at_ex(const strata_repo_t *repo, strata_rev_id_t rev,
+                         sucs_char_t cp, strata_scratch_t *scratch,
+                         sucs_suvmp_resolution_t *out_res) {
     sucs_suvmp_registry_t reg;
     const strata_revision_t *r = NULL;
     int e;
@@ -947,32 +971,57 @@ int strata_resolve_at(const strata_repo_t *repo, strata_rev_id_t rev,
     if (!strata_cp_valid(cp)) return STRATA_ERR_INVALID_CP;
     e = strata_get_revision(repo, rev, &r);
     if (e != STRATA_OK) return e;
-    e = strata_build_registry(repo, rev, scratch, scratch_capacity, &reg);
+    e = strata_build_registry_ex(repo, rev, scratch, &reg);
     if (e != STRATA_OK) return e;
     (void)sucs_suvmp_resolve(&reg, r->version, cp, out_res);
     return STRATA_OK;
 }
 
-bool strata_is_allocated_at(const strata_repo_t *repo, strata_rev_id_t rev,
-                            sucs_char_t cp,
-                            sucs_suvmp_rule_t *scratch,
-                            size_t scratch_capacity) {
-    sucs_suvmp_resolution_t res;
-    if (strata_resolve_at(repo, rev, cp, scratch, scratch_capacity,
-                          &res) != STRATA_OK) {
-        return false;
-    }
-    return strata_state_holds(res.state);
+/* Legacy variant: fixed internal traversal stack. */
+int strata_resolve_at(const strata_repo_t *repo, strata_rev_id_t rev,
+                      sucs_char_t cp,
+                      sucs_suvmp_rule_t *rules, size_t rule_capacity,
+                      sucs_suvmp_resolution_t *out_res) {
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL || out_res == NULL) return STRATA_ERR_NULL;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_resolve_at_ex(repo, rev, cp, &s, out_res);
 }
 
-int strata_name_at(const strata_repo_t *repo, strata_rev_id_t rev,
-                   sucs_char_t cp,
-                   sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
-                   const char **out_name, uint16_t *out_length) {
+int strata_is_allocated_at_ex(const strata_repo_t *repo, strata_rev_id_t rev,
+                              sucs_char_t cp, strata_scratch_t *scratch) {
+    sucs_suvmp_resolution_t res;
+    int e = strata_resolve_at_ex(repo, rev, cp, scratch, &res);
+    if (e != STRATA_OK) return e;
+    return strata_state_holds(res.state) ? 1 : 0;
+}
+
+/* Legacy variant: fixed internal traversal stack. */
+bool strata_is_allocated_at(const strata_repo_t *repo, strata_rev_id_t rev,
+                            sucs_char_t cp,
+                            sucs_suvmp_rule_t *rules,
+                            size_t rule_capacity) {
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL) return false;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_is_allocated_at_ex(repo, rev, cp, &s) == 1;
+}
+
+int strata_name_at_ex(const strata_repo_t *repo, strata_rev_id_t rev,
+                      sucs_char_t cp, strata_scratch_t *scratch,
+                      const char **out_name, uint16_t *out_length) {
     sucs_suvmp_resolution_t res;
     int e;
     if (out_name == NULL || out_length == NULL) return STRATA_ERR_NULL;
-    e = strata_resolve_at(repo, rev, cp, scratch, scratch_capacity, &res);
+    e = strata_resolve_at_ex(repo, rev, cp, scratch, &res);
     if (e != STRATA_OK) return e;
     if (!strata_state_holds(res.state)) {
         *out_name = NULL;
@@ -984,13 +1033,30 @@ int strata_name_at(const strata_repo_t *repo, strata_rev_id_t rev,
     return STRATA_OK;
 }
 
-int strata_resolve_at_version(const strata_repo_t *repo, sucs_version_t version,
-                              sucs_char_t cp,
-                              sucs_suvmp_rule_t *scratch,
-                              size_t scratch_capacity,
-                              sucs_suvmp_resolution_t *out_res) {
+/* Legacy variant: fixed internal traversal stack. */
+int strata_name_at(const strata_repo_t *repo, strata_rev_id_t rev,
+                   sucs_char_t cp,
+                   sucs_suvmp_rule_t *rules, size_t rule_capacity,
+                   const char **out_name, uint16_t *out_length) {
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL || out_name == NULL || out_length == NULL) {
+        return STRATA_ERR_NULL;
+    }
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_name_at_ex(repo, rev, cp, &s, out_name, out_length);
+}
+
+int strata_resolve_at_version_ex(const strata_repo_t *repo,
+                                 sucs_version_t version, sucs_char_t cp,
+                                 strata_scratch_t *scratch,
+                                 sucs_suvmp_resolution_t *out_res) {
     strata_rev_id_t best = STRATA_REV_NONE;
     size_t i, best_idx = 0u;
+    int walk_err = STRATA_OK;
     if (repo == NULL || scratch == NULL || out_res == NULL) {
         return STRATA_ERR_NULL;
     }
@@ -999,16 +1065,39 @@ int strata_resolve_at_version(const strata_repo_t *repo, sucs_version_t version,
     if (version < SUCS_VERSION_0_1_0) return STRATA_ERR_NOT_FOUND;
     for (i = 0u; i < repo->rev_count; i++) {
         const strata_revision_t *r = &repo->revisions[i];
+        bool in_ancestry;
         if (r->version > version) continue;
-        if (!strata_reaches(repo, repo->current_rev, r->id)) continue;
-        if (best == STRATA_REV_NONE || r->version > repo->revisions[best_idx].version ||
+        in_ancestry = strata_reaches_ex_checked(repo, repo->current_rev,
+                                                r->id, scratch->walk,
+                                                scratch->walk_capacity,
+                                                &walk_err);
+        if (walk_err != STRATA_OK) return walk_err;
+        if (!in_ancestry) continue;
+        if (best == STRATA_REV_NONE ||
+            r->version > repo->revisions[best_idx].version ||
             (r->version == repo->revisions[best_idx].version && i > best_idx)) {
             best = r->id;
             best_idx = i;
         }
     }
     if (best == STRATA_REV_NONE) return STRATA_ERR_NOT_FOUND;
-    return strata_resolve_at(repo, best, cp, scratch, scratch_capacity, out_res);
+    return strata_resolve_at_ex(repo, best, cp, scratch, out_res);
+}
+
+/* Legacy variant: fixed internal traversal stack. */
+int strata_resolve_at_version(const strata_repo_t *repo,
+                              sucs_version_t version, sucs_char_t cp,
+                              sucs_suvmp_rule_t *rules,
+                              size_t rule_capacity,
+                              sucs_suvmp_resolution_t *out_res) {
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL || out_res == NULL) return STRATA_ERR_NULL;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_resolve_at_version_ex(repo, version, cp, &s, out_res);
 }
 
 size_t strata_get_history(const strata_repo_t *repo, sucs_char_t cp,
@@ -1045,15 +1134,20 @@ size_t strata_get_history(const strata_repo_t *repo, sucs_char_t cp,
 static int strata_diff_candidate(const strata_repo_t *repo,
                                  strata_rev_id_t from_rev,
                                  strata_rev_id_t to_rev,
-                                 size_t k, sucs_char_t *out_cp) {
+                                 size_t k, sucs_char_t *out_cp,
+                                 strata_scratch_t *s, int *err) {
     size_t seen = 0u;
     size_t ri, ci;
     for (ri = 0u; ri < repo->rev_count; ri++) {
         const strata_revision_t *r = &repo->revisions[ri];
-        if (!strata_reaches(repo, from_rev, r->id) &&
-            !strata_reaches(repo, to_rev, r->id)) {
-            continue;
-        }
+        bool in_from = strata_reaches_ex_checked(repo, from_rev, r->id,
+                                                s->walk, s->walk_capacity, err);
+        bool in_to;
+        if (*err != STRATA_OK) return 0;
+        in_to = strata_reaches_ex_checked(repo, to_rev, r->id,
+                                         s->walk, s->walk_capacity, err);
+        if (*err != STRATA_OK) return 0;
+        if (!in_from && !in_to) continue;
         for (ci = 0u; ci < r->change_count; ci++) {
             const strata_change_t *c = &repo->changes[r->change_offset + ci];
             if (seen == k) { *out_cp = c->source_cp; return 1; }
@@ -1075,35 +1169,42 @@ static bool strata_names_equal(const sucs_suvmp_resolution_t *a,
                               b->name, b->name_length);
 }
 
-int strata_diff(const strata_repo_t *repo,
-                strata_rev_id_t from_rev, strata_rev_id_t to_rev,
-                sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
-                strata_diff_entry_t *out, size_t capacity) {
+int strata_diff_ex(const strata_repo_t *repo,
+                   strata_rev_id_t from_rev, strata_rev_id_t to_rev,
+                   strata_scratch_t *scratch,
+                   strata_diff_entry_t *out, size_t capacity) {
     size_t total = 0u;
     size_t k;
     sucs_char_t cp;
+    int walk_err = STRATA_OK;
     if (repo == NULL || scratch == NULL) return STRATA_ERR_NULL;
     if (strata_find_rev(repo, from_rev) < 0 ||
         strata_find_rev(repo, to_rev) < 0) {
         return STRATA_ERR_INVALID_REV;
     }
-    for (k = 0u; strata_diff_candidate(repo, from_rev, to_rev, k, &cp); k++) {
+    for (k = 0u;
+         strata_diff_candidate(repo, from_rev, to_rev, k, &cp, scratch,
+                               &walk_err);
+         k++) {
         size_t j;
         bool dup = false;
         sucs_suvmp_resolution_t ra, rb;
         int e;
+        if (walk_err != STRATA_OK) return walk_err;
         for (j = 0u; j < k; j++) {
             sucs_char_t earlier;
-            if (strata_diff_candidate(repo, from_rev, to_rev, j, &earlier) &&
+            if (strata_diff_candidate(repo, from_rev, to_rev, j, &earlier,
+                                      scratch, &walk_err) &&
                 earlier == cp) {
                 dup = true;
                 break;
             }
+            if (walk_err != STRATA_OK) return walk_err;
         }
         if (dup) continue;
-        e = strata_resolve_at(repo, from_rev, cp, scratch, scratch_capacity, &ra);
+        e = strata_resolve_at_ex(repo, from_rev, cp, scratch, &ra);
         if (e != STRATA_OK) return e;
-        e = strata_resolve_at(repo, to_rev, cp, scratch, scratch_capacity, &rb);
+        e = strata_resolve_at_ex(repo, to_rev, cp, scratch, &rb);
         if (e != STRATA_OK) return e;
         if (ra.state == rb.state && strata_names_equal(&ra, &rb)) continue;
         if (out != NULL && total < capacity) {
@@ -1120,7 +1221,23 @@ int strata_diff(const strata_repo_t *repo,
         }
         total++;
     }
+    if (walk_err != STRATA_OK) return walk_err;
     return strata_count_to_int(total);
+}
+
+/* Legacy variant: fixed internal traversal stack. */
+int strata_diff(const strata_repo_t *repo,
+                strata_rev_id_t from_rev, strata_rev_id_t to_rev,
+                sucs_suvmp_rule_t *rules, size_t rule_capacity,
+                strata_diff_entry_t *out, size_t capacity) {
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL) return STRATA_ERR_NULL;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_diff_ex(repo, from_rev, to_rev, &s, out, capacity);
 }
 
 /* ------------------------------------------------------------------------
@@ -1165,8 +1282,7 @@ static const char *strata_name_stage(char *buf, size_t cap, size_t *off,
 static const char *strata_prev_name(strata_repo_t *repo,
                                     const strata_revision_t *target,
                                     size_t idx, sucs_char_t cp,
-                                    sucs_suvmp_rule_t *scratch,
-                                    size_t scratch_capacity,
+                                    strata_scratch_t *scratch,
                                     char *nscratch, size_t nscratch_cap,
                                     size_t *noff, int *err) {
     size_t j;
@@ -1191,8 +1307,7 @@ static const char *strata_prev_name(strata_repo_t *repo,
         /* No parent means no historical state: 0.0.0 is not a valid
          * SuperUnicode version and is never used as a fallback. */
         if (parent_rev == STRATA_REV_NONE) return NULL;
-        e = strata_resolve_at(repo, parent_rev, cp, scratch,
-                              scratch_capacity, &res);
+        e = strata_resolve_at_ex(repo, parent_rev, cp, scratch, &res);
         if (e != STRATA_OK) return NULL;
         if (!strata_state_holds(res.state) || res.name == NULL) return NULL;
         return strata_name_stage(nscratch, nscratch_cap, noff,
@@ -1200,11 +1315,11 @@ static const char *strata_prev_name(strata_repo_t *repo,
     }
 }
 
-int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
+int strata_revert_ex(strata_repo_t *repo, strata_rev_id_t target_rev,
                   sucs_version_t version, strata_time_t timestamp,
                   const char *message, uint16_t message_length,
                   const char *author, uint16_t author_length,
-                  sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
+                  strata_scratch_t *scratch,
                   char *name_scratch, size_t name_scratch_capacity,
                   strata_rev_id_t *out_rev) {
     const strata_revision_t *target = NULL;
@@ -1259,7 +1374,7 @@ int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
             break;
         case SUCS_SUVMP_ACTION_DELETE:
             prev = strata_prev_name(repo, target, orig_idx, orig->source_cp,
-                                    scratch, scratch_capacity,
+                                    scratch,
                                     name_scratch, name_scratch_capacity,
                                     &noff, &name_err);
             if (prev == NULL) { e = (name_err != STRATA_OK) ? name_err : STRATA_ERR_CONFLICT; goto fail; }
@@ -1273,7 +1388,7 @@ int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
             break;
         case SUCS_SUVMP_ACTION_RENAME:
             prev = strata_prev_name(repo, target, orig_idx, orig->source_cp,
-                                    scratch, scratch_capacity,
+                                    scratch,
                                     name_scratch, name_scratch_capacity,
                                     &noff, &name_err);
             if (prev == NULL) { e = (name_err != STRATA_OK) ? name_err : STRATA_ERR_CONFLICT; goto fail; }
@@ -1285,7 +1400,7 @@ int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
             break;
         case SUCS_SUVMP_ACTION_RELOCATE:
             prev = strata_prev_name(repo, target, orig_idx, orig->source_cp,
-                                    scratch, scratch_capacity,
+                                    scratch,
                                     name_scratch, name_scratch_capacity,
                                     &noff, &name_err);
             if (prev == NULL) {
@@ -1300,7 +1415,7 @@ int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
             break;
         case SUCS_SUVMP_ACTION_MERGE:
             prev = strata_prev_name(repo, target, orig_idx, orig->source_cp,
-                                    scratch, scratch_capacity,
+                                    scratch,
                                     name_scratch, name_scratch_capacity,
                                     &noff, &name_err);
             if (prev == NULL) { e = (name_err != STRATA_OK) ? name_err : STRATA_ERR_CONFLICT; goto fail; }
@@ -1318,8 +1433,7 @@ int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
 
     /* Validate inversions against the current state before copying any
      * names into the permanent pool. */
-    e = strata_build_registry(repo, repo->current_rev, scratch,
-                              scratch_capacity, &reg);
+    e = strata_build_registry_ex(repo, repo->current_rev, scratch, &reg);
     if (e != STRATA_OK) goto fail;
     for (i = 0u; i < out_n; i++) {
         e = strata_validate_and_add(&reg, &inv[i], version);
@@ -1388,6 +1502,25 @@ publish:
     if (out_rev != NULL) *out_rev = new_id;
     return STRATA_OK;
 }
+/* Legacy variant: fixed internal traversal stack. */
+int strata_revert(strata_repo_t *repo, strata_rev_id_t target_rev,
+                  sucs_version_t version, strata_time_t timestamp,
+                  const char *message, uint16_t message_length,
+                  const char *author, uint16_t author_length,
+                  sucs_suvmp_rule_t *rules, size_t rule_capacity,
+                  char *name_scratch, size_t name_scratch_capacity,
+                  strata_rev_id_t *out_rev) {
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL) return STRATA_ERR_NULL;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_revert_ex(repo, target_rev, version, timestamp, message,
+                            message_length, author, author_length, &s,
+                            name_scratch, name_scratch_capacity, out_rev);
+}
 
 /* ------------------------------------------------------------------------
  * Branch merging
@@ -1395,12 +1528,21 @@ publish:
 
 static const strata_change_t *strata_side_change_at(
         const strata_repo_t *repo, strata_rev_id_t head,
-        strata_rev_id_t base, size_t k) {
+        strata_rev_id_t base, size_t k,
+        strata_scratch_t *s, int *err) {
     size_t ri, ci, seen = 0u;
     for (ri = 0u; ri < repo->rev_count; ri++) {
         const strata_revision_t *r = &repo->revisions[ri];
-        if (!strata_reaches(repo, head, r->id)) continue;
-        if (base != STRATA_REV_NONE && strata_reaches(repo, base, r->id)) {
+        bool in_head = strata_reaches_ex_checked(repo, head, r->id,
+                                             s->walk, s->walk_capacity, err);
+        if (*err != STRATA_OK) return NULL;
+        if (!in_head) continue;
+        bool in_base = base != STRATA_REV_NONE &&
+                       strata_reaches_ex_checked(repo, base, r->id,
+                                                s->walk,
+                                                s->walk_capacity, err);
+        if (*err != STRATA_OK) return NULL;
+        if (in_base) {
             continue;
         }
         for (ci = 0u; ci < r->change_count; ci++) {
@@ -1414,11 +1556,14 @@ static const strata_change_t *strata_side_change_at(
 static sucs_suvmp_action_t strata_side_action(const strata_repo_t *repo,
                                               strata_rev_id_t head,
                                               strata_rev_id_t base,
-                                              sucs_char_t cp) {
+                                              sucs_char_t cp,
+                                              strata_scratch_t *s,
+                                              int *err) {
     size_t k;
     const strata_change_t *c;
-    for (k = 0u; (c = strata_side_change_at(repo, head, base, k)) != NULL; k++) {
+    for (k = 0u; (c = strata_side_change_at(repo, head, base, k, s, err)) != NULL; k++) {
         if (c->source_cp == cp || c->target_cp == cp) return c->action;
+        if (*err != STRATA_OK) return SUCS_SUVMP_ACTION_ALLOCATE;
     }
     return SUCS_SUVMP_ACTION_ALLOCATE; /* fallback classification */
 }
@@ -1427,10 +1572,11 @@ static sucs_suvmp_action_t strata_side_action(const strata_repo_t *repo,
  * modified on BOTH sides can be a conflict; one-sided changes auto-merge. */
 static size_t strata_side_touches(const strata_repo_t *repo,
                                   strata_rev_id_t head, strata_rev_id_t base,
-                                  sucs_char_t cp) {
+                                  sucs_char_t cp, strata_scratch_t *s,
+                                  int *err) {
     size_t k, n = 0u;
     const strata_change_t *c;
-    for (k = 0u; (c = strata_side_change_at(repo, head, base, k)) != NULL; k++) {
+    for (k = 0u; (c = strata_side_change_at(repo, head, base, k, s, err)) != NULL; k++) {
         if (c->source_cp == cp || c->target_cp == cp) n++;
     }
     return n;
@@ -1439,15 +1585,25 @@ static size_t strata_side_touches(const strata_repo_t *repo,
 static int strata_candidate_cp(const strata_repo_t *repo,
                                strata_rev_id_t left, strata_rev_id_t right,
                                strata_rev_id_t base, size_t k,
-                               sucs_char_t *out_cp) {
+                               sucs_char_t *out_cp,
+                               strata_scratch_t *s, int *err) {
     size_t seen = 0u;
     size_t ri, ci;
     for (ri = 0u; ri < repo->rev_count; ri++) {
         const strata_revision_t *r = &repo->revisions[ri];
-        bool left_side = strata_reaches(repo, left, r->id);
-        bool right_side = strata_reaches(repo, right, r->id) &&
-                          (base == STRATA_REV_NONE ||
-                           !strata_reaches(repo, base, r->id));
+        bool left_side = strata_reaches_ex_checked(repo, left, r->id,
+                                               s->walk, s->walk_capacity, err);
+        if (*err != STRATA_OK) return 0;
+        bool right_side = strata_reaches_ex_checked(repo, right, r->id,
+                                                s->walk,
+                                                s->walk_capacity, err);
+        if (*err != STRATA_OK) return 0;
+        if (right_side && base != STRATA_REV_NONE) {
+            right_side = !strata_reaches_ex_checked(repo, base, r->id,
+                                                   s->walk,
+                                                   s->walk_capacity, err);
+            if (*err != STRATA_OK) return 0;
+        }
         if (!left_side && !right_side) continue;
         for (ci = 0u; ci < r->change_count; ci++) {
             const strata_change_t *c = &repo->changes[r->change_offset + ci];
@@ -1465,16 +1621,17 @@ static int strata_candidate_cp(const strata_repo_t *repo,
 static int strata_find_conflicts(const strata_repo_t *repo,
                                  strata_rev_id_t left_head,
                                  strata_rev_id_t right_head,
-                                 strata_rev_id_t base,
-                                 sucs_suvmp_rule_t *scratch,
-                                 size_t scratch_capacity,
+                                 strata_rev_id_t base,                                  strata_scratch_t *scratch,
                                  strata_conflict_t *out, size_t capacity,
                                  size_t *total) {
     size_t k;
+    int walk_err = STRATA_OK;
     sucs_char_t cp;
     *total = 0u;
+    walk_err = STRATA_OK;
     for (k = 0u;
-         strata_candidate_cp(repo, left_head, right_head, base, k, &cp); k++) {
+         strata_candidate_cp(repo, left_head, right_head, base, k, &cp,
+                                scratch, &walk_err); k++) {
         size_t j;
         bool dup = false;
         sucs_suvmp_resolution_t a, b;
@@ -1482,26 +1639,26 @@ static int strata_find_conflicts(const strata_repo_t *repo,
         for (j = 0u; j < k; j++) {
             sucs_char_t earlier;
             if (strata_candidate_cp(repo, left_head, right_head, base, j,
-                                    &earlier) &&
+                                    &earlier, scratch, &walk_err) &&
                 earlier == cp) {
                 dup = true;
                 break;
             }
         }
         if (dup) continue;
-        if (strata_side_touches(repo, left_head, base, cp) == 0u ||
-            strata_side_touches(repo, right_head, base, cp) == 0u) {
+        if (strata_side_touches(repo, left_head, base, cp, scratch, &walk_err) == 0u ||
+            strata_side_touches(repo, right_head, base, cp, scratch, &walk_err) == 0u) {
             continue; /* one-sided change: auto-merge, never a conflict */
         }
-        e = strata_resolve_at(repo, left_head, cp, scratch, scratch_capacity, &a);
+        e = strata_resolve_at_ex(repo, left_head, cp, scratch, &a);
         if (e != STRATA_OK) return e;
-        e = strata_resolve_at(repo, right_head, cp, scratch, scratch_capacity, &b);
+        e = strata_resolve_at_ex(repo, right_head, cp, scratch, &b);
         if (e != STRATA_OK) return e;
         if (a.state == b.state && strata_names_equal(&a, &b)) continue;
         if (out != NULL && *total < capacity) {
             strata_conflict_t *cf = &out[*total];
-            sucs_suvmp_action_t la = strata_side_action(repo, left_head, base, cp);
-            sucs_suvmp_action_t ra = strata_side_action(repo, right_head, base, cp);
+            sucs_suvmp_action_t la = strata_side_action(repo, left_head, base, cp, scratch, &walk_err);
+            sucs_suvmp_action_t ra = strata_side_action(repo, right_head, base, cp, scratch, &walk_err);
             if (la == SUCS_SUVMP_ACTION_DELETE ||
                 ra == SUCS_SUVMP_ACTION_DELETE) {
                 cf->kind = STRATA_CONFLICT_DELETE_VS_MODIFY;
@@ -1534,7 +1691,7 @@ static int strata_find_conflicts(const strata_repo_t *repo,
         }
         (*total)++;
     }
-    return STRATA_OK;
+    return walk_err;
 }
 
 /* True when a staged change is a valid resolution of conflict `cp`:
@@ -1554,7 +1711,9 @@ static bool strata_resolution_for(const strata_change_t *c, sucs_char_t cp) {
 static strata_rev_id_t strata_merge_base_checked(const strata_repo_t *repo,
                                                  strata_rev_id_t a,
                                                  strata_rev_id_t b,
-                                                 int *err, bool *ambiguous) {
+                                                 strata_scratch_t *s,
+                                                 int *err,
+                                                 bool *ambiguous) {
     int ia, ib, hi, i;
     strata_rev_id_t best = STRATA_REV_NONE;
     *err = STRATA_OK;
@@ -1569,9 +1728,9 @@ static strata_rev_id_t strata_merge_base_checked(const strata_repo_t *repo,
     for (i = hi; i >= 0; i--) {
         strata_rev_id_t cand = repo->revisions[i].id;
         bool ra, rb;
-        ra = strata_reaches_checked(repo, a, cand, err);
+        ra = strata_reaches_ex_checked(repo, a, cand, s->walk, s->walk_capacity, err);
         if (*err != STRATA_OK) return STRATA_REV_NONE;
-        rb = strata_reaches_checked(repo, b, cand, err);
+        rb = strata_reaches_ex_checked(repo, b, cand, s->walk, s->walk_capacity, err);
         if (*err != STRATA_OK) return STRATA_REV_NONE;
         if (ra && rb) { best = cand; break; }
     }
@@ -1580,12 +1739,13 @@ static strata_rev_id_t strata_merge_base_checked(const strata_repo_t *repo,
         strata_rev_id_t cand = repo->revisions[i].id;
         bool ra, rb, covered;
         if (cand == best) continue;
-        ra = strata_reaches_checked(repo, a, cand, err);
+        ra = strata_reaches_ex_checked(repo, a, cand, s->walk, s->walk_capacity, err);
         if (*err != STRATA_OK) return STRATA_REV_NONE;
-        rb = strata_reaches_checked(repo, b, cand, err);
+        rb = strata_reaches_ex_checked(repo, b, cand, s->walk, s->walk_capacity, err);
         if (*err != STRATA_OK) return STRATA_REV_NONE;
         if (!ra || !rb) continue;
-        covered = strata_reaches_checked(repo, best, cand, err);
+        covered = strata_reaches_ex_checked(repo, best, cand, s->walk,
+                                          s->walk_capacity, err);
         if (*err != STRATA_OK) return STRATA_REV_NONE;
         if (!covered) {
             *ambiguous = true;
@@ -1600,7 +1760,7 @@ static int strata_do_merge(strata_repo_t *repo,
                            sucs_version_t version, strata_time_t timestamp,
                            const char *message, uint16_t message_length,
                            const char *author, uint16_t author_length,
-                           sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
+                           strata_scratch_t *scratch,
                            strata_conflict_t *conflicts, size_t conflict_capacity,
                            size_t *out_conflict_total,
                            strata_rev_id_t *out_rev,
@@ -1624,12 +1784,12 @@ static int strata_do_merge(strata_repo_t *repo,
         return STRATA_ERR_VERSION;
     }
     base = strata_merge_base_checked(repo, repo->current_rev, other_head,
-                                     &e, &ambiguous);
+                                      scratch, &e, &ambiguous);
     if (e != STRATA_OK) return e;
     if (ambiguous) return STRATA_ERR_AMBIGUOUS_BASE;
     e = strata_find_conflicts(repo, repo->current_rev, other_head, base,
-                              scratch, scratch_capacity,
-                              conflicts, conflict_capacity, &total);
+                                  scratch, conflicts, conflict_capacity,
+                                  &total);
     if (e != STRATA_OK) return e;
     if (out_conflict_total != NULL) *out_conflict_total = total;
     if (total > 0u && !use_staged) return STRATA_ERR_CONFLICT;
@@ -1656,8 +1816,8 @@ static int strata_do_merge(strata_repo_t *repo,
     /* Validate staged resolutions against the combined ancestry of both
      * parents. Right-parent changes are represented once, not replayed
      * into the merge revision. */
-    e = strata_build_union_registry(repo, repo->current_rev, other_head, base,
-                                    scratch, scratch_capacity, &reg);
+    e = strata_build_union_registry_ex(repo, repo->current_rev, other_head,
+                                           base, scratch, &reg);
     if (e != STRATA_OK) return e;
     if (use_staged) {
         for (i = 0u; i < repo->staged_count; i++) {
@@ -1689,7 +1849,7 @@ static int strata_merge_common(strata_repo_t *repo,
                                sucs_version_t version, strata_time_t timestamp,
                                const char *message, uint16_t message_length,
                                const char *author, uint16_t author_length,
-                               sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
+                               strata_scratch_t *scratch,
                                strata_conflict_t *conflicts, size_t conflict_capacity,
                                size_t *out_conflict_total,
                                strata_rev_id_t *out_rev,
@@ -1716,10 +1876,9 @@ static int strata_merge_common(strata_repo_t *repo,
         return STRATA_OK;
     }
     {
-        strata_rev_id_t walk_scratch[2u * STRATA_TRAVERSAL_LIMIT];
-        int rel = strata_is_ancestor_checked_ex(
-            repo, repo->current_rev, other_head, walk_scratch,
-            sizeof(walk_scratch) / sizeof(walk_scratch[0]));
+        int rel = strata_is_ancestor_checked_ex(repo, repo->current_rev,
+                                             other_head, scratch->walk,
+                                             scratch->walk_capacity);
         if (rel < 0) return rel;
         if (rel == 1) {
         /* Fast-forward: current head is behind the other head. Even a
@@ -1745,39 +1904,83 @@ static int strata_merge_common(strata_repo_t *repo,
     }
     return strata_do_merge(repo, other_head, version, timestamp,
                            message, message_length, author, author_length,
-                           scratch, scratch_capacity,
+                           scratch,
                            conflicts, conflict_capacity, out_conflict_total,
                            out_rev, use_staged);
 }
 
+int strata_merge_ex(strata_repo_t *repo,
+                 const char *name, uint16_t name_length,
+                 sucs_version_t version, strata_time_t timestamp,
+                 const char *message, uint16_t message_length,
+                 const char *author, uint16_t author_length,
+                 strata_scratch_t *scratch,
+                 strata_conflict_t *conflicts, size_t conflict_capacity,
+                 size_t *out_conflict_total,
+                 strata_rev_id_t *out_rev) {
+    return strata_merge_common(repo, name, name_length, version, timestamp,
+                               message, message_length, author,
+                               author_length, scratch,
+                               conflicts, conflict_capacity,
+                               out_conflict_total, out_rev, false);
+}
+/* Legacy variant: fixed internal traversal stack. */
 int strata_merge(strata_repo_t *repo,
                  const char *name, uint16_t name_length,
                  sucs_version_t version, strata_time_t timestamp,
                  const char *message, uint16_t message_length,
                  const char *author, uint16_t author_length,
-                 sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
+                 sucs_suvmp_rule_t *rules, size_t rule_capacity,
                  strata_conflict_t *conflicts, size_t conflict_capacity,
                  size_t *out_conflict_total,
                  strata_rev_id_t *out_rev) {
-    return strata_merge_common(repo, name, name_length, version, timestamp,
-                               message, message_length, author, author_length,
-                               scratch, scratch_capacity,
-                               conflicts, conflict_capacity,
-                               out_conflict_total, out_rev, false);
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL) return STRATA_ERR_NULL;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_merge_ex(repo, name, name_length, version, timestamp,
+                       message, message_length, author, author_length,
+                       &s, conflicts, conflict_capacity,
+                       out_conflict_total, out_rev);
 }
 
+int strata_commit_merge_ex(strata_repo_t *repo,
+                        const char *name, uint16_t name_length,
+                        sucs_version_t version, strata_time_t timestamp,
+                        const char *message, uint16_t message_length,
+                        const char *author, uint16_t author_length,
+                        strata_scratch_t *scratch,
+                        strata_conflict_t *conflicts, size_t conflict_capacity,
+                        size_t *out_conflict_total,
+                        strata_rev_id_t *out_rev) {
+    return strata_merge_common(repo, name, name_length, version, timestamp,
+                               message, message_length, author,
+                               author_length, scratch,
+                               conflicts, conflict_capacity,
+                               out_conflict_total, out_rev, true);
+}
+/* Legacy variant: fixed internal traversal stack. */
 int strata_commit_merge(strata_repo_t *repo,
                         const char *name, uint16_t name_length,
                         sucs_version_t version, strata_time_t timestamp,
                         const char *message, uint16_t message_length,
                         const char *author, uint16_t author_length,
-                        sucs_suvmp_rule_t *scratch, size_t scratch_capacity,
+                        sucs_suvmp_rule_t *rules, size_t rule_capacity,
                         strata_conflict_t *conflicts, size_t conflict_capacity,
                         size_t *out_conflict_total,
                         strata_rev_id_t *out_rev) {
-    return strata_merge_common(repo, name, name_length, version, timestamp,
-                               message, message_length, author, author_length,
-                               scratch, scratch_capacity,
-                               conflicts, conflict_capacity,
-                               out_conflict_total, out_rev, true);
+    strata_rev_id_t walk[2u * STRATA_TRAVERSAL_LIMIT];
+    strata_scratch_t s;
+    if (rules == NULL) return STRATA_ERR_NULL;
+    s.rules = rules;
+    s.rule_capacity = rule_capacity;
+    s.walk = walk;
+    s.walk_capacity = sizeof(walk) / sizeof(walk[0]);
+    return strata_commit_merge_ex(repo, name, name_length, version, timestamp,
+                       message, message_length, author, author_length,
+                       &s, conflicts, conflict_capacity,
+                       out_conflict_total, out_rev);
 }

@@ -16,6 +16,7 @@ $Pages['ucd/index'] = @{
                 @{ title = 'Properties'; href = 'ucd/properties.html'; html = 'Printable, control, trap and diagnostic properties, plus the derived tables.' }
                 @{ title = 'Blocks'; href = 'ucd/blocks.html'; html = 'The named runs of the Base space, from the Unicode Bridge to the Sentinel.' }
                 @{ title = 'Naming'; href = 'ucd/naming.html'; html = 'The master NamesList, name aliases, and the SUVMP rectification policy.' }
+                @{ title = 'STRATA'; href = 'ucd/strata.html'; html = 'SUAS-023 character version control: revisions, branches, tags, diffs and merges over the repertoire.' }
                 @{ title = 'The /Public tree'; href = 'ucd/public.html'; html = 'Versioned releases, zipped archives, drafts and security attestations.' }
             ) 
         }
@@ -119,7 +120,7 @@ $Pages['ucd/naming'] = @{
                 '<strong>SUVMP</strong> (SuperUnicode Versioned Mutability Policy) is the antithesis of a freeze-forever name policy: wrong, misrepresentative or deprecated names and allocations are renamed, deleted or relocated under version control.'
                 'Every 0.1.0 rectification is recorded with its reason in <span class="mono">sucd/NamesList.txt</span>; the generated C name database (<span class="mono">sucs_ucd_names</span>, 41,214 entries) carries the effective names, and every codepoint&rsquo;s full mutation sequence is queryable via <span class="mono">sucs_suvmp_get_history</span>.'
                 'Old Unicode names are preserved as aliases in <span class="mono">names/NameAliases.txt</span> and superseded mappings in <span class="mono">mappings/OBSOLETE.txt</span> &mdash; nothing is silently rewritten.'
-                '<strong>STRATA</strong> (SUAS-023) versions the repertoire itself: Git-like revisions, branches, tags, diffs and merges over character changes, so any codepoint can be queried at any historical revision.'
+                '<strong>STRATA</strong> (SUAS-023) versions the repertoire itself: Git-like revisions, branches, tags, diffs and merges over character changes, so any codepoint can be queried at any historical revision. See <a href="strata.html">STRATA - Character Version Control</a>.'
             )
         }
     )

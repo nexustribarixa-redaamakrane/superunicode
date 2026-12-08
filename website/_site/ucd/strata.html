@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>STRATA - Character Version Control</title>
+<meta name='description' content='SUAS-023: Git-like revisions, branches, tags, diffs and merges over the SuperUnicode character repertoire.'>
+<link rel='icon' href='../favicon.ico' sizes='16x16 32x32 48x48'>
+<link rel='icon' href='../favicon.svg' type='image/svg+xml'>
+<link rel='apple-touch-icon' href='../assets/img/logo.png'>
+<link rel='manifest' href='../manifest.webmanifest'>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link href='https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&family=Noto+Serif:ital,wght@0,100..900;1,100..900&family=Noto+Serif+Display:ital,wght@0,100..900;1,100..900&family=Noto+Sans+Mono:wght@100..900&display=swap' rel='stylesheet'>
+<link rel='stylesheet' href='../assets/css/main.css'>
+</head><body>
+<div class='banner'>SuperUnicode 0.1.0 is out &mdash; multi-page site, machine-instruction database, plugin subsystem and SDK. <a href='../versions/index.html'>Release notes &raquo;</a></div>
+<header class='site-header'><div class='masthead'>
+<a class='brand' href='../index.html'><img src='../assets/img/logo.png' alt='SuperUnicode logo'>
+<span><span class='brand-name'>Super<em>Unicode</em></span><br><span class='brand-tag'>Native character encoding of the OpenWindows kernel</span></span></a>
+</div><nav class="site-nav">
+<a href='../index.html'>Home</a>
+<a href='../standard/index.html'>The Standard</a>
+<a href='../ucd/index.html' class='active'>Machine-Instruction Database</a>
+<a href='../extended/index.html'>Extended</a>
+<a href='../reports/index.html'>Technical Reports</a>
+<a href='../versions/index.html'>Versions</a>
+<a href='../charts/index.html'>Charts</a>
+<a href='../faq/index.html'>FAQ</a>
+<a href='../modules/index.html'>Repositories</a>
+</nav></header>
+<main class='page'>
+<nav class='breadcrumbs'><a href='../index.html'>Home</a>
+ &raquo; <a href='../index.html'>Machine-Instruction Database</a>
+ &raquo; STRATA</nav>
+<h1>STRATA - <span class="grad">Character Version Control</span></h1>
+<p class='subtitle'>Version the repertoire itself, not the files that describe it.</p>
+<p><strong>STRATA</strong> (SUAS-023) is to the SuperUnicode character repertoire what Git is to source code. A revision is a committed set of character-level changes &mdash; allocations, renames, relocations, deletions and merges &mdash; not a snapshot of a data file. Any codepoint can be queried at any historical revision, and every answer is computed from that revision&rsquo;s ancestry.</p>
+<h2>What a repository holds</h2>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Concept</th>
+<th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td><span class="mono">revision</span></td>
+<td>An immutable commit: deterministic 64-bit id, 0/1/2 parents, SuperUnicode version, logical timestamp, borrowed message/author, and its changes.</td>
+</tr>
+<tr>
+<td><span class="mono">change</span></td>
+<td>One SUVMP action (ALLOCATE / RENAME / RELOCATE / DELETE / MERGE) with its reason, source, target and optional name.</td>
+</tr>
+<tr>
+<td><span class="mono">branch</span></td>
+<td>A named head revision. <span class="mono">main</span> starts at the 0.1.0 baseline; branches can diverge and merge.</td>
+</tr>
+<tr>
+<td><span class="mono">tag</span></td>
+<td>A named revision pointer, conventionally a release such as <span class="mono">0.1.0</span>.</td>
+</tr>
+<tr>
+<td><span class="mono">staging</span></td>
+<td>Caller-owned pending changes; a commit validates all of them against its parent before publishing.</td>
+</tr>
+</tbody></table></div>
+<h2>Separate from SUVMP</h2>
+<p>The responsibilities are deliberately split. <span class="mono">SUVMP</span> is the authoritative mutation and state resolver: it defines what an allocate, rename, relocate, delete or merge means, scoped by version, and resolves one codepoint at one version. <span class="mono">STRATA</span> manages history around those mutations.</p>
+<ul>
+<li>STRATA stores changes, never a second copy of the repertoire. Historical state is reconstructed by replaying a revision&rsquo;s ancestry through SUVMP on top of the UCD baseline.</li>
+<li>A merge revision stores <em>only</em> explicit conflict resolutions &mdash; it never duplicates a parent&rsquo;s changes. Both parents&rsquo; ancestry already supplies the merged state.</li>
+<li>Ambiguous criss-cross merge bases are rejected with <span class="mono">STRATA_ERR_AMBIGUOUS_BASE</span> instead of picking an arbitrary ancestor.</li>
+</ul>
+<h2>Caller-owned, freestanding</h2>
+<p>The library performs zero dynamic allocation and no file I/O. Repository storage (revisions, change pool, name pool, staging, branches, tags) is caller-provided. Ancestry-dependent operations have <span class="mono">_ex</span> variants taking a <span class="mono">strata_scratch_t</span> (a temporary SUVMP rule array plus a DFS/visited walk buffer); the legacy forms use a fixed internal stack bounded by <span class="mono">STRATA_TRAVERSAL_LIMIT</span>. Insufficient scratch returns <span class="mono">STRATA_ERR_CAPACITY</span> before any state changes.</p>
+<h2>Persistence and inspection</h2>
+<p><span class="mono">strata_serialize</span> / <span class="mono">strata_deserialize</span> (<span class="mono">strata_persist.h</span>) turn a repository into a deterministic, endian-neutral snapshot in a caller buffer. Serialization uses explicit little-endian packing, appends borrowed messages/authors/names into the snapshot name-pool section, and uses 1-based string offsets so offset 0 is unambiguously NULL. Deserialization validates the complete snapshot before mutating, so truncated or malformed input leaves the target unchanged. The host decides whether the bytes become a file, a page or an IPC payload.</p>
+<div class='spec'>strata_inspector &lt;snapshot.strata&gt; info<br>strata_inspector &lt;snapshot.strata&gt; log<br>strata_inspector &lt;snapshot.strata&gt; show [ref]<br>strata_inspector &lt;snapshot.strata&gt; diff &lt;from&gt; [to]<br>strata_inspector &lt;snapshot.strata&gt; status<br>strata_inspector &lt;snapshot.strata&gt; branches<br>strata_inspector &lt;snapshot.strata&gt; tags<br><br>ref = HEAD | branch | tag | 64-bit hex id | unambiguous hex prefix</div>
+<p class='note'><span class="mono">tools/strata_inspector.c</span> is the reference reader. It loads a snapshot into fixed caller buffers (no malloc) and exposes the commands above; <span class="mono">--write-demo</span> writes a sample repository and <span class="mono">--selftest</span> exercises the round-trip and every command.</p>
+<h2>API at a glance</h2>
+<div class="table-wrap"><table class="plain"><thead><tr>
+<th>Area</th>
+<th>Entry points</th>
+</tr></thead><tbody>
+<tr>
+<td>Repository</td>
+<td><span class="mono">strata_repo_init</span>, <span class="mono">strata_create_baseline</span></td>
+</tr>
+<tr>
+<td>Staging / commit</td>
+<td><span class="mono">strata_stage</span>, <span class="mono">strata_status</span>, <span class="mono">strata_commit</span>, <span class="mono">strata_commit_ex</span></td>
+</tr>
+<tr>
+<td>History</td>
+<td><span class="mono">strata_log(_ex)</span>, <span class="mono">strata_is_ancestor(_ex)</span>, <span class="mono">strata_is_ancestor_checked_ex</span>, <span class="mono">strata_get_history</span></td>
+</tr>
+<tr>
+<td>Historical state</td>
+<td><span class="mono">strata_resolve_at(_ex)</span>, <span class="mono">strata_name_at(_ex)</span>, <span class="mono">strata_is_allocated_at(_ex)</span>, <span class="mono">strata_resolve_at_version(_ex)</span></td>
+</tr>
+<tr>
+<td>Branches / tags</td>
+<td><span class="mono">strata_branch_create</span>, <span class="mono">strata_branch_head</span>, <span class="mono">strata_tag_create/get/delete</span>, <span class="mono">strata_checkout(_branch)</span></td>
+</tr>
+<tr>
+<td>Diff / merge</td>
+<td><span class="mono">strata_diff(_ex)</span>, <span class="mono">strata_merge(_ex)</span>, <span class="mono">strata_commit_merge(_ex)</span></td>
+</tr>
+<tr>
+<td>Reset / revert</td>
+<td><span class="mono">strata_reset</span>, <span class="mono">strata_revert(_ex)</span></td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td><span class="mono">strata_serialize</span>, <span class="mono">strata_deserialize</span></td>
+</tr>
+</tbody></table></div>
+<h2>Specification and tests</h2>
+<ul>
+<li><a href="https://github.com/NexusTribarixa-RedaAmakrane/superunicode/blob/main/docs/suas/SUAS-023-strata.md">SUAS-023 - STRATA</a> (full specification, conformance requirements and API contracts)</li>
+<li><a href="naming.html">Naming and SUVMP rectifications</a> &mdash; the mutation policy STRATA versions</li>
+<li><span class="mono">tests/test_strata.c</span>, <span class="mono">tests/test_strata_suvmp.c</span>, <span class="mono">tests/test_strata_persist.c</span> and the <span class="mono">strata_inspector --selftest</span> CTest case</li>
+</ul>
+<div class='callout '><p>Status: all 68 project tests pass, including STRATA regression, SUVMP/STRATA cross-system parity, persistence round-trips/malformed input, and the inspector CLI. The library builds as strict C99 (<span class="mono">-std=c99 -Wall -Wextra -Wpedantic -ffreestanding</span>) with no heap and no I/O.</p></div>
+</main>
+<footer class='site-footer'><div class='footer-inner'>
+<span>SuperUnicode&reg; &mdash; native character encoding of the OpenWindows kernel.</span>
+<span><a href='../index.html'>Home</a> &middot; <a href='../standard/index.html'>Standard</a> &middot; <a href='../ucd/index.html'>SUCD</a> &middot; <a href='../extended/index.html'>Extended</a> &middot; <a href='../reports/index.html'>Reports</a> &middot; <a href='../faq/index.html'>FAQ</a> &middot; <a href='../sitemap.html'>Sitemap</a></span>
+</div></footer>
+</body></html>

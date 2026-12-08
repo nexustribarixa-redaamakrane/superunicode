@@ -35,9 +35,10 @@ optional SUTS modules it ships.
 | [SUAS-017](SUAS-017-sueasd.md) | SuperUnicode East Asian Script Data (SUEASD) - Byte-Packed Script Records, Classification Ranges & O(1) UAX #60 Ancillary Resolution | Draft - Authoring |
 | [SUAS-018](SUAS-018-skto.md) | System Kernel Text Objects (SKTO) - Bounded Text Descriptors, Ownership Lifetime & Untrusted-Text Admission | Draft - Authoring |
 | [SUAS-019](SUAS-019-stim.md) | System Text Input Model (STIM) - Deterministic Key-Event Resolution, Dead-Key Composition & Bounded SUTF-8 Emission | Draft - Authoring |
-| [SUAS-020](SUAS-020-sucha.md) | SuperUnicode Character Authority (SUCHA) | Draft - Authoring |
-| [SUAS-021](SUAS-021-stx.md) | System Text Services (STX) | Draft - Authoring |
+| [SUAS-020](SUAS-020-sucha.md) | SuperUnicode Character Authority (SUCHA) — Authoritative access to the SUCD character-data image | Draft - Authoring |
+| [SUAS-021](SUAS-021-stx.md) | System Text Services (STX) — Shared text-service entry point over segmentation and text primitives | Draft - Authoring |
 | [SUAS-022](SUAS-022-sktc.md) | System Kernel Test and Conformance (SKTC) | Draft - Authoring |
+| [SUAS-023](SUAS-023-strata.md) | SuperUnicode Character Version Control System (STRATA) — Revisions, Branching, Diffing and Merging over the Character Repertoire | 0.1.0 - Published |
 
 ## Scope
 
@@ -64,6 +65,7 @@ optional SUTS modules it ships.
 - East Asian script data: byte-packed script records, a classification range table, a parallel UAX #60 metadata table, script/region/source taxonomy, and O(1) script and ancillary-property resolution
 - Kernel text objects: bounded descriptors with explicit length, ownership and lifetime classes, borrowed versus copied buffers, untrusted-text admission, SUTF framing, and immutable published names
 - Text input: deterministic key-event resolution, exact modifier matching, bounded dead-key composition, all-or-nothing SUTF-8 emission, and finite input context state
+- Character version control: immutable revisions over SUVMP changes, branches, tags, historical resolution, diffs, conflict-aware merges, reset/revert, deterministic caller-buffer persistence, and a read-only inspector
 
 ## Status
 
@@ -71,7 +73,9 @@ optional SUTS modules it ships.
 (SSP), SUAS-006 (STS), SUAS-007 (SIS), SUAS-008 (SNCS) and SUAS-009 (SIP) are
 ratified, and SUAS-010 (SSRE), SUAS-011 (SCMS), SUAS-012 (SUCD), SUAS-013
 (SISR), SUAS-014 (SUVTL), SUAS-015 (SUAMR), SUAS-016 (SUKEMET), SUAS-017
-(SUEASD), SUAS-018 (SKTO) and SUAS-019 (STIM) are under authoring.**
-The SUAS series is contiguous - SUAS-001 through SUAS-022, with no reserved
+(SUEASD), SUAS-018 (SKTO), SUAS-019 (STIM), SUAS-020 (SUCHA), SUAS-021 (STX)
+and SUAS-022 (SKTC) are under authoring. SUAS-023 (STRATA) is published as
+part of the 0.1.0 release.**
+The SUAS series is contiguous - SUAS-001 through SUAS-023, with no reserved
 gaps.
 Additional SUAS rules and invariants are pending authoring.

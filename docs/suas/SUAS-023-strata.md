@@ -4,7 +4,7 @@
 **Status:** 0.1.0 - Published
 **Scope:** Git-like version control over the SuperUnicode character repertoire: revisions, branches, tags, checkout, log, diff, merge, status, reset and revert
 **Applies To:** SUVMP, SUCD, the generated UCD name database, the OpenWindows kernel character database
-**Last Updated:** 2026-12-07
+**Last Updated:** 2026-12-08
 
 ## 1. Overview
 
@@ -49,8 +49,11 @@ in the house style of the SUVMP registry:
 
 There is no heap allocation and no file I/O in the library: persistence
 (as files, pages or IPC) is the host's concern, exactly as with the
-other freestanding libraries. Revision messages/authors are borrowed
-slices; change names are copied into the name pool at stage time.
+other freestanding libraries. `strata_persist.h` supplies deterministic
+snapshot serialization/deserialization into caller-owned byte buffers;
+the host decides whether those bytes become a file, a page or an IPC
+payload. Revision messages/authors are borrowed slices; change names are
+copied into the name pool at stage time.
 
 ## 4. Revision model
 
@@ -209,12 +212,41 @@ current position:
 |---|---|
 | Repository | `strata_repo_init`, `strata_create_baseline` |
 | Staging | `strata_stage`, `strata_status` |
-| Commit | `strata_commit` |
+| Commit | `strata_commit`, `strata_commit_ex` |
 | Inspection | `strata_get_revision`, `strata_revision_count`, `strata_current_rev`, `strata_log`, `strata_log_ex`, `strata_is_ancestor`, `strata_is_ancestor_ex`, `strata_is_ancestor_checked_ex` |
-| Checkout | `strata_checkout`, `strata_checkout_branch`, `strata_reset`, `strata_revert` |
+| Checkout | `strata_checkout`, `strata_checkout_branch`, `strata_reset`, `strata_revert`, `strata_revert_ex` |
 | Branches/tags | `strata_branch_create`, `strata_branch_head`, `strata_tag_create/get/delete` |
-| Historical queries | `strata_resolve_at`, `strata_is_allocated_at`, `strata_name_at`, `strata_resolve_at_version`, `strata_get_history`, `strata_diff` |
-| Merging | `strata_merge`, `strata_commit_merge` |
+| Historical queries | `strata_resolve_at`, `strata_resolve_at_ex`, `strata_is_allocated_at`, `strata_is_allocated_at_ex`, `strata_name_at`, `strata_name_at_ex`, `strata_resolve_at_version`, `strata_resolve_at_version_ex`, `strata_get_history`, `strata_diff`, `strata_diff_ex` |
+| Merging | `strata_merge`, `strata_merge_ex`, `strata_commit_merge`, `strata_commit_merge_ex` |
+| Persistence | `strata_serialize`, `strata_deserialize` (`strata_persist.h`) |
+
+Ancestry-dependent operations exist in two forms. The legacy form takes a
+fixed internal traversal stack bounded by `STRATA_TRAVERSAL_LIMIT`; the
+`_ex` form takes a caller-provided `strata_scratch_t` (a temporary SUVMP
+rule array plus a DFS/visited walk buffer) and is therefore unbounded by
+repository size. Insufficient `_ex` scratch fails with
+`STRATA_ERR_CAPACITY` before any state is modified.
+
+### 10.1 Persistence
+
+`strata_serialize(repo, out, capacity, &size)` writes a canonical,
+endian-neutral snapshot (explicit little-endian packing, no struct
+padding, no libc) and is a pure function of repository state.
+`out == NULL` is a size-only query; a short buffer returns
+`STRATA_ERR_CAPACITY` with the required size. Borrowed messages, authors,
+branch names, tag names and change names are appended to the snapshot's
+name-pool section, so a restored repository owns all of its strings.
+`strata_deserialize(data, size, repo)` validates the whole snapshot
+(magic, capacities, record structure, string offsets and lengths) before
+mutating, so malformed/truncated input leaves the target repository
+unchanged. Offsets are 1-based, keeping 0 exclusively as the NULL marker
+even though a pooled name may start at pool offset 0.
+
+`tools/strata_inspector.c` is the host-side reference reader. It loads a
+snapshot into fixed caller buffers (no malloc) and exposes `info`, `log`,
+`show`, `diff`, `status`, `branches` and `tags`; `--write-demo` creates a
+small sample repository and `--selftest` exercises the round-trip plus
+all commands as a CTest case.
 
 All functions return `STRATA_OK` (0) or a negative `STRATA_ERR_*`;
 count-returning queries (`strata_status`, `strata_get_history`,
@@ -249,26 +281,35 @@ totals so callers can size buffers with a NULL/0 query.
 
 ## 12. Implementation Evidence
 
-`include/strata/strata.h` and `src/strata/strata.c` provide the
+`include/strata/strata.h`, `include/strata/strata_persist.h`,
+`src/strata/strata.c` and `src/strata/strata_persist.c` provide the
 freestanding implementation (`strata_static`, linked against
 `superunicode_static` for SUVMP/UCD resolution). Host tests in
-`tests/test_strata.c` and `tests/test_strata_suvmp.c` cover the baseline, allocate/rename/relocate/
+`tests/test_strata.c`, `tests/test_strata_suvmp.c` and
+`tests/test_strata_persist.c` cover the baseline, allocate/rename/relocate/
 merge/delete, branches, clean and conflicted merges with resolution,
 fast-forward and already-up-to-date merges, merge-parent DAG replay,
 no duplicated right-parent changes, version ordering, sequential
 rename inversion during revert, revert after later commits, diff/log
 count-only queries, tags, historical immutability, invalid/nonexistent
-revision ids, NULL arguments, and capacity errors for every pool.
+revision ids, NULL arguments, capacity errors for every pool,
+caller-scratch `_ex` traversal, persistence round-trips/determinism,
+truncated and undersized snapshots, and the `strata_inspector` CLI
+commands.
 
 ## 13. Testing
 
-`test_strata` and `test_strata_suvmp` MUST cover: baseline creation;
+`test_strata`, `test_strata_suvmp`, `test_strata_persist` and the
+`strata_inspector --selftest` CTest case MUST cover: baseline creation;
 allocation; renaming and historical name retrieval; relocation and
 historical retrieval; deletion; merges; revision parent relationships;
 branch creation and independent modification; revision comparison;
 branch merging; merge conflicts and their resolution; invalid revisions
 and codepoints; history consistency; capacity errors; traversal-scratch
-exhaustion; ambiguous merge bases; and STRATA/SUVMP cross-system parity.
+exhaustion; ambiguous merge bases; STRATA/SUVMP cross-system parity;
+snapshot size queries, deterministic serialization, round-trip fidelity,
+and rejection of malformed snapshots; and inspector log/show/diff/status/
+branch/tag output paths.
 
 ## Terms and Conventions
 
