@@ -1,0 +1,42 @@
+# suvmp_policy.txt - SuperUnicode 0.1.0 curated policy overlay.
+#
+# This is the only hand-maintained part of the U18 -> SUVMP compiler. The
+# Unicode-derived records (39 NameAliases corrections, 13 PropList
+# Deprecated deletions) are discovered automatically by gen_suvmp.py; the
+# lines below state the SuperUnicode decisions that Unicode itself does not
+# encode as structured data.
+#
+# Grammar (whitespace is insignificant; '#' starts a comment):
+#   version   <major.minor.patch>
+#   rename    <cp> -> <effective name>       ; <REASON> ; <origin>
+#   reason    <cp>[,<cp>...] = <REASON>
+#   merge     <source cp> -> <target cp>
+#   relocate  <source cp> -> <target cp>     ; <target name> ; <REASON>
+#
+# Precedence, in order, is: explicit relocate, explicit merge, then the
+# Unicode-derived delete (PropList Deprecated) and rename (NameAliases
+# correction) classes. A codepoint may appear in only one class.
+
+version 0.1.0
+
+# Two names that Unicode records only as non-correction aliases but that
+# SuperUnicode treats as misrepresentative for the effective repertoire.
+rename FEFF -> BYTE ORDER MARK ; MISREPRESENTATIVE ; policy
+rename 034F -> COMBINING GRAPHEME SEPARATOR INHIBITOR ; MISREPRESENTATIVE ; policy
+
+# Reason overrides for NameAliases corrections (default is
+# HISTORICAL_CORRECTION). These are the established SUVMP 0.1.0 reasons.
+reason FE18,01A2,01A3 = WRONG_NAME
+reason 2118,A015,FEFF,034F = MISREPRESENTATIVE
+
+# Canonical duplicates that SuperUnicode merges into their canonical letter.
+# 2329/232A are both Deprecated and canonical singletons: MERGE wins over
+# DELETE, matching the established 0.1.0 rule table.
+merge 2126 -> 03A9
+merge 212A -> 004B
+merge 2329 -> 3008
+merge 232A -> 3009
+
+# 212B is a canonical singleton (-> 00C5) but SuperUnicode archives it in the
+# native space: RELOCATE wins over the canonical-singleton merge candidate.
+relocate 212B -> 00120020 ; DEPRECATED ANGSTROM SIGN ARCHIVE ; MISREPRESENTATIVE

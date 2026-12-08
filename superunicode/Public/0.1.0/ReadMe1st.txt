@@ -118,7 +118,10 @@ above it is plugin territory and lives in the Extended tree
   names/NamesList.txt   starter names: BLOCK BANCODE, BLOCK WARNCODE,
                         BLOCK COMCODE, BLOCK SOFTCODE, BLOCK TRAPS,
                         SENTINEL.
-  names/NameAliases.txt empty in 0.1.0 (no formal aliases).
+  names/NameAliases.txt 41 rename aliases: raw Unicode 18.0 name to
+                        effective SUVMP 0.1.0 name. Only RENAME records
+                        belong here; deleted, merged and relocated
+                        records live in sucd/SUVMutations.txt.
   sources/Sources.txt   provenance per range: the Unicode Bridge comes
                         from unicode.org; control plane and native space
                         from the superunicode project; all dated

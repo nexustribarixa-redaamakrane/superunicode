@@ -279,12 +279,123 @@ void test_merges_markers_and_history(void) {
     printf("[PASS] test_merges_markers_and_history\n");
 }
 
+/* Golden parity with Public/0.1.0/sucd/SUVMutations.txt: every compiled
+ * record resolves exactly as the manifest states, and the built-in registry
+ * contains exactly the locked 0.1.0 counts (41/13/1/4 Unicode-derived rules
+ * plus 8 native ALLOCATE rules). */
+void test_manifest_rule_counts(void) {
+    static const struct {
+        sucs_char_t cp;
+        const char *name;
+    } renames[] = {
+        { 0x000001A2u, "LATIN CAPITAL LETTER GHA" },
+        { 0x000001A3u, "LATIN SMALL LETTER GHA" },
+        { 0x0000034Fu, "COMBINING GRAPHEME SEPARATOR INHIBITOR" },
+        { 0x00000616u, "ARABIC SMALL HIGH LIGATURE ALEF WITH YEH BARREE" },
+        { 0x00000709u, "SYRIAC SUBLINEAR COLON SKEWED LEFT" },
+        { 0x00000CDEu, "KANNADA LETTER LLLA" },
+        { 0x00000E9Du, "LAO LETTER FO FON" },
+        { 0x00000E9Fu, "LAO LETTER FO FAY" },
+        { 0x00000EA3u, "LAO LETTER RO" },
+        { 0x00000EA5u, "LAO LETTER LO" },
+        { 0x00000FD0u, "TIBETAN MARK BKA- SHOG GI MGO RGYAN" },
+        { 0x000011ECu, "HANGUL JONGSEONG YESIEUNG-KIYEOK" },
+        { 0x000011EDu, "HANGUL JONGSEONG YESIEUNG-SSANGKIYEOK" },
+        { 0x000011EEu, "HANGUL JONGSEONG SSANGYESIEUNG" },
+        { 0x000011EFu, "HANGUL JONGSEONG YESIEUNG-KHIEUKH" },
+        { 0x00001BBDu, "SUNDANESE LETTER ARCHAIC I" },
+        { 0x00002118u, "WEIERSTRASS ELLIPTIC FUNCTION" },
+        { 0x00002448u, "MICR ON US SYMBOL" },
+        { 0x00002449u, "MICR DASH SYMBOL" },
+        { 0x00002B7Au, "LEFTWARDS TRIANGLE-HEADED ARROW WITH DOUBLE VERTICAL STROKE" },
+        { 0x00002B7Cu, "RIGHTWARDS TRIANGLE-HEADED ARROW WITH DOUBLE VERTICAL STROKE" },
+        { 0x0000A015u, "YI SYLLABLE ITERATION MARK" },
+        { 0x0000AA6Eu, "MYANMAR LETTER KHAMTI LLA" },
+        { 0x0000FE18u, "PRESENTATION FORM FOR VERTICAL RIGHT WHITE LENTICULAR BRACKET" },
+        { 0x0000FEFFu, "BYTE ORDER MARK" },
+        { 0x000122D4u, "CUNEIFORM SIGN NU11 TENU" },
+        { 0x000122D5u, "CUNEIFORM SIGN NU11 OVER NU11 BUR OVER BUR" },
+        { 0x00012327u, "CUNEIFORM SIGN KALAM" },
+        { 0x0001680Bu, "BAMUM LETTER PHASE-A MAEMGBIEE" },
+        { 0x00016881u, "BAMUM LETTER PHASE-B PUNGGAAM" },
+        { 0x0001688Eu, "BAMUM LETTER PHASE-B NGGOM" },
+        { 0x000168DCu, "BAMUM LETTER PHASE-C SHETFON" },
+        { 0x0001697Du, "BAMUM LETTER PHASE-E NGGOP" },
+        { 0x00016E56u, "MEDEFAIDRIN CAPITAL LETTER H" },
+        { 0x00016E57u, "MEDEFAIDRIN CAPITAL LETTER NG" },
+        { 0x00016E76u, "MEDEFAIDRIN SMALL LETTER H" },
+        { 0x00016E77u, "MEDEFAIDRIN SMALL LETTER NG" },
+        { 0x0001B001u, "HENTAIGANA LETTER E-1" },
+        { 0x0001D0C5u, "BYZANTINE MUSICAL SYMBOL FTHORA SKLIRON CHROMA VASIS" },
+        { 0x0001E899u, "MENDE KIKAKUI SYLLABLE M172 MBO" },
+        { 0x0001E89Au, "MENDE KIKAKUI SYLLABLE M174 MBOO" },
+    };
+    static const sucs_char_t deletions[] = {
+        0x0149u, 0x0673u, 0x0F77u, 0x0F79u, 0x17A3u, 0x17A4u,
+        0x206Au, 0x206Bu, 0x206Cu, 0x206Du, 0x206Eu, 0x206Fu, 0xE0001u
+    };
+    static const struct {
+        sucs_char_t source;
+        sucs_char_t target;
+    } merges[] = {
+        { 0x2126u, 0x03A9u },
+        { 0x212Au, 0x004Bu },
+        { 0x2329u, 0x3008u },
+        { 0x232Au, 0x3009u },
+    };
+
+    sucs_suvmp_resolution_t res;
+    size_t counts[5] = { 0u, 0u, 0u, 0u, 0u };
+
+    assert(sizeof(renames) / sizeof(renames[0]) == 41u);
+    assert(sizeof(deletions) / sizeof(deletions[0]) == 13u);
+    assert(sizeof(merges) / sizeof(merges[0]) == 4u);
+
+    for (size_t i = 0u; i < sizeof(renames) / sizeof(renames[0]); i++) {
+        assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, renames[i].cp, renames[i].name);
+    }
+    for (size_t i = 0u; i < sizeof(deletions) / sizeof(deletions[0]); i++) {
+        assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, deletions[i], &res) == false);
+        assert(res.state == SUCS_SUVMP_STATE_DELETED);
+        assert(res.reason == SUCS_SUVMP_REASON_DEPRECATED);
+    }
+    for (size_t i = 0u; i < sizeof(merges) / sizeof(merges[0]); i++) {
+        assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, merges[i].source, &res) == false);
+        assert(res.state == SUCS_SUVMP_STATE_MERGED_FROM);
+        assert(res.redirect_cp == merges[i].target);
+        assert(sucs_suvmp_follow_merge(NULL, SUCS_VERSION_0_1_0, merges[i].source) ==
+               merges[i].target);
+    }
+    assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, 0x212Bu, &res) == false);
+    assert(res.state == SUCS_SUVMP_STATE_RELOCATED_FROM);
+    assert(res.redirect_cp == 0x00120020u);
+
+    /* Exact registry composition. Each rule is counted once at its source. */
+    for (sucs_char_t cp = 0u; cp <= 0x00120008u; cp++) {
+        sucs_suvmp_history_entry_t history[4];
+        size_t total = sucs_suvmp_get_history(NULL, cp, history, 4u);
+        for (size_t i = 0u; i < total && i < 4u; i++) {
+            if (history[i].source_cp == cp) {
+                counts[history[i].action]++;
+            }
+        }
+    }
+    assert(counts[SUCS_SUVMP_ACTION_RENAME] == 41u);
+    assert(counts[SUCS_SUVMP_ACTION_DELETE] == 13u);
+    assert(counts[SUCS_SUVMP_ACTION_RELOCATE] == 1u);
+    assert(counts[SUCS_SUVMP_ACTION_MERGE] == 4u);
+    assert(counts[SUCS_SUVMP_ACTION_ALLOCATE] == 8u);
+
+    printf("[PASS] test_manifest_rule_counts\n");
+}
+
 int main(void) {
     printf("--- Running SUCS SUVMP (Versioned Mutability Policy) Tests ---\n");
     test_policy_identity_and_versions();
     test_ucd18_raw_vs_suvmp_0_1_0();
     test_custom_registry_version_evolution_and_guards();
     test_merges_markers_and_history();
+    test_manifest_rule_counts();
     printf("--- ALL SUVMP TESTS PASSED ---\n");
     return 0;
 }

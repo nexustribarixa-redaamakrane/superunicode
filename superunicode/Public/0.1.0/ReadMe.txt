@@ -4,7 +4,7 @@ SUCD 0.1.0 (Base SUCS)
 First versioned release of the Base SuperUnicode machine-instruction
 database. Layout follows unicode.org/Public/<version>/:
 
-  sucd/       SUCSData.txt, Blocks.txt, Props/, Derived/, auxiliary/
+  sucd/       SUCSData.txt, Blocks.txt, SUVMutations.txt, Props/, Derived/, auxiliary/
   sudat/      assignments.txt, control/ (SCP, Traps, Sentinel), bancodes/
   names/      NamesList.txt, NameAliases.txt
   sources/    Sources.txt (provenance)

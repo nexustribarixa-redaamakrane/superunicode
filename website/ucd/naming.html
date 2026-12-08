@@ -32,7 +32,7 @@
  &raquo; Naming</nav>
 <h1>Naming</h1>
 <p class='subtitle'>How codepoints get their names, and how SUVMP governs rectifications.</p>
-<p>The master per-codepoint list is <span class="mono">sucd/NamesList.txt</span>: all 41,406 Unicode 18.0 bridge entries plus 271 SuperUnicode allocations (SCP directives, the BANcode registry, native allocations, traps and the Sentinel). Block-level starter names live in <span class="mono">names/NamesList.txt</span> and old-to-effective aliases in <span class="mono">names/NameAliases.txt</span>. Names carry the <strong>SUVMP 0.1.0</strong> rectifications: 41 wrong or misrepresentative names corrected (e.g. U+FE18 &ldquo;BRAKCET&rdquo; &rarr; &ldquo;BRACKET&rdquo;, U+034F &rarr; COMBINING GRAPHEME SEPARATOR INHIBITOR, plus every Unicode 18.0 name correction), 13 deprecated codepoints deleted, 4 canonical duplicates merged into their letters, and U+212B ANGSTROM SIGN relocated to the native archive <span class="mono">0x00120020</span>.</p>
+<p>The master per-codepoint list is <span class="mono">sucd/NamesList.txt</span>: all 41,406 Unicode 18.0 bridge entries plus 271 SuperUnicode allocations (SCP directives, the BANcode registry, native allocations, traps and the Sentinel). Block-level starter names live in <span class="mono">names/NamesList.txt</span>; the canonical mutation manifest is <span class="mono">sucd/SUVMutations.txt</span>, compiled from pinned Unicode 18.0 UCD inputs by <span class="mono">tools/gen_suvmp.py</span>. Names carry the <strong>SUVMP 0.1.0</strong> rectifications: 41 wrong or misrepresentative names corrected (e.g. U+FE18 &ldquo;BRAKCET&rdquo; &rarr; &ldquo;BRACKET&rdquo;, U+034F &rarr; COMBINING GRAPHEME SEPARATOR INHIBITOR, plus every Unicode 18.0 name correction), 13 deprecated codepoints deleted, 4 canonical duplicates merged into their letters, and U+212B ANGSTROM SIGN relocated to the native archive <span class="mono">0x00120020</span>.</p>
 <div class="table-wrap"><table class="plain"><thead><tr>
 <th>Name</th>
 <th>Codepoint</th>
@@ -66,7 +66,7 @@
 <ul>
 <li><strong>SUVMP</strong> (SuperUnicode Versioned Mutability Policy) is the antithesis of a freeze-forever name policy: wrong, misrepresentative or deprecated names and allocations are renamed, deleted or relocated under version control.</li>
 <li>Every 0.1.0 rectification is recorded with its reason in <span class="mono">sucd/NamesList.txt</span>; the generated C name database (<span class="mono">sucs_ucd_names</span>, 41,214 entries) carries the effective names, and every codepoint&rsquo;s full mutation sequence is queryable via <span class="mono">sucs_suvmp_get_history</span>.</li>
-<li>Old Unicode names are preserved as aliases in <span class="mono">names/NameAliases.txt</span> and superseded mappings in <span class="mono">mappings/OBSOLETE.txt</span> &mdash; nothing is silently rewritten.</li>
+<li>Renamed codepoints keep their raw Unicode 18.0 names as aliases in <span class="mono">names/NameAliases.txt</span>; deleted, merged and relocated records (with their raw names) live in <span class="mono">sucd/SUVMutations.txt</span> and superseded mappings in <span class="mono">mappings/OBSOLETE.txt</span> &mdash; nothing is silently rewritten.</li>
 <li><strong>STRATA</strong> (SUAS-023) versions the repertoire itself: Git-like revisions, branches, tags, diffs and merges over character changes, so any codepoint can be queried at any historical revision. See <a href="strata.html">STRATA - Character Version Control</a>.</li>
 </ul>
 </main>

@@ -48,6 +48,10 @@ WHAT-TO-DO.md
 *.log
 ucs-x-utf-converter.pl
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 # CMake filler files
 cmake/
 .clangd

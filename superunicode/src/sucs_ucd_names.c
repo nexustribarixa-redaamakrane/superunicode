@@ -4,7 +4,8 @@
 
 /* ========================================================================
  * Auto-generated Unicode 18.0 Character Name Database
- * SUVMP 0.1.0 rectifications applied (see tools/gen_ucd_names.py);
+ * SUVMP 0.1.0 rectifications applied from the compiled manifest
+ * Public/0.1.0/sucd/SUVMutations.txt (see tools/gen_suvmp.py);
  * this is the effective SuperUnicode 0.1.0 name database.
  * Source: https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt
  * Entries: 41214 named codepoints

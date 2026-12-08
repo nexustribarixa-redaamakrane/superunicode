@@ -204,7 +204,11 @@ current position:
 - SUVMP remains usable standalone: its built-in registry is the
   0.1.0 policy record, and a STRATA repository seeded from it
   (baseline + the builtin rules as the first commits) is a supported
-  bootstrap pattern.
+  bootstrap pattern. The built-in mutation records are canonicalized in
+  `sucd/SUVMutations.txt`, which `tools/gen_suvmp.py` compiles from the
+  pinned Unicode 18.0 UCD inputs; Unicode-derived rules are generated
+  into `src/sucs_mutability_rules.inc`, while native `ALLOCATE` rules
+  remain handwritten in `src/sucs_mutability.c`.
 
 ## 10. API summary
 

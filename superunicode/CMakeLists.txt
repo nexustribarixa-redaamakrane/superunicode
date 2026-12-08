@@ -16,7 +16,12 @@ add_library(superunicode_static STATIC
     src/sucs_trap.c
     src/sucs_ucd_names.c
     src/sucs_mutability.c
+    src/sucs_mutability_rules.inc
     src/sucs_conv.c
+)
+
+set_source_files_properties(src/sucs_mutability_rules.inc PROPERTIES
+    HEADER_FILE_ONLY TRUE
 )
 
 set_target_properties(superunicode_static PROPERTIES
@@ -35,4 +40,14 @@ endif()
 enable_testing()
 add_subdirectory(tests)
 add_subdirectory(tools)
+
+# Offline generator consistency check (no U18 download required). Verifies the
+# committed manifest, generated C rule include, rename aliases, name DB state,
+# and the annotated NamesList against each other.
+find_program(SUPERUNICODE_PYTHON3 NAMES python3 python)
+if(SUPERUNICODE_PYTHON3)
+    add_test(NAME test_suvmp_manifest
+        COMMAND ${SUPERUNICODE_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_suvmp.py --check-local
+    )
+endif()
 
