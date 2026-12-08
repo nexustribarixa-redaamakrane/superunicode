@@ -31,7 +31,7 @@ set_target_properties(superunicode_static PROPERTIES
 
 # Apply freestanding flags to core library
 if(MSVC)
-    target_compile_options(superunicode_static PRIVATE /X)
+    target_compile_options(superunicode_static PRIVATE /W3)
 else()
     target_compile_options(superunicode_static PRIVATE -std=c99 -nostdlib -ffreestanding)
 endif()

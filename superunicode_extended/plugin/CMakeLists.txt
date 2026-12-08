@@ -24,7 +24,7 @@ add_library(sucs_plugin_static STATIC
 
 # Freestanding bare-metal flags — zero CRT dependencies (library only).
 if(MSVC)
-    target_compile_options(sucs_plugin_static PRIVATE /X)
+    target_compile_options(sucs_plugin_static PRIVATE /W3)
 else()
     target_compile_options(sucs_plugin_static PRIVATE -ffreestanding -Wall -Wextra -O2)
 endif()

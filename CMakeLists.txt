@@ -85,7 +85,7 @@ add_library(suas_static STATIC
 
 target_include_directories(suas_static PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(MSVC)
-    target_compile_options(suas_static PRIVATE /X)
+    target_compile_options(suas_static PRIVATE /W3)
 else()
     target_compile_options(suas_static PRIVATE -std=c99 -nostdlib -ffreestanding)
 endif()
@@ -271,7 +271,7 @@ target_include_directories(suts_static PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/includ
 # standards, so the SUAS library is part of the SUTS link interface.
 target_link_libraries(suts_static PUBLIC suas_static)
 if(MSVC)
-    target_compile_options(suts_static PRIVATE /X)
+    target_compile_options(suts_static PRIVATE /W3)
 else()
     target_compile_options(suts_static PRIVATE -std=c99 -nostdlib -ffreestanding)
 endif()
@@ -372,7 +372,7 @@ add_library(sutr_static STATIC
 
 target_include_directories(sutr_static PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(MSVC)
-    target_compile_options(sutr_static PRIVATE /X)
+    target_compile_options(sutr_static PRIVATE /W3)
 else()
     target_compile_options(sutr_static PRIVATE -std=c99 -nostdlib -ffreestanding)
 endif()
@@ -433,7 +433,7 @@ target_include_directories(strata_static PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/superunicode/include)
 target_link_libraries(strata_static PUBLIC superunicode_static)
 if(MSVC)
-    target_compile_options(strata_static PRIVATE /X)
+    target_compile_options(strata_static PRIVATE /W3)
 else()
     target_compile_options(strata_static PRIVATE -std=c99 -nostdlib -ffreestanding)
 endif()

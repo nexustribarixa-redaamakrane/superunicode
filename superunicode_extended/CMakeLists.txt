@@ -28,7 +28,7 @@ target_link_libraries(superunicode_extended_static superunicode_static)
 # Freestanding bare-metal flags — zero CRT dependencies (library only; the
 # host test executable below keeps normal CRT linkage).
 if(MSVC)
-    target_compile_options(superunicode_extended_static PRIVATE /X)
+    target_compile_options(superunicode_extended_static PRIVATE /W3)
 else()
     target_compile_options(superunicode_extended_static PRIVATE -std=c99 -nostdlib -ffreestanding -Wall -Wextra -O2)
 endif()

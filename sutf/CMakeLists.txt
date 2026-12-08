@@ -22,7 +22,7 @@ add_library(sutf_static STATIC
 # Freestanding bare-metal flags — zero CRT dependencies (library only; the
 # host test executable below keeps normal CRT linkage).
 if(MSVC)
-    target_compile_options(sutf_static PRIVATE /X)
+    target_compile_options(sutf_static PRIVATE /W3)
 else()
     target_compile_options(sutf_static PRIVATE -std=c99 -nostdlib -ffreestanding -Wall -Wextra -O2)
 endif()
