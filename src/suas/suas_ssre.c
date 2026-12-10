@@ -77,6 +77,7 @@ static const ssre_spec_record_t ssre_registry[] = {
     {"SUAS-020", "SUCHA", "suas_sucha", 1u, 0u, 0u, 0u},
     {"SUAS-021", "STX", "suas_stx", 1u, 0u, 0u, 0u},
     {"SUAS-022", "SKTC", "suas_sktc", 1u, 0u, 0u, 0u},
+    {"SUAS-023", "STRATA", "strata", 0u, 1u, 0u, 0u},
     {"SUTS-001", "SUCA", "suts_suca", 1u, 0u, 1u, 0u},
     {"SUTS-002", "SRE", "suts_sre", 1u, 0u, 1u, 0u},
     {"SUTS-003", "SLDF", "suts_sldf", 1u, 0u, 1u, 0u},

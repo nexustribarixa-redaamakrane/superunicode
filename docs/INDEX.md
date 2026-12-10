@@ -42,14 +42,16 @@ SUTS over SUTR, and every normative family over SUTN.
 
 ## Status
 
-**The corpus contains 62 documents: 22 SUAS, 15 SUTS, 19 SUTR, and 6 SUTN.**
+**The corpus contains 63 documents: 23 SUAS, 15 SUTS, 19 SUTR, and 6 SUTN.**
 
 - **SUAS-001 (SDF), SUAS-002 (SGW), SUAS-003 (SBR), SUAS-004 (SUCF), SUAS-005
   (SSP), SUAS-006 (STS), SUAS-007 (SIS), SUAS-008 (SNCS) and SUAS-009 (SIP) are
   ratified. SUAS-010 (SSRE), SUAS-011 (SCMS), SUAS-012 (SUCD), SUAS-013 (SISR),
   SUAS-014 (SUVTL), SUAS-015 (SUAMR), SUAS-016 (SUKEMET), SUAS-017 (SUEASD),
-  SUAS-018 (SKTO) and SUAS-019 (STIM) are under authoring.**
-- The SUAS series is contiguous - SUAS-001 through SUAS-022, with no reserved
+  SUAS-018 (SKTO), SUAS-019 (STIM), SUAS-020 (SUCHA), SUAS-021 (STX) and
+  SUAS-022 (SKTC) are under authoring; SUAS-023 (STRATA) is published at
+  0.1.0.**
+- The SUAS series is contiguous - SUAS-001 through SUAS-023, with no reserved
   gaps.
 - **SUTS-001 (SUCA) is ratified. SUTS-002 (SRE), SUTS-003 (SLDF), SUTS-004
   (SIVD), SUTS-005 (SCSS), SUTS-006 (SIDN), SUTS-007 (SUEPS), SUTS-008 (SUSCH),

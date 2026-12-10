@@ -106,8 +106,8 @@ static void test_registry_self_consistency(void)
     size_t i;
     size_t mandatory = 0u, optional = 0u, reference = 0u, note = 0u;
 
-    /* 22 SUAS + 15 SUTS + 19 SUTR + 6 SUTN. */
-    CHECK(n == 62U);
+    /* 23 SUAS + 15 SUTS + 19 SUTR + 6 SUTN. */
+    CHECK(n == 63U);
     CHECK(n <= SUAS_SSRE_REGISTRY_CAPACITY);
 
     for (i = 0u; i < n; i++) {
@@ -146,7 +146,7 @@ static void test_registry_self_consistency(void)
         else note++;
     }
 
-    CHECK(mandatory == 22u);
+    CHECK(mandatory == 23u);
     CHECK(optional == 15u);
     CHECK(reference == 19u);
     CHECK(note == 6u);
