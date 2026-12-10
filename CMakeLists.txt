@@ -253,6 +253,8 @@ add_library(suts_static STATIC
     src/suts/suts_sldf.c
     src/suts/suts_sldf_core.c
     src/suts/generated/suts_sldf_core_data.c
+    src/suts/suts_sldf_general.c
+    src/suts/generated/suts_sldf_general_data.c
     src/suts/suts_sivd.c
     src/suts/suts_scss.c
     src/suts/suts_sidn.c
@@ -291,9 +293,10 @@ add_executable(test_suts_sldf tests/test_suts_sldf.c)
 target_link_libraries(test_suts_sldf PRIVATE suts_static)
 add_test(NAME test_suts_sldf COMMAND test_suts_sldf)
 
-# Offline SLDF Core XML compiler (host-side). Reads data/sldf/ and emits the
+# Offline SLDF XML compiler (host-side). Reads data/sldf/ and emits the
 # immutable C tables under src/suts/generated/. This target is not freestanding
-# and is never linked into the runtime.
+# and is never linked into the runtime. Both Phase 1 Core and Phase 2 General
+# XML datasets are compiled; `sldf-generate` regenerates both.
 add_executable(sldf-xmlc tools/sldf_xmlc.c src/suts/suts_sldf.c)
 target_include_directories(sldf-xmlc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_test(NAME test_sldf_xmlc_generated
@@ -305,7 +308,7 @@ add_custom_target(sldf-generate
         -o ${CMAKE_CURRENT_SOURCE_DIR}/src/suts/generated
         ${CMAKE_CURRENT_SOURCE_DIR}/data/sldf
     DEPENDS sldf-xmlc
-    COMMENT "Regenerating SLDF Core data from XML")
+    COMMENT "Regenerating SLDF Core + General data from XML")
 
 # Each fixture violates exactly one Core rule; the compiler must exit non-zero.
 foreach(_case unknown_parent alias_collision bad_formatting root_alias)
@@ -317,9 +320,27 @@ foreach(_case unknown_parent alias_collision bad_formatting root_alias)
         PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
+# General fixtures are compiled together with the Core dataset because every
+# General record must name an existing Phase 1 locale.
+foreach(_case unknown_general_locale duplicate_general_name
+               bad_exemplar_type duplicate_general_locale
+               unknown_unit_preference bad_list_pattern)
+    add_test(NAME test_sldf_xmlc_reject_${_case}
+        COMMAND sldf-xmlc
+            -o ${CMAKE_CURRENT_BINARY_DIR}/sldf_xmlc_reject/${_case}
+            ${CMAKE_CURRENT_SOURCE_DIR}/data/sldf/core
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/sldf_xmlc/invalid_general/${_case}.xml)
+    set_tests_properties(test_sldf_xmlc_reject_${_case}
+        PROPERTIES WILL_FAIL TRUE)
+endforeach()
+
 add_executable(test_suts_sldf_core tests/test_suts_sldf_core.c)
 target_link_libraries(test_suts_sldf_core PRIVATE suts_static)
 add_test(NAME test_suts_sldf_core COMMAND test_suts_sldf_core)
+
+add_executable(test_suts_sldf_general tests/test_suts_sldf_general.c)
+target_link_libraries(test_suts_sldf_general PRIVATE suts_static)
+add_test(NAME test_suts_sldf_general COMMAND test_suts_sldf_general)
 
 add_executable(test_suts_sivd tests/test_suts_sivd.c)
 target_link_libraries(test_suts_sivd PRIVATE suts_static)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative fixture: a list pattern omits a required placeholder. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0">
+  <locale id="en">
+    <list-patterns start="{0}" middle="{0}, {1}" end="{0}, {1}"/>
+  </locale>
+</sldf-dataset>

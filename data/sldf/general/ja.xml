@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Japanese. Ideographic comma list syntax and
+     kana/kanji exemplars. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="ja">
+    <names>
+      <language code="ja" name="日本語"/>
+      <language code="en" name="英語"/>
+      <language code="de" name="ドイツ語"/>
+      <territory code="JP" name="日本"/>
+      <territory code="US" name="アメリカ合衆国"/>
+      <script code="Jpan" name="日本語"/>
+    </names>
+    <measurement system="metric"/>
+    <exemplar type="main"
+              characters="U+3042 U+3044 U+3046 U+3048 U+304A U+4E00 U+4E8C U+4E09"/>
+    <list-patterns start="{0}、{1}" middle="{0}、{1}" end="{0}、{1}"/>
+    <unit code="meter" name="メートル" pattern="{0} m"/>
+  </locale>
+</sldf-dataset>

@@ -65,6 +65,7 @@
 #include "suts/suts_sre.h"              // IWYU pragma: keep
 #include "suts/suts_sldf.h"             // IWYU pragma: keep
 #include "suts/suts_sldf_core.h"        // IWYU pragma: keep
+#include "suts/suts_sldf_general.h"     // IWYU pragma: keep
 #include "suts/suts_sivd.h"             // IWYU pragma: keep
 #include "suts/suts_scss.h"             // IWYU pragma: keep
 #include "suts/suts_sidn.h"             // IWYU pragma: keep

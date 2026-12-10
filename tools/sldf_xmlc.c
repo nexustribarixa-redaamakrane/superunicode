@@ -38,9 +38,11 @@
 
 #include "suts/suts_sldf.h"
 #include "suts/suts_sldf_core.h"
+#include "suts/suts_sldf_general.h"
 
 #define SLDF_XMLC_VERSION "1.0.0"
 #define SLDF_CORE_NS      "urn:superunicode:sldf:core:1.0"
+#define SLDF_GENERAL_NS   "urn:superunicode:sldf:general:1.0"
 
 /* ══════════════════════════════════════════════════════════════════════
  * Allocation and growable buffers
@@ -249,6 +251,33 @@ static int ieq_ascii(const char* a, const char* b)
             return 0;
     }
     return 1;
+}
+
+static int contains_substr(const char* s, const char* needle)
+{
+    size_t i;
+    size_t nlen;
+    if (!s || !needle)
+        return 0;
+    nlen = strlen(needle);
+    if (nlen == 0u)
+        return 1;
+    for (i = 0u; s[i]; i++) {
+        size_t k;
+        for (k = 0u; k < nlen; k++) {
+            if (!s[i + k] || s[i + k] != needle[k])
+                break;
+        }
+        if (k == nlen)
+            return 1;
+    }
+    return 0;
+}
+
+static int has_pattern2(const char* pattern)
+{
+    return pattern && contains_substr(pattern, "{0}") &&
+           contains_substr(pattern, "{1}");
 }
 
 static int ends_with_ci(const char* s, const char* suffix)
@@ -760,6 +789,118 @@ static void add_alias(locale_t* loc, char* alias)
     loc->aliases[loc->alias_count++] = alias;
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+ * SLDF General data model
+ * ══════════════════════════════════════════════════════════════════════ */
+
+typedef struct {
+    char* code;
+    char* name;
+} gen_name_t;
+
+typedef struct {
+    char* code;
+    char* name;
+    char* pattern; /* optional */
+} gen_unit_t;
+
+typedef struct {
+    char* category;
+    char* unit;
+} gen_pref_t;
+
+typedef struct {
+    sucs_ex_char_t codepoint;
+    char*          label;
+} gen_annotation_t;
+
+typedef struct {
+    int             type; /* sldf_general_exemplar_type_t */
+    sucs_ex_char_t* codepoints;
+    size_t          count;
+    size_t          cap;
+} gen_exemplar_t;
+
+typedef struct {
+    char* file;
+    int   line;
+    char* tag; /* canonical Core tag */
+
+    char* locale_pattern;
+    char* script_pattern;
+    char* territory_pattern;
+    char* variant_pattern;
+
+    gen_name_t* languages;
+    size_t      language_count, language_cap;
+    gen_name_t* scripts;
+    size_t      script_count, script_cap;
+    gen_name_t* territories;
+    size_t      territory_count, territory_cap;
+    gen_name_t* variants;
+    size_t      variant_count, variant_cap;
+
+    int     has_direction;
+    uint8_t direction;
+    int     has_orientation;
+    uint8_t orientation;
+    int     has_measurement;
+    uint8_t measurement;
+
+    gen_exemplar_t exemplars[5];
+    int            has_exemplar[5];
+
+    int   has_delimiters;
+    char* d_start;
+    char* d_end;
+    char* d_alt_start;
+    char* d_alt_end;
+    char* d_list_separator;
+
+    int   has_list;
+    char* l_start;
+    char* l_middle;
+    char* l_end;
+
+    gen_unit_t* units;
+    size_t      unit_count, unit_cap;
+    gen_pref_t* prefs;
+    size_t      pref_count, pref_cap;
+    gen_annotation_t* annotations;
+    size_t            annotation_count, annotation_cap;
+
+    uint8_t context_set; /* bit per sldf_general_context_t */
+    uint8_t context_ui;
+    uint8_t context_standalone;
+} general_t;
+
+static general_t* g_general = NULL;
+static size_t g_general_count = 0u;
+static size_t g_general_cap = 0u;
+static char* g_general_schema_version = NULL;
+static char* g_general_data_version = NULL;
+
+static void* grow_array(void* p, size_t* cap, size_t elem)
+{
+    size_t c = *cap ? *cap * 2u : 8u;
+    p = xrealloc(p, c * elem);
+    *cap = c;
+    return p;
+}
+
+static general_t* add_general(void)
+{
+    if (g_general_count == g_general_cap) {
+        size_t cap = g_general_cap ? g_general_cap * 2u : 16u;
+        g_general = (general_t*)xrealloc(g_general, cap * sizeof(*g_general));
+        g_general_cap = cap;
+    }
+    memset(&g_general[g_general_count], 0, sizeof(g_general[g_general_count]));
+    g_general[g_general_count].line = g_line;
+    g_general[g_general_count].file = xstrdup(g_file);
+    return &g_general[g_general_count++];
+}
+
 /* ── Locale identifier parsing (mirrors the freestanding runtime) ───── */
 
 static void copy_lower(char* dst, const char* src, size_t n)
@@ -1118,6 +1259,464 @@ static void set_meta_attr(locale_t* loc, const xml_node_t* node, const char* kin
     (void)kind;
 }
 
+/* ── General dataset parsing ────────────────────────────────────────── */
+
+static void parse_general_pattern(const xml_node_t* node, char** slot)
+{
+    static const char* const allowed[] = { "value", NULL };
+    check_attrs(node, allowed);
+    if (*slot)
+        fail_at(node->line, "duplicate <%s> declaration", node->name);
+    *slot = xstrdup(req_attr(node, "value"));
+}
+
+static void add_gname(general_t* g, const char* kind, char* code, char* name)
+{
+    gen_name_t** arr;
+    size_t* count;
+    size_t* cap;
+    size_t i;
+
+    if (strcmp(kind, "language") == 0) {
+        arr = &g->languages;
+        count = &g->language_count;
+        cap = &g->language_cap;
+    } else if (strcmp(kind, "script") == 0) {
+        arr = &g->scripts;
+        count = &g->script_count;
+        cap = &g->script_cap;
+    } else if (strcmp(kind, "territory") == 0) {
+        arr = &g->territories;
+        count = &g->territory_count;
+        cap = &g->territory_cap;
+    } else {
+        arr = &g->variants;
+        count = &g->variant_count;
+        cap = &g->variant_cap;
+    }
+
+    for (i = 0u; i < *count; i++) {
+        if (strcmp((*arr)[i].code, code) == 0)
+            fail_at(g_line, "duplicate %s display name for '%s'", kind, code);
+    }
+    if (*count == *cap)
+        *arr = (gen_name_t*)grow_array(*arr, cap, sizeof(gen_name_t));
+    (*arr)[*count].code = code;
+    (*arr)[*count].name = name;
+    (*count)++;
+}
+
+static void parse_general_names(general_t* g, const xml_node_t* node)
+{
+    static const char* const no_attrs[] = { NULL };
+    static const char* const name_attrs[] = { "code", "name", NULL };
+    const xml_node_t* item;
+
+    check_attrs(node, no_attrs);
+    for (item = node->first; item; item = item->next) {
+        if (strcmp(item->name, "language") != 0 &&
+            strcmp(item->name, "script") != 0 &&
+            strcmp(item->name, "territory") != 0 &&
+            strcmp(item->name, "variant") != 0)
+            fail_at(item->line, "unexpected element <%s> in <names>",
+                    item->name);
+        check_attrs(item, name_attrs);
+        add_gname(g, item->name, xstrdup(req_attr(item, "code")),
+                  xstrdup(req_attr(item, "name")));
+    }
+}
+
+static sucs_ex_char_t parse_general_codepoint(const char* s, int line)
+{
+    unsigned long long v = 0ull;
+    size_t i = 0u;
+
+    if (!s || !s[0])
+        fail_at(line, "empty codepoint");
+    if (s[0] == 'U' && s[1] == '+')
+        i = 2u;
+    else if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+        i = 2u;
+    if (!s[i])
+        fail_at(line, "codepoint '%s' has no digits", s);
+    for (; s[i]; i++) {
+        unsigned d;
+        char c = s[i];
+        if (c >= '0' && c <= '9')
+            d = (unsigned)(c - '0');
+        else if (c >= 'a' && c <= 'f')
+            d = (unsigned)(c - 'a' + 10);
+        else if (c >= 'A' && c <= 'F')
+            d = (unsigned)(c - 'A' + 10);
+        else
+            fail_at(line, "codepoint '%s' is not hexadecimal", s);
+        if (v > (0x7FFFFFFFull - d) / 16ull)
+            fail_at(line, "codepoint '%s' is out of range", s);
+        v = v * 16ull + d;
+    }
+    if (v >= 0x7FFFFFF0ull)
+        fail_at(line, "codepoint U+%llX is inadmissible", v);
+    return (sucs_ex_char_t)v;
+}
+
+static void add_exemplar_codepoint(general_t* g, int type, sucs_ex_char_t cp)
+{
+    gen_exemplar_t* ex = &g->exemplars[type];
+    size_t i;
+
+    for (i = 0u; i < ex->count; i++) {
+        if (ex->codepoints[i] == cp)
+            fail_at(g_line, "exemplar repeats codepoint U+%lX",
+                    (unsigned long)cp);
+    }
+    if (ex->count == ex->cap) {
+        size_t cap = ex->cap ? ex->cap * 2u : 16u;
+        ex->codepoints = (sucs_ex_char_t*)xrealloc(
+            ex->codepoints, cap * sizeof(sucs_ex_char_t));
+        ex->cap = cap;
+    }
+    ex->codepoints[ex->count++] = cp;
+}
+
+static int parse_exemplar_type(const char* s)
+{
+    if (strcmp(s, "main") == 0) return SUTS_SLDF_GENERAL_EXEMPLAR_MAIN;
+    if (strcmp(s, "auxiliary") == 0) return SUTS_SLDF_GENERAL_EXEMPLAR_AUXILIARY;
+    if (strcmp(s, "punctuation") == 0) return SUTS_SLDF_GENERAL_EXEMPLAR_PUNCTUATION;
+    if (strcmp(s, "numbers") == 0) return SUTS_SLDF_GENERAL_EXEMPLAR_NUMBERS;
+    if (strcmp(s, "index") == 0) return SUTS_SLDF_GENERAL_EXEMPLAR_INDEX;
+    return -1;
+}
+
+static void parse_general_exemplar(general_t* g, const xml_node_t* node)
+{
+    static const char* const allowed[] = { "type", "characters", NULL };
+    const char* type_name;
+    const char* chars;
+    int type;
+    const char* p;
+
+    check_attrs(node, allowed);
+    type_name = req_attr(node, "type");
+    type = parse_exemplar_type(type_name);
+    if (type < 0)
+        fail_at(node->line, "unknown exemplar type '%s'", type_name);
+    if (g->has_exemplar[type])
+        fail_at(node->line, "duplicate exemplar type '%s'", type_name);
+
+    chars = req_attr(node, "characters");
+    p = chars;
+    while (*p) {
+        char token[32];
+        size_t n = 0u;
+        while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r')
+            p++;
+        if (!*p)
+            break;
+        while (*p && *p != ' ' && *p != '\t' && *p != '\n' && *p != '\r') {
+            if (n + 1u >= sizeof(token))
+                fail_at(node->line, "exemplar codepoint token is too long");
+            token[n++] = *p++;
+        }
+        token[n] = '\0';
+        add_exemplar_codepoint(g, type,
+                               parse_general_codepoint(token, node->line));
+    }
+    if (g->exemplars[type].count == 0u)
+        fail_at(node->line, "exemplar '%s' declares no codepoints", type_name);
+    g->has_exemplar[type] = 1;
+}
+
+static void add_general_unit(general_t* g, const xml_node_t* node)
+{
+    static const char* const allowed[] = { "code", "name", "pattern", NULL };
+    const xml_attr_t* pa;
+    const char* code;
+    size_t i;
+
+    check_attrs(node, allowed);
+    code = req_attr(node, "code");
+    for (i = 0u; i < g->unit_count; i++) {
+        if (strcmp(g->units[i].code, code) == 0)
+            fail_at(node->line, "duplicate unit code '%s'", code);
+    }
+    if (g->unit_count == g->unit_cap)
+        g->units = (gen_unit_t*)grow_array(g->units, &g->unit_cap,
+                                           sizeof(gen_unit_t));
+    g->units[g->unit_count].code = xstrdup(code);
+    g->units[g->unit_count].name = xstrdup(req_attr(node, "name"));
+    pa = p_find_attr(node, "pattern");
+    if (pa) {
+        if (!pa->value[0])
+            fail_at(node->line, "unit pattern must not be empty");
+        if (!contains_substr(pa->value, "{0}"))
+            fail_at(node->line, "unit pattern requires {0}");
+        g->units[g->unit_count].pattern = xstrdup(pa->value);
+    } else {
+        g->units[g->unit_count].pattern = NULL;
+    }
+    g->unit_count++;
+}
+
+static void add_general_preference(general_t* g, const xml_node_t* node)
+{
+    static const char* const allowed[] = { "category", "unit", NULL };
+    const char* category;
+    size_t i;
+
+    check_attrs(node, allowed);
+    category = req_attr(node, "category");
+    for (i = 0u; i < g->pref_count; i++) {
+        if (strcmp(g->prefs[i].category, category) == 0)
+            fail_at(node->line, "duplicate unit preference '%s'", category);
+    }
+    if (g->pref_count == g->pref_cap)
+        g->prefs = (gen_pref_t*)grow_array(g->prefs, &g->pref_cap,
+                                           sizeof(gen_pref_t));
+    g->prefs[g->pref_count].category = xstrdup(category);
+    g->prefs[g->pref_count].unit = xstrdup(req_attr(node, "unit"));
+    g->pref_count++;
+}
+
+static void add_general_annotation(general_t* g, const xml_node_t* node)
+{
+    static const char* const allowed[] = { "codepoint", "label", NULL };
+    sucs_ex_char_t cp;
+    size_t i;
+
+    check_attrs(node, allowed);
+    cp = parse_general_codepoint(req_attr(node, "codepoint"), node->line);
+    for (i = 0u; i < g->annotation_count; i++) {
+        if (g->annotations[i].codepoint == cp)
+            fail_at(node->line, "duplicate annotation for codepoint U+%lX",
+                    (unsigned long)cp);
+    }
+    if (g->annotation_count == g->annotation_cap)
+        g->annotations = (gen_annotation_t*)grow_array(
+            g->annotations, &g->annotation_cap, sizeof(gen_annotation_t));
+    g->annotations[g->annotation_count].codepoint = cp;
+    g->annotations[g->annotation_count].label =
+        xstrdup(req_attr(node, "label"));
+    g->annotation_count++;
+}
+
+static int parse_context_type(const char* s)
+{
+    if (strcmp(s, "ui-list-or-menu") == 0)
+        return SUTS_SLDF_GENERAL_CONTEXT_UI_LIST_OR_MENU;
+    if (strcmp(s, "stand-alone") == 0)
+        return SUTS_SLDF_GENERAL_CONTEXT_STAND_ALONE;
+    return -1;
+}
+
+static int parse_transform(const char* s)
+{
+    if (strcmp(s, "none") == 0) return SUTS_SLDF_GENERAL_TRANSFORM_NONE;
+    if (strcmp(s, "titlecase") == 0) return SUTS_SLDF_GENERAL_TRANSFORM_TITLECASE;
+    if (strcmp(s, "uppercase") == 0) return SUTS_SLDF_GENERAL_TRANSFORM_UPPERCASE;
+    if (strcmp(s, "lowercase") == 0) return SUTS_SLDF_GENERAL_TRANSFORM_LOWERCASE;
+    return -1;
+}
+
+static void parse_general_context(general_t* g, const xml_node_t* node)
+{
+    static const char* const allowed[] = { "type", "transform", NULL };
+    const char* type_name;
+    const char* transform_name;
+    int context;
+    int transform;
+    uint8_t bit;
+
+    check_attrs(node, allowed);
+    type_name = req_attr(node, "type");
+    transform_name = req_attr(node, "transform");
+    context = parse_context_type(type_name);
+    if (context < 0)
+        fail_at(node->line, "unknown context type '%s'", type_name);
+    transform = parse_transform(transform_name);
+    if (transform < 0)
+        fail_at(node->line, "unknown context transform '%s'", transform_name);
+
+    bit = (uint8_t)(1u << (unsigned)context);
+    if (g->context_set & bit)
+        fail_at(node->line, "duplicate context type '%s'", type_name);
+    g->context_set = (uint8_t)(g->context_set | bit);
+    if (context == SUTS_SLDF_GENERAL_CONTEXT_UI_LIST_OR_MENU)
+        g->context_ui = (uint8_t)transform;
+    else
+        g->context_standalone = (uint8_t)transform;
+}
+
+static void parse_general_dataset(xml_node_t* root)
+{
+    const xml_attr_t* ns;
+    const char* schema_version;
+    const char* data_version;
+    const xml_node_t* child;
+
+    ns = p_find_attr(root, "xmlns");
+    if (!ns || strcmp(ns->value, SLDF_GENERAL_NS) != 0)
+        fail_at(root->line, "root element must declare xmlns=\"%s\"",
+                SLDF_GENERAL_NS);
+
+    {
+        static const char* const allowed[] = {
+            "schema-version", "data-version", "generator", NULL
+        };
+        check_attrs(root, allowed);
+    }
+
+    schema_version = req_attr(root, "schema-version");
+    data_version = req_attr(root, "data-version");
+    if (strncmp(schema_version, "1.", 2u) != 0)
+        fail_at(root->line, "unsupported General schema-version '%s'",
+                schema_version);
+    if (!g_general_schema_version) {
+        g_general_schema_version = xstrdup(schema_version);
+        g_general_data_version = xstrdup(data_version);
+    } else if (strcmp(g_general_schema_version, schema_version) != 0 ||
+               strcmp(g_general_data_version, data_version) != 0) {
+        fail_at(root->line,
+                "General dataset version mismatch: expected schema %s data %s, got schema %s data %s",
+                g_general_schema_version, g_general_data_version,
+                schema_version, data_version);
+    }
+
+    for (child = root->first; child; child = child->next) {
+        static const char* const locale_attrs[] = { "id", NULL };
+        const char* raw_id;
+        char* tag;
+        sldf_locale_id_t id;
+        general_t* g;
+        const xml_node_t* item;
+        size_t i;
+
+        if (strcmp(child->name, "locale") != 0)
+            fail_at(child->line, "unexpected element <%s> in <sldf-dataset>",
+                    child->name);
+        check_attrs(child, locale_attrs);
+        raw_id = req_attr(child, "id");
+        g_line = child->line;
+        tag = canonical_tag(raw_id, &id);
+        (void)id;
+
+        for (i = 0u; i < g_general_count; i++) {
+            if (strcmp(g_general[i].tag, tag) == 0)
+                fail_at(child->line, "duplicate General locale identifier '%s'",
+                        tag);
+        }
+
+        g = add_general();
+        g->tag = tag;
+        g->line = child->line;
+
+        for (item = child->first; item; item = item->next) {
+            g_line = item->line;
+            if (strcmp(item->name, "names") == 0) {
+                parse_general_names(g, item);
+            } else if (strcmp(item->name, "locale-pattern") == 0) {
+                parse_general_pattern(item, &g->locale_pattern);
+            } else if (strcmp(item->name, "script-pattern") == 0) {
+                parse_general_pattern(item, &g->script_pattern);
+            } else if (strcmp(item->name, "territory-pattern") == 0) {
+                parse_general_pattern(item, &g->territory_pattern);
+            } else if (strcmp(item->name, "variant-pattern") == 0) {
+                parse_general_pattern(item, &g->variant_pattern);
+            } else if (strcmp(item->name, "layout") == 0) {
+                static const char* const lattrs[] = {
+                    "text-direction", "orientation", NULL
+                };
+                const xml_attr_t* a;
+                check_attrs(item, lattrs);
+                a = p_find_attr(item, "text-direction");
+                if (a) {
+                    if (g->has_direction)
+                        fail_at(item->line, "duplicate text-direction");
+                    if (strcmp(a->value, "ltr") == 0)
+                        g->direction = SUTS_SLDF_GENERAL_TEXT_LTR;
+                    else if (strcmp(a->value, "rtl") == 0)
+                        g->direction = SUTS_SLDF_GENERAL_TEXT_RTL;
+                    else
+                        fail_at(item->line, "unknown text-direction '%s'",
+                                a->value);
+                    g->has_direction = 1;
+                }
+                a = p_find_attr(item, "orientation");
+                if (a) {
+                    if (g->has_orientation)
+                        fail_at(item->line, "duplicate orientation");
+                    if (strcmp(a->value, "horizontal") == 0)
+                        g->orientation = SUTS_SLDF_GENERAL_ORIENT_HORIZONTAL;
+                    else if (strcmp(a->value, "vertical") == 0)
+                        g->orientation = SUTS_SLDF_GENERAL_ORIENT_VERTICAL;
+                    else
+                        fail_at(item->line, "unknown orientation '%s'",
+                                a->value);
+                    g->has_orientation = 1;
+                }
+                if (!g->has_direction && !g->has_orientation)
+                    fail_at(item->line,
+                            "<layout> requires text-direction or orientation");
+            } else if (strcmp(item->name, "measurement") == 0) {
+                static const char* const mattrs[] = { "system", NULL };
+                const char* system;
+                check_attrs(item, mattrs);
+                system = req_attr(item, "system");
+                if (g->has_measurement)
+                    fail_at(item->line, "duplicate <measurement>");
+                if (strcmp(system, "metric") == 0)
+                    g->measurement = SUTS_SLDF_GENERAL_MEASUREMENT_METRIC;
+                else if (strcmp(system, "us") == 0)
+                    g->measurement = SUTS_SLDF_GENERAL_MEASUREMENT_US;
+                else if (strcmp(system, "uk") == 0)
+                    g->measurement = SUTS_SLDF_GENERAL_MEASUREMENT_UK;
+                else
+                    fail_at(item->line, "unknown measurement system '%s'",
+                            system);
+                g->has_measurement = 1;
+            } else if (strcmp(item->name, "exemplar") == 0) {
+                parse_general_exemplar(g, item);
+            } else if (strcmp(item->name, "delimiters") == 0) {
+                static const char* const dattrs[] = {
+                    "start", "end", "alternate-start", "alternate-end",
+                    "list-separator", NULL
+                };
+                check_attrs(item, dattrs);
+                if (g->has_delimiters)
+                    fail_at(item->line, "duplicate <delimiters>");
+                g->d_start = xstrdup(req_attr(item, "start"));
+                g->d_end = xstrdup(req_attr(item, "end"));
+                g->d_alt_start = xstrdup(req_attr(item, "alternate-start"));
+                g->d_alt_end = xstrdup(req_attr(item, "alternate-end"));
+                g->d_list_separator = xstrdup(req_attr(item, "list-separator"));
+                g->has_delimiters = 1;
+            } else if (strcmp(item->name, "list-patterns") == 0) {
+                static const char* const lattrs2[] = {
+                    "start", "middle", "end", NULL
+                };
+                check_attrs(item, lattrs2);
+                if (g->has_list)
+                    fail_at(item->line, "duplicate <list-patterns>");
+                g->l_start = xstrdup(req_attr(item, "start"));
+                g->l_middle = xstrdup(req_attr(item, "middle"));
+                g->l_end = xstrdup(req_attr(item, "end"));
+                g->has_list = 1;
+            } else if (strcmp(item->name, "unit") == 0) {
+                add_general_unit(g, item);
+            } else if (strcmp(item->name, "unit-preference") == 0) {
+                add_general_preference(g, item);
+            } else if (strcmp(item->name, "annotation") == 0) {
+                add_general_annotation(g, item);
+            } else if (strcmp(item->name, "context") == 0) {
+                parse_general_context(g, item);
+            } else {
+                fail_at(item->line, "unexpected element <%s> in <locale>",
+                        item->name);
+            }
+        }
+    }
+}
+
 /* ── Dataset parsing ────────────────────────────────────────────────── */
 
 static void parse_dataset(const char* path)
@@ -1134,6 +1733,10 @@ static void parse_dataset(const char* path)
         fail_at(root->line, "root element must be <sldf-dataset>");
 
     ns = p_find_attr(root, "xmlns");
+    if (ns && strcmp(ns->value, SLDF_GENERAL_NS) == 0) {
+        parse_general_dataset(root);
+        return;
+    }
     if (!ns || strcmp(ns->value, SLDF_CORE_NS) != 0)
         fail_at(root->line, "root element must declare xmlns=\"%s\"", SLDF_CORE_NS);
 
@@ -1406,6 +2009,190 @@ static void check_duplicates_and_aliases(void)
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+ * General resolution and validation
+ * ══════════════════════════════════════════════════════════════════════ */
+
+static int general_cmp(const void* a, const void* b)
+{
+    const general_t* ga = (const general_t*)a;
+    const general_t* gb = (const general_t*)b;
+    return strcmp(ga->tag, gb->tag);
+}
+
+static int gname_cmp(const void* a, const void* b)
+{
+    const gen_name_t* na = (const gen_name_t*)a;
+    const gen_name_t* nb = (const gen_name_t*)b;
+    return strcmp(na->code, nb->code);
+}
+
+static int gunit_cmp(const void* a, const void* b)
+{
+    const gen_unit_t* ua = (const gen_unit_t*)a;
+    const gen_unit_t* ub = (const gen_unit_t*)b;
+    return strcmp(ua->code, ub->code);
+}
+
+static int gpref_cmp(const void* a, const void* b)
+{
+    const gen_pref_t* pa = (const gen_pref_t*)a;
+    const gen_pref_t* pb = (const gen_pref_t*)b;
+    return strcmp(pa->category, pb->category);
+}
+
+static int ganno_cmp(const void* a, const void* b)
+{
+    const gen_annotation_t* aa = (const gen_annotation_t*)a;
+    const gen_annotation_t* ab = (const gen_annotation_t*)b;
+    if (aa->codepoint < ab->codepoint) return -1;
+    if (aa->codepoint > ab->codepoint) return 1;
+    return 0;
+}
+
+static int gcp_cmp(const void* a, const void* b)
+{
+    sucs_ex_char_t ca = *(const sucs_ex_char_t*)a;
+    sucs_ex_char_t cb = *(const sucs_ex_char_t*)b;
+    if (ca < cb) return -1;
+    if (ca > cb) return 1;
+    return 0;
+}
+
+static void sort_general(void)
+{
+    size_t i;
+    int t;
+
+    if (g_general_count == 0u)
+        return;
+    qsort(g_general, g_general_count, sizeof(g_general[0]), general_cmp);
+    for (i = 0u; i < g_general_count; i++) {
+        general_t* g = &g_general[i];
+        if (g->language_count)
+            qsort(g->languages, g->language_count, sizeof(gen_name_t),
+                  gname_cmp);
+        if (g->script_count)
+            qsort(g->scripts, g->script_count, sizeof(gen_name_t), gname_cmp);
+        if (g->territory_count)
+            qsort(g->territories, g->territory_count, sizeof(gen_name_t),
+                  gname_cmp);
+        if (g->variant_count)
+            qsort(g->variants, g->variant_count, sizeof(gen_name_t),
+                  gname_cmp);
+        if (g->unit_count)
+            qsort(g->units, g->unit_count, sizeof(gen_unit_t), gunit_cmp);
+        if (g->pref_count)
+            qsort(g->prefs, g->pref_count, sizeof(gen_pref_t), gpref_cmp);
+        if (g->annotation_count)
+            qsort(g->annotations, g->annotation_count,
+                  sizeof(gen_annotation_t), ganno_cmp);
+        for (t = 0; t < SUTS_SLDF_GENERAL_EXEMPLAR_TYPE_COUNT; t++) {
+            if (g->exemplars[t].count)
+                qsort(g->exemplars[t].codepoints, g->exemplars[t].count,
+                      sizeof(sucs_ex_char_t), gcp_cmp);
+        }
+    }
+}
+
+static int find_general_record_index(const char* tag)
+{
+    size_t lo = 0u;
+    size_t hi = g_general_count;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2u;
+        int c = strcmp(g_general[mid].tag, tag);
+        if (c == 0)
+            return (int)mid;
+        if (c < 0)
+            lo = mid + 1u;
+        else
+            hi = mid;
+    }
+    return -1;
+}
+
+static int general_unit_available(const char* tag, const char* code)
+{
+    int core_idx;
+    int guard = 0;
+
+    core_idx = find_locale_index(tag);
+    if (core_idx < 0)
+        return 0;
+    while (core_idx >= 0 && guard++ <= (int)g_locale_count) {
+        int gi = find_general_record_index(g_locales[core_idx].tag);
+        if (gi >= 0) {
+            size_t u;
+            const general_t* rec = &g_general[(size_t)gi];
+            for (u = 0u; u < rec->unit_count; u++) {
+                if (strcmp(rec->units[u].code, code) == 0)
+                    return 1;
+            }
+        }
+        core_idx = g_locales[core_idx].parent_index;
+    }
+    return 0;
+}
+
+static void validate_general(void)
+{
+    size_t i;
+    int t;
+
+    sort_general();
+    for (i = 0u; i < g_general_count; i++) {
+        const general_t* g = &g_general[i];
+        if (i > 0u) {
+            if (strcmp(g_general[i - 1u].tag, g->tag) == 0)
+                fail_at(g->line, "duplicate General locale identifier '%s'",
+                        g->tag);
+        }
+        if (find_locale_index(g->tag) < 0)
+            fail_at(g->line,
+                    "General locale '%s' is not a Phase 1 Core locale", g->tag);
+        if (g->locale_pattern && !has_pattern2(g->locale_pattern))
+            fail_at(g->line, "locale-pattern requires {0} and {1}");
+        if (g->script_pattern && !has_pattern2(g->script_pattern))
+            fail_at(g->line, "script-pattern requires {0} and {1}");
+        if (g->territory_pattern && !has_pattern2(g->territory_pattern))
+            fail_at(g->line, "territory-pattern requires {0} and {1}");
+        if (g->variant_pattern && !has_pattern2(g->variant_pattern))
+            fail_at(g->line, "variant-pattern requires {0} and {1}");
+        if (g->has_delimiters) {
+            if (!g->d_start || !g->d_end || !g->d_alt_start ||
+                !g->d_alt_end || !g->d_list_separator)
+                fail_at(g->line, "General delimiters are incomplete");
+        }
+        if (g->has_list) {
+            if (!g->l_start || !g->l_middle || !g->l_end)
+                fail_at(g->line, "General list patterns are incomplete");
+            if (!has_pattern2(g->l_start))
+                fail_at(g->line, "list-patterns start requires {0} and {1}");
+            if (!has_pattern2(g->l_middle))
+                fail_at(g->line, "list-patterns middle requires {0} and {1}");
+            if (!has_pattern2(g->l_end))
+                fail_at(g->line, "list-patterns end requires {0} and {1}");
+        }
+        {
+            size_t p;
+            for (p = 0u; p < g->pref_count; p++) {
+                if (!general_unit_available(g->tag, g->prefs[p].unit))
+                    fail_at(g->line,
+                            "unit preference '%s' names unknown unit '%s'",
+                            g->prefs[p].category, g->prefs[p].unit);
+            }
+        }
+        for (t = 0; t < SUTS_SLDF_GENERAL_EXEMPLAR_TYPE_COUNT; t++) {
+            if (g->has_exemplar[t] && g->exemplars[t].count == 0u)
+                fail_at(g->line, "General exemplar type %d is empty", t);
+        }
+        if (g->context_ui > SUTS_SLDF_GENERAL_TRANSFORM_LOWERCASE ||
+            g->context_standalone > SUTS_SLDF_GENERAL_TRANSFORM_LOWERCASE)
+            fail_at(g->line, "General context transform is out of range");
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
  * Code generation
  * ══════════════════════════════════════════════════════════════════════ */
 
@@ -1581,6 +2368,398 @@ static void emit_source(sbuf_t* out, const uint16_t* index, size_t index_size)
     sb_puts(out, ",\n    ");
     emit_c_string(out, g_data_version);
     sb_puts(out, "\n};\n");
+}
+
+static void emit_general_header(sbuf_t* out)
+{
+    sb_printf(out,
+        "/* Generated by sldf-xmlc %s from data/sldf/general — DO NOT EDIT.\n"
+        " *\n"
+        " * This translation unit is checked in so the runtime build needs no XML\n"
+        " * parser. Regenerate with:\n"
+        " *   sldf-xmlc -o src/suts/generated data/sldf\n"
+        " * Verify with:\n"
+        " *   sldf-xmlc --check -o src/suts/generated data/sldf\n"
+        " */\n"
+        "#ifndef SUTS_SLDF_GENERAL_DATA_GENERATED_H\n"
+        "#define SUTS_SLDF_GENERAL_DATA_GENERATED_H\n"
+        "\n"
+        "#include <stddef.h>\n"
+        "#include <stdint.h>\n"
+        "#include \"suts/suts_sldf_general.h\"\n"
+        "\n"
+        "typedef struct {\n"
+        "    const sldf_general_record_t* records;\n"
+        "    size_t                       record_count;\n"
+        "    const uint16_t*              index;\n"
+        "    size_t                       index_size;\n"
+        "    const char*                  schema_version;\n"
+        "    const char*                  data_version;\n"
+        "} sldf_general_generated_t;\n"
+        "\n"
+        "extern const sldf_general_generated_t suts_sldf_general_generated;\n"
+        "\n"
+        "#endif /* SUTS_SLDF_GENERAL_DATA_GENERATED_H */\n",
+        SLDF_XMLC_VERSION);
+}
+
+static void emit_gname_array(sbuf_t* out, size_t ri, const char* kind,
+                             const gen_name_t* items, size_t count)
+{
+    size_t i;
+
+    if (count == 0u)
+        return;
+    sb_printf(out,
+              "static const sldf_general_name_t sldf_general_%s_%lu[] = {\n",
+              kind, (unsigned long)ri);
+    for (i = 0u; i < count; i++) {
+        sb_puts(out, "    { ");
+        emit_c_string(out, items[i].code);
+        sb_puts(out, ", ");
+        emit_c_string(out, items[i].name);
+        sb_puts(out, " },\n");
+    }
+    sb_puts(out, "};\n\n");
+}
+
+static void emit_general_exemplars(sbuf_t* out, size_t ri, const general_t* g)
+{
+    int t;
+    int present = 0;
+
+    for (t = 0; t < SUTS_SLDF_GENERAL_EXEMPLAR_TYPE_COUNT; t++) {
+        if (g->has_exemplar[t])
+            present++;
+    }
+    if (present == 0)
+        return;
+
+    for (t = 0; t < SUTS_SLDF_GENERAL_EXEMPLAR_TYPE_COUNT; t++) {
+        size_t i;
+        const gen_exemplar_t* ex = &g->exemplars[t];
+        if (!g->has_exemplar[t])
+            continue;
+        sb_printf(out,
+                  "static const sucs_ex_char_t sldf_general_cp_%lu_%d[] = {\n",
+                  (unsigned long)ri, t);
+        for (i = 0u; i < ex->count; i++) {
+            if (i % 8u == 0u)
+                sb_puts(out, "    ");
+            sb_printf(out, "0x%llXULL",
+                      (unsigned long long)ex->codepoints[i]);
+            if (i + 1u < ex->count)
+                sb_puts(out, ",");
+            if (i % 8u == 7u || i + 1u == ex->count)
+                sb_puts(out, "\n");
+            else
+                sb_puts(out, " ");
+        }
+        sb_puts(out, "};\n");
+    }
+
+    sb_printf(out,
+              "static const sldf_general_exemplar_t sldf_general_exemplars_%lu[] = {\n",
+              (unsigned long)ri);
+    for (t = 0; t < SUTS_SLDF_GENERAL_EXEMPLAR_TYPE_COUNT; t++) {
+        if (!g->has_exemplar[t])
+            continue;
+        sb_printf(out, "    { sldf_general_cp_%lu_%d, %luu, %d },\n",
+                  (unsigned long)ri, t,
+                  (unsigned long)g->exemplars[t].count, t);
+    }
+    sb_puts(out, "};\n\n");
+}
+
+static void emit_general_delimiters(sbuf_t* out, size_t ri, const general_t* g)
+{
+    if (!g->has_delimiters)
+        return;
+    sb_printf(out,
+              "static const sldf_general_delimiters_t sldf_general_delimiters_%lu = {\n",
+              (unsigned long)ri);
+    sb_puts(out, "    ");
+    emit_c_string(out, g->d_start);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g->d_end);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g->d_alt_start);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g->d_alt_end);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g->d_list_separator);
+    sb_puts(out, "\n};\n\n");
+}
+
+static void emit_general_list(sbuf_t* out, size_t ri, const general_t* g)
+{
+    if (!g->has_list)
+        return;
+    sb_printf(out,
+              "static const sldf_general_list_patterns_t sldf_general_list_%lu = {\n",
+              (unsigned long)ri);
+    sb_puts(out, "    ");
+    emit_c_string(out, g->l_start);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g->l_middle);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g->l_end);
+    sb_puts(out, "\n};\n\n");
+}
+
+static void emit_general_units(sbuf_t* out, size_t ri, const general_t* g)
+{
+    size_t i;
+
+    if (g->unit_count) {
+        sb_printf(out,
+                  "static const sldf_general_unit_t sldf_general_units_%lu[] = {\n",
+                  (unsigned long)ri);
+        for (i = 0u; i < g->unit_count; i++) {
+            sb_puts(out, "    { ");
+            emit_c_string(out, g->units[i].code);
+            sb_puts(out, ", ");
+            emit_c_string(out, g->units[i].name);
+            sb_puts(out, ", ");
+            if (g->units[i].pattern)
+                emit_c_string(out, g->units[i].pattern);
+            else
+                sb_puts(out, "NULL");
+            sb_puts(out, " },\n");
+        }
+        sb_puts(out, "};\n\n");
+    }
+
+    if (g->pref_count) {
+        sb_printf(out,
+                  "static const sldf_general_unit_preference_t sldf_general_prefs_%lu[] = {\n",
+                  (unsigned long)ri);
+        for (i = 0u; i < g->pref_count; i++) {
+            sb_puts(out, "    { ");
+            emit_c_string(out, g->prefs[i].category);
+            sb_puts(out, ", ");
+            emit_c_string(out, g->prefs[i].unit);
+            sb_puts(out, " },\n");
+        }
+        sb_puts(out, "};\n\n");
+    }
+}
+
+static void emit_general_annotations(sbuf_t* out, size_t ri, const general_t* g)
+{
+    size_t i;
+
+    if (g->annotation_count == 0u)
+        return;
+    sb_printf(out,
+              "static const sldf_general_annotation_t sldf_general_annotations_%lu[] = {\n",
+              (unsigned long)ri);
+    for (i = 0u; i < g->annotation_count; i++) {
+        sb_printf(out, "    { 0x%llXULL, ",
+                  (unsigned long long)g->annotations[i].codepoint);
+        emit_c_string(out, g->annotations[i].label);
+        sb_puts(out, " },\n");
+    }
+    sb_puts(out, "};\n\n");
+}
+
+static void emit_general_record(sbuf_t* out, size_t ri, const general_t* g)
+{
+    sb_puts(out, "    {\n        .tag = ");
+    emit_c_string(out, g->tag);
+    sb_puts(out, ",\n        .locale_pattern = ");
+    if (g->locale_pattern) emit_c_string(out, g->locale_pattern);
+    else sb_puts(out, "NULL");
+    sb_puts(out, ",\n        .script_pattern = ");
+    if (g->script_pattern) emit_c_string(out, g->script_pattern);
+    else sb_puts(out, "NULL");
+    sb_puts(out, ",\n        .territory_pattern = ");
+    if (g->territory_pattern) emit_c_string(out, g->territory_pattern);
+    else sb_puts(out, "NULL");
+    sb_puts(out, ",\n        .variant_pattern = ");
+    if (g->variant_pattern) emit_c_string(out, g->variant_pattern);
+    else sb_puts(out, "NULL");
+
+    sb_puts(out, ",\n        .languages = ");
+    if (g->language_count) sb_printf(out, "sldf_general_lang_%lu", (unsigned long)ri);
+    else sb_puts(out, "NULL");
+    sb_printf(out, ", .language_count = %luu", (unsigned long)g->language_count);
+
+    sb_puts(out, ",\n        .scripts = ");
+    if (g->script_count) sb_printf(out, "sldf_general_script_%lu", (unsigned long)ri);
+    else sb_puts(out, "NULL");
+    sb_printf(out, ", .script_count = %luu", (unsigned long)g->script_count);
+
+    sb_puts(out, ",\n        .territories = ");
+    if (g->territory_count) sb_printf(out, "sldf_general_territory_%lu", (unsigned long)ri);
+    else sb_puts(out, "NULL");
+    sb_printf(out, ", .territory_count = %luu", (unsigned long)g->territory_count);
+
+    sb_puts(out, ",\n        .variants = ");
+    if (g->variant_count) sb_printf(out, "sldf_general_variant_%lu", (unsigned long)ri);
+    else sb_puts(out, "NULL");
+    sb_printf(out, ", .variant_count = %luu", (unsigned long)g->variant_count);
+
+    sb_printf(out,
+              ",\n        .has_direction = %uu, .direction = %uu"
+              ",\n        .has_orientation = %uu, .orientation = %uu"
+              ",\n        .has_measurement = %uu, .measurement = %uu",
+              (unsigned)g->has_direction, (unsigned)g->direction,
+              (unsigned)g->has_orientation, (unsigned)g->orientation,
+              (unsigned)g->has_measurement, (unsigned)g->measurement);
+
+    {
+        int t;
+        int present = 0;
+        for (t = 0; t < SUTS_SLDF_GENERAL_EXEMPLAR_TYPE_COUNT; t++) {
+            if (g->has_exemplar[t])
+                present++;
+        }
+        sb_puts(out, ",\n        .exemplars = ");
+        if (present) sb_printf(out, "sldf_general_exemplars_%lu", (unsigned long)ri);
+        else sb_puts(out, "NULL");
+        sb_printf(out, ", .exemplar_count = %du", present);
+    }
+
+    sb_puts(out, ",\n        .delimiters = ");
+    if (g->has_delimiters)
+        sb_printf(out, "&sldf_general_delimiters_%lu", (unsigned long)ri);
+    else
+        sb_puts(out, "NULL");
+
+    sb_puts(out, ",\n        .list_patterns = ");
+    if (g->has_list)
+        sb_printf(out, "&sldf_general_list_%lu", (unsigned long)ri);
+    else
+        sb_puts(out, "NULL");
+
+    sb_puts(out, ",\n        .units = ");
+    if (g->unit_count) sb_printf(out, "sldf_general_units_%lu", (unsigned long)ri);
+    else sb_puts(out, "NULL");
+    sb_printf(out, ", .unit_count = %luu", (unsigned long)g->unit_count);
+
+    sb_puts(out, ",\n        .unit_preferences = ");
+    if (g->pref_count) sb_printf(out, "sldf_general_prefs_%lu", (unsigned long)ri);
+    else sb_puts(out, "NULL");
+    sb_printf(out, ", .unit_preference_count = %luu", (unsigned long)g->pref_count);
+
+    sb_puts(out, ",\n        .annotations = ");
+    if (g->annotation_count)
+        sb_printf(out, "sldf_general_annotations_%lu", (unsigned long)ri);
+    else
+        sb_puts(out, "NULL");
+    sb_printf(out, ", .annotation_count = %luu", (unsigned long)g->annotation_count);
+
+    sb_printf(out,
+              ",\n        .context_set = 0x%02Xu"
+              ",\n        .context_ui_list_or_menu = %uu"
+              ",\n        .context_stand_alone = %uu\n    }",
+              (unsigned)g->context_set,
+              (unsigned)g->context_ui,
+              (unsigned)g->context_standalone);
+}
+
+static void emit_general_source(sbuf_t* out, const uint16_t* index,
+                                size_t index_size)
+{
+    size_t i;
+
+    sb_printf(out,
+        "/* Generated by sldf-xmlc %s from data/sldf/general — DO NOT EDIT. */\n"
+        "\n"
+        "#include \"suts/suts_sldf_general.h\"\n"
+        "#include \"suts_sldf_general_data.h\"\n"
+        "\n",
+        SLDF_XMLC_VERSION);
+
+    for (i = 0u; i < g_general_count; i++) {
+        const general_t* g = &g_general[i];
+        emit_gname_array(out, i, "lang", g->languages, g->language_count);
+        emit_gname_array(out, i, "script", g->scripts, g->script_count);
+        emit_gname_array(out, i, "territory", g->territories,
+                         g->territory_count);
+        emit_gname_array(out, i, "variant", g->variants, g->variant_count);
+        emit_general_exemplars(out, i, g);
+        emit_general_delimiters(out, i, g);
+        emit_general_list(out, i, g);
+        emit_general_units(out, i, g);
+        emit_general_annotations(out, i, g);
+    }
+
+    sb_puts(out, "static const sldf_general_record_t sldf_general_records[] = {\n");
+    for (i = 0u; i < g_general_count; i++) {
+        emit_general_record(out, i, &g_general[i]);
+        sb_puts(out, i + 1u < g_general_count ? ",\n\n" : "\n");
+    }
+    sb_puts(out, "};\n\n");
+
+    sb_printf(out, "static const uint16_t sldf_general_index[%lu] = {\n",
+              (unsigned long)index_size);
+    for (i = 0u; i < index_size; i++) {
+        if (i % 12u == 0u)
+            sb_puts(out, "    ");
+        if (index[i] == 0xFFFFu)
+            sb_puts(out, "0xFFFFu");
+        else
+            sb_printf(out, "%uu", (unsigned)index[i]);
+        if (i + 1u < index_size)
+            sb_puts(out, ",");
+        if (i % 12u == 11u || i + 1u == index_size)
+            sb_puts(out, "\n");
+        else
+            sb_puts(out, " ");
+    }
+    sb_puts(out, "};\n\n");
+
+    sb_puts(out,
+        "const sldf_general_generated_t suts_sldf_general_generated = {\n"
+        "    sldf_general_records,\n"
+        "    sizeof(sldf_general_records) / sizeof(sldf_general_records[0]),\n"
+        "    sldf_general_index,\n"
+        "    sizeof(sldf_general_index) / sizeof(sldf_general_index[0]),\n");
+    sb_puts(out, "    ");
+    emit_c_string(out, g_general_schema_version);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g_general_data_version);
+    sb_puts(out, "\n};\n");
+}
+
+static void build_general_index(uint16_t** out_index, size_t* out_size)
+{
+    size_t keys = g_general_count;
+    size_t size = 16u;
+    size_t i;
+    uint16_t* index;
+
+    if (keys == 0u) {
+        index = (uint16_t*)xmalloc(sizeof(uint16_t));
+        index[0] = 0xFFFFu;
+        *out_index = index;
+        *out_size = 1u;
+        return;
+    }
+    if (keys >= 0xFFFFu)
+        fail("the General registry has too many keys (%lu) for a 16-bit index",
+             (unsigned long)keys);
+    while (size < keys * 2u)
+        size <<= 1u;
+    index = (uint16_t*)xmalloc(size * sizeof(uint16_t));
+    for (i = 0u; i < size; i++)
+        index[i] = 0xFFFFu;
+
+#define INSERT_GKEY(key, value) do {                                          \
+        uint32_t _h = fnv1a(key) & (uint32_t)(size - 1u);                     \
+        while (index[_h] != 0xFFFFu)                                          \
+            _h = (_h + 1u) & (uint32_t)(size - 1u);                           \
+        index[_h] = (uint16_t)(value);                                        \
+    } while (0)
+
+    for (i = 0u; i < g_general_count; i++)
+        INSERT_GKEY(g_general[i].tag, i);
+#undef INSERT_GKEY
+
+    *out_index = index;
+    *out_size = size;
 }
 
 static void build_index(uint16_t** out_index, size_t* out_size)
@@ -1829,10 +3008,16 @@ int main(int argc, char** argv)
     size_t i;
     uint16_t* index = NULL;
     size_t index_size = 0u;
+    uint16_t* gindex = NULL;
+    size_t gindex_size = 0u;
     sbuf_t header;
     sbuf_t source;
+    sbuf_t gheader;
+    sbuf_t gsource;
     char* header_path;
     char* source_path;
+    char* gheader_path;
+    char* gsource_path;
 
     memset(&inputs, 0, sizeof(inputs));
 
@@ -1888,6 +3073,11 @@ int main(int argc, char** argv)
     resolve_metadata();
     build_index(&index, &index_size);
 
+    if (g_general_count) {
+        validate_general();
+        build_general_index(&gindex, &gindex_size);
+    }
+
     sb_init(&header);
     sb_init(&source);
     emit_header(&header);
@@ -1896,15 +3086,32 @@ int main(int argc, char** argv)
     header_path = path_join(outdir, "suts_sldf_core_data.h");
     source_path = path_join(outdir, "suts_sldf_core_data.c");
 
+    if (g_general_count) {
+        sb_init(&gheader);
+        sb_init(&gsource);
+        emit_general_header(&gheader);
+        emit_general_source(&gsource, gindex, gindex_size);
+        gheader_path = path_join(outdir, "suts_sldf_general_data.h");
+        gsource_path = path_join(outdir, "suts_sldf_general_data.c");
+    } else {
+        gheader_path = NULL;
+        gsource_path = NULL;
+    }
+
     if (check) {
         int ok = 1;
         ok &= check_file(header_path, &header, "header");
         ok &= check_file(source_path, &source, "source");
+        if (g_general_count) {
+            ok &= check_file(gheader_path, &gheader, "General header");
+            ok &= check_file(gsource_path, &gsource, "General source");
+        }
         if (!ok)
             return 1;
         if (verbose) {
-            printf("sldf-xmlc: %lu Core locales verified; generated data is up to date\n",
-                   (unsigned long)g_locale_count);
+            printf("sldf-xmlc: %lu Core locales and %lu General records verified; generated data is up to date\n",
+                   (unsigned long)g_locale_count,
+                   (unsigned long)g_general_count);
         }
         return 0;
     }
@@ -1912,10 +3119,15 @@ int main(int argc, char** argv)
     ensure_dir(outdir);
     write_file(header_path, &header);
     write_file(source_path, &source);
+    if (g_general_count) {
+        write_file(gheader_path, &gheader);
+        write_file(gsource_path, &gsource);
+    }
 
     if (verbose) {
-        printf("sldf-xmlc: wrote %lu Core locales (%lu index slots) to %s\n",
-               (unsigned long)g_locale_count, (unsigned long)index_size, outdir);
+        printf("sldf-xmlc: wrote %lu Core locales (%lu index slots) and %lu General records (%lu index slots) to %s\n",
+               (unsigned long)g_locale_count, (unsigned long)index_size,
+               (unsigned long)g_general_count, (unsigned long)gindex_size, outdir);
         for (i = 0u; i < g_locale_count; i++) {
             printf("  %-12s parent=%-12s depth=%u status=%s source=%s%s%s\n",
                    g_locales[i].tag,
@@ -1925,6 +3137,9 @@ int main(int argc, char** argv)
                    tool_source_name(g_locales[i].source),
                    g_locales[i].formatting ? " formatting=" : "",
                    g_locales[i].formatting ? g_locales[i].formatting : "");
+        }
+        for (i = 0u; i < g_general_count; i++) {
+            printf("  general %-12s\n", g_general[i].tag);
         }
     }
     return 0;

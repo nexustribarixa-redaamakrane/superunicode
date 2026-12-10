@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: German. Overrides the inherited metric system,
+     list conjunction, and display names. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="de">
+    <names>
+      <language code="de" name="Deutsch"/>
+      <language code="en" name="Englisch"/>
+      <language code="fr" name="Französisch"/>
+      <script code="Latn" name="Lateinisch"/>
+      <territory code="DE" name="Deutschland"/>
+      <territory code="AT" name="Österreich"/>
+      <territory code="US" name="Vereinigte Staaten"/>
+      <variant code="1901" name="Alte deutsche Rechtschreibung"/>
+    </names>
+    <measurement system="metric"/>
+    <exemplar type="main"
+              characters="U+0061 U+0062 U+0063 U+0064 U+0065 U+0066 U+0067 U+0068 U+0069 U+006A U+006B U+006C U+006D U+006E U+006F U+0070 U+0071 U+0072 U+0073 U+0074 U+0075 U+0076 U+0077 U+0078 U+0079 U+007A U+00E4 U+00F6 U+00FC U+00DF"/>
+    <list-patterns start="{0}, {1}" middle="{0}, {1}" end="{0} und {1}"/>
+    <unit code="meter" name="Meter" pattern="{0} m"/>
+    <unit-preference category="length" unit="meter"/>
+    <context type="ui-list-or-menu" transform="titlecase"/>
+  </locale>
+</sldf-dataset>

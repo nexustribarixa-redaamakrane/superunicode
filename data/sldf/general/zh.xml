@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Chinese. Ideographic list syntax and Han
+     exemplars. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="zh">
+    <names>
+      <language code="zh" name="中文"/>
+      <language code="en" name="英语"/>
+      <territory code="CN" name="中国"/>
+      <territory code="US" name="美国"/>
+      <script code="Hans" name="简体中文"/>
+    </names>
+    <measurement system="metric"/>
+    <exemplar type="main" characters="U+4E00 U+4E8C U+4E09 U+56DB U+4E94"/>
+    <list-patterns start="{0}、{1}" middle="{0}、{1}" end="{0}、{1}"/>
+  </locale>
+</sldf-dataset>

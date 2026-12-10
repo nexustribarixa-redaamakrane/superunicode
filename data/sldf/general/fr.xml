@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: French. Uses guillemets with a narrow no-break
+     space and a semicolon list separator. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="fr">
+    <names>
+      <language code="fr" name="français"/>
+      <language code="en" name="anglais"/>
+      <language code="de" name="allemand"/>
+      <territory code="FR" name="France"/>
+      <territory code="DE" name="Allemagne"/>
+      <script code="Latn" name="latin"/>
+    </names>
+    <measurement system="metric"/>
+    <exemplar type="main"
+              characters="U+0061 U+0062 U+0063 U+0064 U+0065 U+0066 U+0067 U+0068 U+0069 U+006A U+006B U+006C U+006D U+006E U+006F U+0070 U+0071 U+0072 U+0073 U+0074 U+0075 U+0076 U+0077 U+0078 U+0079 U+007A U+00E9 U+00E8 U+00EA U+00E7"/>
+    <delimiters start="«&#x202F;" end="&#x202F;»"
+                alternate-start="&quot;" alternate-end="&quot;"
+                list-separator=";"/>
+    <list-patterns start="{0}, {1}" middle="{0}, {1}" end="{0} et {1}"/>
+  </locale>
+</sldf-dataset>

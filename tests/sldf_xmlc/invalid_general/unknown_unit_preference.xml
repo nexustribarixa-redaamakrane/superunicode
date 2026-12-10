@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative fixture: a unit preference names no inherited or local unit. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0">
+  <locale id="en">
+    <unit-preference category="length" unit="bogus-unit"/>
+  </locale>
+</sldf-dataset>

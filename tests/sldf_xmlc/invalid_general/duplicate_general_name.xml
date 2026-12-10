@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative fixture: the same display-name code is declared twice in one
+     <names> block. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0">
+  <locale id="en">
+    <names>
+      <language code="de" name="German"/>
+      <language code="de" name="Deutsch"/>
+    </names>
+  </locale>
+</sldf-dataset>

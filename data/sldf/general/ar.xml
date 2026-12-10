@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Arabic. Right-to-left layout and an Arabic comma
+     list pattern. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="ar">
+    <names>
+      <language code="ar" name="العربية"/>
+      <language code="en" name="الإنجليزية"/>
+      <territory code="EG" name="مصر"/>
+      <script code="Arab" name="العربية"/>
+    </names>
+    <layout text-direction="rtl" orientation="horizontal"/>
+    <measurement system="metric"/>
+    <exemplar type="main" characters="U+0627 U+0628 U+062A U+062B U+062C"/>
+    <exemplar type="numbers" characters="U+0660 U+0661 U+0662 U+0663 U+0664"/>
+    <list-patterns start="{0}&#x060C; {1}"
+                   middle="{0}&#x060C; {1}"
+                   end="{0}&#x060C; و{1}"/>
+  </locale>
+</sldf-dataset>

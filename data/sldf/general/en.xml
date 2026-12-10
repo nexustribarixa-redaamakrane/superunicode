@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: English. The language record supplies the default
+     General facets inherited by en-US and by any locale that falls back to
+     English. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="en">
+    <names>
+      <language code="en" name="English"/>
+      <language code="de" name="German"/>
+      <language code="fr" name="French"/>
+      <language code="es" name="Spanish"/>
+      <language code="it" name="Italian"/>
+      <language code="ru" name="Russian"/>
+      <language code="ja" name="Japanese"/>
+      <language code="zh" name="Chinese"/>
+      <language code="ar" name="Arabic"/>
+      <language code="he" name="Hebrew"/>
+      <language code="hi" name="Hindi"/>
+      <language code="th" name="Thai"/>
+      <language code="lumer" name="Lumerian"/>
+      <language code="kupon" name="Kupon"/>
+      <script code="Latn" name="Latin"/>
+      <script code="Cyrl" name="Cyrillic"/>
+      <script code="Arab" name="Arabic"/>
+      <script code="Hebr" name="Hebrew"/>
+      <script code="Hans" name="Simplified Han"/>
+      <script code="Hira" name="Hiragana"/>
+      <script code="Kana" name="Katakana"/>
+      <script code="Deva" name="Devanagari"/>
+      <script code="Grek" name="Greek"/>
+      <territory code="US" name="United States"/>
+      <territory code="GB" name="United Kingdom"/>
+      <territory code="DE" name="Germany"/>
+      <territory code="AT" name="Austria"/>
+      <territory code="FR" name="France"/>
+      <territory code="JP" name="Japan"/>
+      <territory code="CN" name="China"/>
+      <territory code="EG" name="Egypt"/>
+      <territory code="IL" name="Israel"/>
+      <territory code="ES" name="Spain"/>
+      <territory code="IT" name="Italy"/>
+      <territory code="RU" name="Russia"/>
+      <territory code="IN" name="India"/>
+      <territory code="TH" name="Thailand"/>
+      <variant code="1901" name="Traditional German orthography"/>
+    </names>
+    <layout text-direction="ltr" orientation="horizontal"/>
+    <measurement system="us"/>
+    <exemplar type="main"
+              characters="U+0061 U+0062 U+0063 U+0064 U+0065 U+0066 U+0067 U+0068 U+0069 U+006A U+006B U+006C U+006D U+006E U+006F U+0070 U+0071 U+0072 U+0073 U+0074 U+0075 U+0076 U+0077 U+0078 U+0079 U+007A"/>
+    <exemplar type="auxiliary" characters="U+00E9 U+00FC"/>
+    <exemplar type="punctuation" characters="U+002C U+002E U+003F U+0021"/>
+    <exemplar type="numbers" characters="U+0030 U+0031 U+0032 U+0033 U+0034 U+0035 U+0036 U+0037 U+0038 U+0039"/>
+    <delimiters start="&quot;" end="&quot;"
+                alternate-start="&apos;" alternate-end="&apos;"
+                list-separator=","/>
+    <list-patterns start="{0}, {1}" middle="{0}, {1}" end="{0}, and {1}"/>
+    <unit code="celsius" name="degrees Celsius" pattern="{0}°C"/>
+    <unit code="kilogram" name="kilograms" pattern="{0} kg"/>
+    <unit code="liter" name="liters" pattern="{0} L"/>
+    <unit code="meter" name="meters" pattern="{0} m"/>
+    <unit-preference category="length" unit="meter"/>
+    <unit-preference category="mass" unit="kilogram"/>
+    <unit-preference category="temperature" unit="celsius"/>
+    <unit-preference category="volume" unit="liter"/>
+    <annotation codepoint="U+0041" label="Latin capital A"/>
+    <annotation codepoint="U+0042" label="Latin capital B"/>
+    <annotation codepoint="U+00E9" label="Latin small E with acute"/>
+    <context type="ui-list-or-menu" transform="titlecase"/>
+    <context type="stand-alone" transform="uppercase"/>
+  </locale>
+
+  <locale id="en-US">
+    <measurement system="us"/>
+  </locale>
+</sldf-dataset>

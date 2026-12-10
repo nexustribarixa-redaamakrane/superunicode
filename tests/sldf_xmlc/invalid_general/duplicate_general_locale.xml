@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative fixture: two General records use the same canonical tag. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0">
+  <locale id="en">
+    <layout text-direction="ltr"/>
+  </locale>
+  <locale id="EN">
+    <layout text-direction="rtl"/>
+  </locale>
+</sldf-dataset>

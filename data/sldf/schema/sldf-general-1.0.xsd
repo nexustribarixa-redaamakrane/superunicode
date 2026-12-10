@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SUTS-003 SLDF — General locale dataset schema, version 1.0.
+
+  This schema owns the Phase 2 (General) SLDF XML vocabulary. It is
+  deliberately SLDF-specific: elements describe compiled SLDF records, not
+  CLDR/LDML resource trees. A General document is sparse: a locale declares
+  only the facets it adds, and the runtime inherits the rest through the
+  Phase 1 Core parent chain.
+
+  Validation:
+    xmllint --noout --schema sldf-general-1.0.xsd ../general/en.xml
+
+  The sldf-xmlc compiler performs the same checks without requiring xmllint.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:general:1.0"
+           xmlns="urn:superunicode:sldf:general:1.0"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:annotation>
+    <xs:documentation>
+      SLDF General 1.0: localized display names, layout and measurement,
+      character exemplars, delimiters, list patterns, units, annotations, and
+      context transforms. Every locale key must also exist as a Phase 1 Core
+      locale.
+    </xs:documentation>
+  </xs:annotation>
+
+  <xs:simpleType name="generalTagType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="root|[A-Za-z]{2,8}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*"/>
+      <xs:maxLength value="63"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="dataVersionType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]+\.[0-9]+(\.[0-9]+)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="schemaVersionType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="1\.[0-9]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="directionType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="ltr"/>
+      <xs:enumeration value="rtl"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="orientationType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="horizontal"/>
+      <xs:enumeration value="vertical"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="measurementType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="metric"/>
+      <xs:enumeration value="us"/>
+      <xs:enumeration value="uk"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="exemplarType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="main"/>
+      <xs:enumeration value="auxiliary"/>
+      <xs:enumeration value="punctuation"/>
+      <xs:enumeration value="numbers"/>
+      <xs:enumeration value="index"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="contextType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="ui-list-or-menu"/>
+      <xs:enumeration value="stand-alone"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="transformType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="titlecase"/>
+      <xs:enumeration value="uppercase"/>
+      <xs:enumeration value="lowercase"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="patternType">
+    <xs:attribute name="value" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="nameType">
+    <xs:attribute name="code" type="xs:string" use="required"/>
+    <xs:attribute name="name" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:element name="sldf-dataset">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="locale" minOccurs="1" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="schema-version" type="schemaVersionType" use="required"/>
+      <xs:attribute name="data-version" type="dataVersionType" use="required"/>
+      <xs:attribute name="generator" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="locale">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="names" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+          <xs:element ref="locale-pattern"/>
+          <xs:element ref="script-pattern"/>
+          <xs:element ref="territory-pattern"/>
+          <xs:element ref="variant-pattern"/>
+          <xs:element ref="layout"/>
+          <xs:element ref="measurement"/>
+          <xs:element ref="exemplar"/>
+          <xs:element ref="delimiters"/>
+          <xs:element ref="list-patterns"/>
+          <xs:element ref="unit"/>
+          <xs:element ref="unit-preference"/>
+          <xs:element ref="annotation"/>
+          <xs:element ref="context"/>
+        </xs:choice>
+      </xs:sequence>
+      <xs:attribute name="id" type="generalTagType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="names">
+    <xs:complexType>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element ref="language"/>
+        <xs:element ref="script"/>
+        <xs:element ref="territory"/>
+        <xs:element ref="variant"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="language" type="nameType"/>
+  <xs:element name="script" type="nameType"/>
+  <xs:element name="territory" type="nameType"/>
+  <xs:element name="variant" type="nameType"/>
+
+  <xs:element name="locale-pattern" type="patternType"/>
+  <xs:element name="script-pattern" type="patternType"/>
+  <xs:element name="territory-pattern" type="patternType"/>
+  <xs:element name="variant-pattern" type="patternType"/>
+
+  <xs:element name="layout">
+    <xs:complexType>
+      <xs:attribute name="text-direction" type="directionType" use="optional"/>
+      <xs:attribute name="orientation" type="orientationType" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="measurement">
+    <xs:complexType>
+      <xs:attribute name="system" type="measurementType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="exemplar">
+    <xs:complexType>
+      <xs:attribute name="type" type="exemplarType" use="required"/>
+      <xs:attribute name="characters" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="delimiters">
+    <xs:complexType>
+      <xs:attribute name="start" type="xs:string" use="required"/>
+      <xs:attribute name="end" type="xs:string" use="required"/>
+      <xs:attribute name="alternate-start" type="xs:string" use="required"/>
+      <xs:attribute name="alternate-end" type="xs:string" use="required"/>
+      <xs:attribute name="list-separator" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="list-patterns">
+    <xs:complexType>
+      <xs:attribute name="start" type="xs:string" use="required"/>
+      <xs:attribute name="middle" type="xs:string" use="required"/>
+      <xs:attribute name="end" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="unit">
+    <xs:complexType>
+      <xs:attribute name="code" type="xs:string" use="required"/>
+      <xs:attribute name="name" type="xs:string" use="required"/>
+      <xs:attribute name="pattern" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="unit-preference">
+    <xs:complexType>
+      <xs:attribute name="category" type="xs:string" use="required"/>
+      <xs:attribute name="unit" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="annotation">
+    <xs:complexType>
+      <xs:attribute name="codepoint" type="xs:string" use="required"/>
+      <xs:attribute name="label" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="context">
+    <xs:complexType>
+      <xs:attribute name="type" type="contextType" use="required"/>
+      <xs:attribute name="transform" type="transformType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

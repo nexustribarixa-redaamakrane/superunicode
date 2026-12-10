@@ -80,6 +80,13 @@ leaving the binary formatting blocks of §2 unchanged. The Core layer is also
 compiled from XML offline; both layers obey the same zero-allocation runtime
 contract.
 
+Phase 2 (General, §11) adds a separate compiled General module — localized
+display names, locale display-name formatting, layout, measurement systems,
+exemplars, delimiters, list patterns, units/preferences, annotations, and
+context-capitalization *requests* — keyed by Core tags and inherited through
+the Core parent chain. Segmentation, grammatical features, locale transforms,
+and full CLDR Part 2 are explicitly **not** claimed; see §11.5.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -659,6 +666,226 @@ above (for example `en`, `de`, `ar`) plus the `root` record. A language record
 supplies the inherited formatting tag for regional variants that do not define
 their own block: `de` points at the `de-DE` block. The legacy table itself is
 unchanged.
+
+---
+
+## 11. Phase 2 — General locale data
+
+Phase 2 adds a **separate General module** (`suts_sldf_general`) in
+`include/suts/suts_sldf_general.h`, `src/suts/suts_sldf_general.c`, and
+generated data in `src/suts/generated/suts_sldf_general_data.{c,h}`. General
+data is *not* folded into Core. It uses its own XML namespace
+(`urn:superunicode:sldf:general:1.0`), its own XSD
+(`data/sldf/schema/sldf-general-1.0.xsd`), and its own XML directory
+(`data/sldf/general/`). The Phase 1 Core contracts, generated data, and
+formatting ABI are unchanged.
+
+### 11.1 Data organization
+
+```text
+data/sldf/
+  schema/
+    sldf-general-1.0.xsd      # Phase 2 XML schema
+    sldf-core-1.0.xsd         # Phase 1 XML schema
+  core/                       # Phase 1 Core locale identity
+  general/                    # Phase 2 General, sparse per locale
+    root.xml en.xml de.xml ... # keyed by a Core tag
+```
+
+General XML documents are offline build-host sources. The runtime neither
+parses XML nor reads files. No empty directories are created for phases that
+are not implemented.
+
+### 11.2 XML vocabulary
+
+The document element is `sldf-dataset` (namespace
+`urn:superunicode:sldf:general:1.0`) with required `schema-version` and
+`data-version` attributes (1.0 / 1.0 here) and an optional `generator`
+attribute. Every `<locale>` has `id`, a canonical Phase 1 Core tag; `root`,
+`en`, `de`, `fr`, `ja`, `ar`, `he`, `zh`, `en-US`, ... are valid keys *when
+they name a compiled Core locale*. The compiler rejects a General record for an
+unknown Core locale. Data is sparse: a locale declares only facets it adds;
+every other facet is inherited through the Core parent chain.
+
+| Element | Attributes | Meaning |
+|---------|------------|---------|
+| `names` | (none) | localized display names |
+| `language` / `script` / `territory` / `variant` | `code`, `name` | display name for a canonical component code |
+| `locale-pattern` | `value` | `{0}` + `{1}` locale composition pattern |
+| `script-pattern` | `value` | `{0}` + `{1}` script composition pattern |
+| `territory-pattern` | `value` | `{0}` + `{1}` territory composition pattern |
+| `variant-pattern` | `value` | `{0}` + `{1}` variant composition pattern |
+| `layout` | `text-direction`, `orientation` | `ltr`/`rtl`; `horizontal`/`vertical` |
+| `measurement` | `system` | `metric`, `us`, or `uk` |
+| `exemplar` | `type`, `characters` | `main`/`auxiliary`/`punctuation`/`numbers`/`index`; space-separated `U+XXXX` codepoints |
+| `delimiters` | `start`, `end`, `alternate-start`, `alternate-end`, `list-separator` | localized quotation marks and list separator |
+| `list-patterns` | `start`, `middle`, `end` | `{0}` + `{1}` list-joining patterns |
+| `unit` | `code`, `name`, optional `pattern` | localized unit name; `pattern` places a number with `{0}` |
+| `unit-preference` | `category`, `unit` | category-to-unit default |
+| `annotation` | `codepoint`, `label` | character label keyed by `U+XXXX` |
+| `context` | `type`, `transform` | `ui-list-or-menu` or `stand-alone`; `none`, `titlecase`, `uppercase`, `lowercase` |
+
+The XSD validates element shapes; `sldf-xmlc` independently validates
+attributes, enums, duplicates, codepoints, exemplar ordering, references, and
+sparse-key rules. All arrays are emitted sorted; output is deterministic.
+
+### 11.3 Offline compilation and generated C
+
+`sldf-xmlc` dispatches by root namespace. Core documents emit
+`suts_sldf_core_data.{c,h}`; General documents emit
+`suts_sldf_general_data.{c,h}`. `sldf-generate`, `sldf-xmlc`, `--check`, and
+`test_sldf_xmlc_generated` cover both. The generated table is an array of
+`sldf_general_record_t`, a power-of-two FNV-1a index over canonical tags,
+schema/data version strings, and read-only per-record arrays for names,
+exemplars, units, preferences, annotations, delimiters, and list patterns.
+Facets absent from a record are NULL/zero; inheritance is resolved at lookup
+time, not baked in, so adding a sparse regional record overrides only the
+facets it declares.
+
+```c
+typedef struct { /* sldf_general_generated_t */
+    const sldf_general_record_t* records;
+    size_t                       record_count;
+    const uint16_t*              index;
+    size_t                       index_size;
+    const char*                  schema_version;
+    const char*                  data_version;
+} sldf_general_generated_t;
+
+extern const sldf_general_generated_t suts_sldf_general_generated;
+```
+
+### 11.4 Runtime API
+
+Freestanding C99; no allocation; no XML; no file access; `sucs_ex_char_t` is
+not altered. Source-encoding note: all General strings are read-only UTF-8.
+
+- **Registry**: `sldf_general_registry_count`, `sldf_general_record_at`,
+  `sldf_general_record`, `sldf_general_version_string`,
+  `sldf_general_data_version`, `sldf_general_schema_version`.
+- **Display names**: `sldf_general_name_entry`, `sldf_general_display_name`
+  (language/script/territory/variant kinds), `sldf_general_locale_pattern`,
+  `sldf_general_script_pattern`, `sldf_general_territory_pattern`,
+  `sldf_general_variant_pattern`, and
+  `sldf_general_format_locale(display_locale, target_locale, out, cap)`, which
+  composes a localized name for any structurally valid target tag, e.g.
+  `sldf_general_format_locale("en", "de-DE", buf, sizeof(buf))` →
+  `German (Germany)`. A registered alias (`iw`, `iw-IL`) or truncation parent
+  (`de-AT` → `de`) still inherits.
+- **Layout / measurement**: `sldf_general_text_direction`,
+  `sldf_general_line_orientation`, `sldf_general_measurement_system`.
+- **Exemplars**: `sldf_general_exemplar`, `sldf_general_exemplar_contains`
+  (sorted `sucs_ex_char_t` arrays; binary search).
+- **Delimiters / lists**: `sldf_general_delimiters`, `sldf_general_list_patterns`,
+  `sldf_general_list_join`. List joining needs no scratch heap. The patterns
+  have `{0}` (accumulated value) and `{1}` (next item); `start` joins the
+  first two when more items follow, `middle` joins interior items, `end` joins
+  the last; a two-item list uses `end`. 1-item lists are copied; 0-item lists
+  yield `""`. Returns `OK`, `INVALID_ARG`, `NOT_FOUND`, `OVERFLOW`.
+- **Units**: `sldf_general_unit`, `sldf_general_unit_preference`.
+- **Annotations / character labels**: `sldf_general_annotation`.
+- **Context**: `sldf_general_context_transform` returns which capitalization
+  *would* apply for a context; see limitations for what is not applied.
+- **Consistency**: `sldf_general_registry_validate`.
+
+**Inheritance**: `gen_core_anchor` (internal) canonicalizes and alias-resolves
+`locale`; an unregistered structurally valid tag truncates variants, territory,
+script, then language until a Core record is found, else `root`. Each facet
+independently walks the Core parent chain
+(`sldf_locale_parent_record`) returning the first record that declares it.
+Unknown components (a display name, unit, annotation, ...) are *not* invented;
+NULL means no inherited entry.
+
+### 11.5 What Phase 2 includes, partially includes, defers, and does not
+
+**Completed.**
+
+- Localized display names for language, script, territory, and variant codes.
+- Localized locale display-name composition (`sldf_general_format_locale`)
+  with inherited `locale-pattern`, `script-pattern`, `territory-pattern`, and
+  `variant-pattern`; components present in the target are rendered when a
+  display name exists. Language-only targets render just the language name.
+- Layout: text direction (`ltr`/`rtl`) and line orientation
+  (`horizontal`/`vertical`); root supplies `ltr` + `horizontal`.
+- Measurement system selection: `metric` / `us` / `uk`; root supplies `metric`.
+- Character exemplars: `main`, `auxiliary`, `punctuation`, `numbers`, `index`
+  as sorted `sucs_ex_char_t` sets; inherited.
+- Delimiters: start/end, alternate start/end, list separator; inherited.
+- List patterns: `start`/`middle`/`end` and `sldf_general_list_join`; inherited.
+- Units: localized unit name + optional `{0}` pattern; inherited.
+- Unit preferences: category → unit; inherited. (No numeric conversion.)
+- Annotations: codepoint → label; inherited.
+- Context transforms: `ui-list-or-menu`, `stand-alone`; `none`, `titlecase`,
+  `uppercase`, `lowercase` *requests*; inherited.
+- XSD, per-locale XML, generated C, runtime, tests, negative rejection tests,
+  deterministic output, `--check` staleness.
+
+**Partial.**
+
+- Locale display names: only components (language, script, territory, first
+  variant) that have inherited display names are rendered; CLDR display-name
+  matching rules (e.g. replacing a subtag with its display name for unknown
+  tags, alternate `menu`, `long`, `short`, `narrow`, `variant` names) are not
+  implemented. `root` has no localized display name unless one is declared.
+- List patterns: only `{0}`/`{1}` `start`/`middle`/`end`; CLDR `count`,
+  keyword-specific (`zero`/`one`/`two`/`few`/`many`/`other`), `alt`, and
+  list-type (`conjunction`/`disjunction`/`unit`) variants are deferred.
+- Measurement units: names and `{0}` patterns only; CLDR unit formats,
+  `per`, `coordinate`, `currency`, `compound`, `digital`, `displayName`
+  variants, `unit-pattern` count variants, integer/fraction ranges, and unit
+  display widths are deferred.
+- Exemplars: bare sorted `U+XXXX` codepoint sets; CLDR UnicodeSet syntax
+  (`[]`, ranges, escapes, `-`, `[[...]]`, auxiliary intervals) and exemplar
+  clusters are deferred.
+- Context capitalization: the *kind* of transform is recorded; it is not
+  applied. Actual Unicode case mapping, title-casing rules (which need
+  word/letter boundaries), and CLDR `contextTransformUsage` coverage are
+  deferred; the runtime is zero-allocation and has no Unicode casing tables.
+- Annotations: character label only; CLDR `annotation` search `keywords`,
+  `tts`, `CLDR`-style `symbol`, and emoji `derived` annotations are deferred.
+- Layout: only direction + orientation; CLDR `inList`, `inText`, `characters`
+  (`mirrored`, `numerals`, `lines`, `words`...), and `twoLevelNames` are
+  deferred.
+
+**Unsupported / deferred (not in Phase 2, no partial claims).**
+
+- **Segmentation data** (CLDR Part 2 / `segmentation`: UAX #29 word/sentence
+  grapheme break rules, `segmentationTests`, dictionaries, `SB`, `WB`, `GB`
+  classes, locale-tailored break iteration): no XML, generated data, runtime
+  API, or tests in this phase. No `segmentation/` directory is created.
+- **Grammatical features** (CLDR `grammaticalFeatures`: case, gender, number,
+  definiteness, plural, grammatical targets, inflections, `inflectionPatterns`):
+  no XML, generated data, runtime API, or tests in this phase. No
+  `grammaticalFeatures/` directory is created.
+- Locale transforms (CLDR `transforms` / XML `Transforms`; transliteration,
+  `tRule`, `variant`, `direction`, `alias`, CJK/Latin mapping, `in`/`out`)
+  are **not** implemented. The only Phase 2 "transforms" supported are the
+  context-capitalization enum values above; no transliteration tables, regex
+  matching, or replacement engines are added.
+- **CLDR compatibility is not claimed.** This phase implements a strict,
+  smaller SLDF General subset; it does not read CLDR XML, does not implement
+  CLDR alias/supplemental inheritance, does not perform CLDR pattern count
+  selection, and does not run CLDR conformance tests.
+- **Known limitations.** Data shipped is small (root + English + `en-US` +
+  German + French + Japanese + Arabic + Hebrew + Chinese; names and samples
+  are illustrative, not full CLDR coverage); `format_locale` uses only the
+  first variant; `format_locale` falls back silently when no display name
+  exists for a component rather than synthesizing one; list output returns
+  `OVERFLOW` when `cap` is too small; `gen_stage_len` sizes patterns but the
+  emitted value must still fit `cap`. Unknown `display_locale` yields
+  `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8
+  read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
+- Phase 3+ (Numbers, Dates, Collation, Supplemental, Keyboards, Person Names,
+  MessageFormat) are not started; no directories are created.
+
+### 11.6 Negative tests
+
+`tests/sldf_xmlc/invalid_general/` fixtures, each compiled with the Core
+dataset, must be rejected: `unknown_general_locale`, `duplicate_general_name`,
+`bad_exemplar_type`, `duplicate_general_locale`, `unknown_unit_preference`,
+`bad_list_pattern`. Positive coverage:
+`tests/test_suts_sldf_general.c`; `unified/test_unified.c` includes
+`suts/suts_sldf_general.h`. (`sldf_general_registry_validate`.)
 
 ---
 

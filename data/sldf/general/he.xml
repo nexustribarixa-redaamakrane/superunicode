@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Hebrew. Right-to-left layout with an inherited
+     metric measurement system. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="he">
+    <names>
+      <language code="he" name="עברית"/>
+      <language code="en" name="אנגלית"/>
+      <territory code="IL" name="ישראל"/>
+      <script code="Hebr" name="עברית"/>
+    </names>
+    <layout text-direction="rtl" orientation="horizontal"/>
+    <list-patterns start="{0}, {1}" middle="{0}, {1}" end="{0} ו{1}"/>
+  </locale>
+</sldf-dataset>
