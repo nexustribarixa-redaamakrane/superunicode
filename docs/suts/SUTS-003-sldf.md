@@ -944,7 +944,7 @@ otherwise an inherited `minus-sign`. `%` scales by 100; `‰` scales by 1000.
 `sldf-xmlc` dispatches `sldf-dataset` by namespace; Numbers files are read only
 on the build host. It validates shape, attributes, Core keys, duplicate locales
 / systems / currencies, exactly ten inadmissible-free codepoints (via `U+XXXX`
-syntax), printable XML, grouping ranges, required formatting placeholders, and
+syntax), grouping ranges, required formatting placeholders, and
 schema/data version agreement. It emits deterministic records sorted by Core
 tag, number-system id, currency code; sorted symbols; read-only strings;
 FNV-1a canonical-tag index; version metadata.
@@ -1017,10 +1017,9 @@ non-NULL, receives output codepoints excluding NUL. Status `OK`, `INVALID_ARG`,
 
 ### 12.4 What is complete, partial, unsupported, deferred
 
-**Completed.** Numeric `latn`, `arab`, `arabext`, `deva`, `fullwide`, plus
-`arab`/`arabext` output, numeric `hanidec` is **not** shipped; ten `sucs_ex_char_t`
-digits; localized decimal/group/plus/minus/percent/per-mille/infinity/NaN
-symbol data; `nan` string; format patterns; positive/negative; integer and
+**Completed.** Numeric `latn`, `arab`, `arabext`, `deva`, `fullwide`; output
+tested for `latn`, `arab`, `deva`; ten `sucs_ex_char_t` digits; localized
+decimal/group/plus/minus/percent/per-mille/infinity symbol data; `nan` string; format patterns; positive/negative; integer and
 fractional minimums; `#`/`0`; grouping; `max_frac` is parsed but **not used
 for rounding**; `min_int`, `min_frac`, `grouping` applied. Locale/system fields
 sparse + inherited. Basic decimal, integer, percent, currency, accounting,
