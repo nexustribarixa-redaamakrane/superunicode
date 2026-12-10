@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative: numeric numbering systems require exactly ten digits. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:numbers:1.0"
+              schema-version="1.0" data-version="1.0">
+  <locale id="root">
+    <system id="latn">
+      <digits value="U+0030 U+0031 U+0032 U+0033 U+0034 U+0035 U+0036 U+0037 U+0038"/>
+    </system>
+  </locale>
+</sldf-dataset>

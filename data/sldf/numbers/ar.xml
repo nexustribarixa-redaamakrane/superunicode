@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sldf-dataset xmlns="urn:superunicode:sldf:numbers:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="ar">
+    <default-system value="arab"/>
+    <system id="arab">
+      <symbols decimal="U+066B" group="U+066C" percent="U+066A"/>
+      <formats decimal="#,##0.###" percent="#,##0.##%" currency="¤ #,##0.00"/>
+      <grouping primary="3" secondary="3"/>
+    </system>
+    <currency code="EGP" symbol="ج.م.‏" name="جنيه مصري"/>
+  </locale>
+
+  <locale id="ar-EG">
+    <currency code="EGP" symbol="ج.م.‏" name="جنيه مصري"/>
+  </locale>
+</sldf-dataset>

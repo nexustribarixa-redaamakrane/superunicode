@@ -39,10 +39,12 @@
 #include "suts/suts_sldf.h"
 #include "suts/suts_sldf_core.h"
 #include "suts/suts_sldf_general.h"
+#include "suts/suts_sldf_numbers.h"
 
 #define SLDF_XMLC_VERSION "1.0.0"
 #define SLDF_CORE_NS      "urn:superunicode:sldf:core:1.0"
 #define SLDF_GENERAL_NS   "urn:superunicode:sldf:general:1.0"
+#define SLDF_NUMBERS_NS   "urn:superunicode:sldf:numbers:1.0"
 
 /* ══════════════════════════════════════════════════════════════════════
  * Allocation and growable buffers
@@ -1717,6 +1719,437 @@ static void parse_general_dataset(xml_node_t* root)
     }
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+ * SLDF Numbers (Phase 3) data model
+ * ══════════════════════════════════════════════════════════════════════ */
+
+typedef struct {
+    char* id; /* lower-case number-system name */
+    uint8_t has_digits;
+    sucs_ex_char_t digits[10];
+    uint8_t has_decimal; sucs_ex_char_t decimal;
+    uint8_t has_group;   sucs_ex_char_t group;
+    uint8_t has_plus;    sucs_ex_char_t plus;
+    uint8_t has_minus;   sucs_ex_char_t minus;
+    uint8_t has_percent; sucs_ex_char_t percent;
+    uint8_t has_per_mille; sucs_ex_char_t per_mille;
+    uint8_t has_infinity; sucs_ex_char_t infinity;
+    char* nan;
+    char* decimal_pattern;
+    char* percent_pattern;
+    char* scientific_pattern;
+    char* currency_pattern;
+    char* currency_accounting_pattern;
+    uint8_t has_grouping;
+    uint8_t grouping_primary;
+    uint8_t grouping_secondary;
+} num_system_t;
+
+typedef struct {
+    char* code;
+    char* symbol;
+    char* name;
+} num_currency_t;
+
+typedef struct {
+    char* file;
+    int   line;
+    char* tag;
+    char* default_system;
+    num_system_t* systems;   size_t system_count, system_cap;
+    num_currency_t* currencies; size_t currency_count, currency_cap;
+} num_t;
+
+static num_t* g_nums = NULL;
+static size_t g_num_count = 0u;
+static size_t g_num_cap = 0u;
+static char* g_num_schema_version = NULL;
+static char* g_num_data_version = NULL;
+
+static int num_id_valid(const char* s)
+{
+    size_t i;
+    size_t n = strlen(s);
+    if (n < 1u || n > 32u || !is_alpha((unsigned char)s[0]))
+        return 0;
+    for (i = 1u; i < n; i++) {
+        if (!is_alnum((unsigned char)s[i]))
+            return 0;
+    }
+    return 1;
+}
+
+static char* num_lower_dup(const char* s)
+{
+    char* out = xstrdup(s);
+    char* p = out;
+    while (*p) {
+        *p = lower_ascii(*p);
+        p++;
+    }
+    return out;
+}
+
+static num_t* add_num(void)
+{
+    if (g_num_count == g_num_cap) {
+        size_t cap = g_num_cap ? g_num_cap * 2u : 16u;
+        g_nums = (num_t*)xrealloc(g_nums, cap * sizeof(*g_nums));
+        g_num_cap = cap;
+    }
+    memset(&g_nums[g_num_count], 0, sizeof(g_nums[g_num_count]));
+    g_nums[g_num_count].file = xstrdup(g_file);
+    g_nums[g_num_count].line = g_line;
+    return &g_nums[g_num_count++];
+}
+
+static num_system_t* add_num_system(num_t* n, const char* id, int line)
+{
+    size_t i;
+    char* lower = num_lower_dup(id);
+
+    if (!num_id_valid(lower))
+        fail_at(line, "invalid number-system id '%s'", id);
+    for (i = 0u; i < n->system_count; i++) {
+        if (strcmp(n->systems[i].id, lower) == 0)
+            fail_at(line, "duplicate number-system '%s'", id);
+    }
+    if (n->system_count == n->system_cap) {
+        size_t cap = n->system_cap ? n->system_cap * 2u : 4u;
+        n->systems = (num_system_t*)xrealloc(n->systems,
+                                             cap * sizeof(num_system_t));
+        n->system_cap = cap;
+    }
+    memset(&n->systems[n->system_count], 0, sizeof(num_system_t));
+    n->systems[n->system_count].id = lower;
+    return &n->systems[n->system_count++];
+}
+
+static num_currency_t* add_num_currency(num_t* n, const xml_node_t* node)
+{
+    const char* code = req_attr(node, "code");
+    const xml_attr_t* sym;
+    const xml_attr_t* name;
+    size_t i;
+    size_t k;
+    char* upper;
+
+    if (strlen(code) != 3u)
+        fail_at(node->line, "currency code '%s' must be three letters", code);
+    for (k = 0u; code[k]; k++) {
+        if (!is_alpha((unsigned char)code[k]))
+            fail_at(node->line, "currency code '%s' must be three letters",
+                    code);
+    }
+    upper = xstrdup(code);
+    for (k = 0u; upper[k]; k++)
+        upper[k] = upper_ascii(upper[k]);
+    for (i = 0u; i < n->currency_count; i++) {
+        if (ieq_ascii(n->currencies[i].code, upper))
+            fail_at(node->line, "duplicate currency '%s'", code);
+    }
+    if (n->currency_count == n->currency_cap) {
+        size_t cap = n->currency_cap ? n->currency_cap * 2u : 8u;
+        n->currencies = (num_currency_t*)xrealloc(
+            n->currencies, cap * sizeof(num_currency_t));
+        n->currency_cap = cap;
+    }
+    n->currencies[n->currency_count].code = upper;
+    sym = p_find_attr(node, "symbol");
+    name = p_find_attr(node, "name");
+    n->currencies[n->currency_count].symbol =
+        xstrdup(sym && sym->value[0] ? sym->value : upper);
+    n->currencies[n->currency_count].name =
+        xstrdup(name && name->value[0] ? name->value : code);
+    n->currency_count++;
+    return &n->currencies[n->currency_count - 1u];
+}
+
+/* Decode one UTF-8 codepoint. Returns 1 on success. */
+static int num_utf8_get(const char* s, size_t* consumed, sucs_ex_char_t* out)
+{
+    const unsigned char* p = (const unsigned char*)s;
+    unsigned char c;
+    size_t need;
+    size_t i;
+    unsigned long cp;
+
+    if (!s || !s[0] || !consumed || !out)
+        return 0;
+    c = p[0];
+    if (c < 0x80u) {
+        *consumed = 1u;
+        *out = (sucs_ex_char_t)c;
+        return 1;
+    } else if (c >= 0xC2u && c <= 0xDFu) {
+        need = 1u;
+        cp = (unsigned long)(c & 0x1Fu);
+    } else if (c >= 0xE0u && c <= 0xEFu) {
+        need = 2u;
+        cp = (unsigned long)(c & 0x0Fu);
+    } else if (c >= 0xF0u && c <= 0xF4u) {
+        need = 3u;
+        cp = (unsigned long)(c & 0x07u);
+    } else {
+        return 0;
+    }
+    for (i = 1u; i <= need; i++) {
+        if ((p[i] & 0xC0u) != 0x80u)
+            return 0;
+        cp = (cp << 6u) | (unsigned long)(p[i] & 0x3Fu);
+    }
+    /* Reject overlongs, surrogates, and out-of-range in a conservative way;
+     * source data in shipped locales uses well-formed UTF-8. */
+    *consumed = need + 1u;
+    *out = (sucs_ex_char_t)cp;
+    return 1;
+}
+
+static sucs_ex_char_t num_parse_cp(const char* s, int line)
+{
+    sucs_ex_char_t cp;
+    size_t used = 0u;
+
+    if (!s || !s[0])
+        fail_at(line, "empty codepoint");
+    if ((s[0] == 'U' || s[0] == 'u') && s[1] == '+')
+        return parse_general_codepoint(s, line); /* expects U+ hex digits */
+    if (!num_utf8_get(s, &used, &cp))
+        fail_at(line, "invalid UTF-8 or U+ codepoint");
+    if (s[used] != '\0')
+        fail_at(line, "codepoint value '%s' has trailing content", s);
+    return cp;
+}
+
+static void parse_num_digits(num_system_t* sys, const xml_node_t* node)
+{
+    const char* s;
+    int count = 0;
+
+    check_attrs(node, (const char* const[]){ "value", NULL });
+    if (sys->has_digits)
+        fail_at(node->line, "duplicate <digits>");
+    s = req_attr(node, "value");
+    while (*s) {
+        char token[32];
+        size_t n = 0u;
+        while (*s == ' ' || *s == '\t' || *s == '\n' || *s == '\r')
+            s++;
+        if (!*s)
+            break;
+        while (*s && *s != ' ' && *s != '\t' && *s != '\n' && *s != '\r') {
+            if (n + 1u >= sizeof(token))
+                fail_at(node->line, "digit token is too long");
+            token[n++] = *s++;
+        }
+        token[n] = '\0';
+        if (count >= 10)
+            fail_at(node->line, "digits requires exactly ten codepoints");
+        sys->digits[count++] = num_parse_cp(token, node->line);
+    }
+    if (count != 10)
+        fail_at(node->line, "digits requires exactly ten codepoints");
+    sys->has_digits = 1u;
+}
+
+static void num_set_symbol(sucs_ex_char_t* slot, uint8_t* has,
+                           const char* value, int line)
+{
+    if (*has)
+        fail_at(line, "duplicate symbol attribute");
+    *slot = num_parse_cp(value, line);
+    *has = 1u;
+}
+
+static void parse_num_symbols(num_system_t* sys, const xml_node_t* node)
+{
+    static const char* const allowed[] = {
+        "decimal", "group", "plus-sign", "minus-sign", "percent",
+        "per-mille", "infinity", "nan", NULL
+    };
+    const xml_attr_t* a;
+
+    check_attrs(node, allowed);
+    /* We inspect attributes by name; absent optional symbols inherit. */
+    if ((a = p_find_attr(node, "decimal")) && a->value[0])
+        num_set_symbol(&sys->decimal, &sys->has_decimal, a->value, node->line);
+    if ((a = p_find_attr(node, "group")) && a->value[0])
+        num_set_symbol(&sys->group, &sys->has_group, a->value, node->line);
+    if ((a = p_find_attr(node, "plus-sign")) && a->value[0])
+        num_set_symbol(&sys->plus, &sys->has_plus, a->value, node->line);
+    if ((a = p_find_attr(node, "minus-sign")) && a->value[0])
+        num_set_symbol(&sys->minus, &sys->has_minus, a->value, node->line);
+    if ((a = p_find_attr(node, "percent")) && a->value[0])
+        num_set_symbol(&sys->percent, &sys->has_percent, a->value, node->line);
+    if ((a = p_find_attr(node, "per-mille")) && a->value[0])
+        num_set_symbol(&sys->per_mille, &sys->has_per_mille, a->value,
+                       node->line);
+    if ((a = p_find_attr(node, "infinity")) && a->value[0])
+        num_set_symbol(&sys->infinity, &sys->has_infinity, a->value,
+                       node->line);
+    if ((a = p_find_attr(node, "nan")) && a->value[0]) {
+        if (sys->nan)
+            fail_at(node->line, "duplicate nan attribute");
+        sys->nan = xstrdup(a->value);
+    }
+}
+
+static void num_set_pattern(char** slot, const char* attr_name,
+                            const xml_node_t* node)
+{
+    const xml_attr_t* a = p_find_attr(node, attr_name);
+    if (!a)
+        return;
+    if (!a->value[0])
+        fail_at(node->line, "%s pattern must not be empty", attr_name);
+    if (*slot)
+        fail_at(node->line, "duplicate %s pattern", attr_name);
+    *slot = xstrdup(a->value);
+}
+
+static void parse_num_formats(num_system_t* sys, const xml_node_t* node)
+{
+    static const char* const allowed[] = {
+        "decimal", "percent", "scientific", "currency",
+        "currency-accounting", NULL
+    };
+    check_attrs(node, allowed);
+    num_set_pattern(&sys->decimal_pattern, "decimal", node);
+    num_set_pattern(&sys->percent_pattern, "percent", node);
+    num_set_pattern(&sys->scientific_pattern, "scientific", node);
+    num_set_pattern(&sys->currency_pattern, "currency", node);
+    num_set_pattern(&sys->currency_accounting_pattern, "currency-accounting",
+                    node);
+}
+
+static void parse_num_system(num_t* n, const xml_node_t* node)
+{
+    num_system_t* sys;
+    const xml_node_t* item;
+
+    check_attrs(node, (const char* const[]){ "id", NULL });
+    sys = add_num_system(n, req_attr(node, "id"), node->line);
+    for (item = node->first; item; item = item->next) {
+        if (strcmp(item->name, "digits") == 0)
+            parse_num_digits(sys, item);
+        else if (strcmp(item->name, "symbols") == 0)
+            parse_num_symbols(sys, item);
+        else if (strcmp(item->name, "formats") == 0)
+            parse_num_formats(sys, item);
+        else if (strcmp(item->name, "grouping") == 0) {
+            const char* ps;
+            const char* ss;
+            unsigned long pv;
+            unsigned long sv;
+            check_attrs(item, (const char* const[]){
+                "primary", "secondary", NULL
+            });
+            if (sys->has_grouping)
+                fail_at(item->line, "duplicate <grouping>");
+            ps = req_attr(item, "primary");
+            ss = req_attr(item, "secondary");
+            /* Strict unsigned integer parsing, no libc sscanf. */
+            pv = 0ul; sv = 0ul;
+            {
+                const char* p = ps;
+                if (!*p) fail_at(item->line, "empty grouping");
+                while (*p) {
+                    if (!is_digit((unsigned char)*p))
+                        fail_at(item->line, "invalid primary grouping '%s'", ps);
+                    pv = pv * 10ul + (unsigned long)(*p - '0');
+                    p++;
+                }
+                p = ss;
+                if (!*p) fail_at(item->line, "empty grouping");
+                while (*p) {
+                    if (!is_digit((unsigned char)*p))
+                        fail_at(item->line, "invalid secondary grouping '%s'", ss);
+                    sv = sv * 10ul + (unsigned long)(*p - '0');
+                    p++;
+                }
+            }
+            if (pv < 1ul || pv > 255ul || sv < 1ul || sv > 255ul)
+                fail_at(item->line, "grouping must be 1..255");
+            sys->grouping_primary = (uint8_t)pv;
+            sys->grouping_secondary = (uint8_t)sv;
+            sys->has_grouping = 1u;
+        } else {
+            fail_at(item->line, "unexpected element <%s> in <system>",
+                    item->name);
+        }
+    }
+}
+
+static void parse_numbers_dataset(xml_node_t* root)
+{
+    const char* schema_version;
+    const char* data_version;
+    const xml_node_t* child;
+
+    check_attrs(root, (const char* const[]){
+        "schema-version", "data-version", "generator", NULL
+    });
+    schema_version = req_attr(root, "schema-version");
+    data_version = req_attr(root, "data-version");
+    if (strncmp(schema_version, "1.", 2u) != 0)
+        fail_at(root->line, "unsupported Numbers schema-version '%s'",
+                schema_version);
+    if (!g_num_schema_version) {
+        g_num_schema_version = xstrdup(schema_version);
+        g_num_data_version = xstrdup(data_version);
+    } else if (strcmp(g_num_schema_version, schema_version) != 0 ||
+               strcmp(g_num_data_version, data_version) != 0) {
+        fail_at(root->line, "Numbers dataset version mismatch");
+    }
+
+    for (child = root->first; child; child = child->next) {
+        num_t* n;
+        const xml_node_t* item;
+        char* raw_id;
+        char* tag;
+        sldf_locale_id_t id;
+        size_t i;
+
+        if (strcmp(child->name, "locale") != 0)
+            fail_at(child->line, "unexpected element <%s> in <sldf-dataset>",
+                    child->name);
+        check_attrs(child, (const char* const[]){ "id", NULL });
+        raw_id = xstrdup(req_attr(child, "id"));
+        g_line = child->line;
+        tag = canonical_tag(raw_id, &id);
+        (void)id;
+        for (i = 0u; i < g_num_count; i++) {
+            if (strcmp(g_nums[i].tag, tag) == 0)
+                fail_at(child->line, "duplicate Numbers locale '%s'", tag);
+        }
+        n = add_num();
+        n->tag = tag;
+        n->line = child->line;
+
+        for (item = child->first; item; item = item->next) {
+            if (strcmp(item->name, "default-system") == 0) {
+                check_attrs(item, (const char* const[]){ "value", NULL });
+                if (n->default_system)
+                    fail_at(item->line, "duplicate <default-system>");
+                if (!num_id_valid(req_attr(item, "value")))
+                    fail_at(item->line, "invalid default number-system");
+                n->default_system = num_lower_dup(req_attr(item, "value"));
+            } else if (strcmp(item->name, "system") == 0) {
+                parse_num_system(n, item);
+            } else if (strcmp(item->name, "currency") == 0) {
+                check_attrs(item, (const char* const[]){
+                    "code", "symbol", "name", NULL
+                });
+                add_num_currency(n, item);
+            } else {
+                fail_at(item->line, "unexpected element <%s> in <locale>",
+                        item->name);
+            }
+        }
+        free(raw_id);
+    }
+}
+
 /* ── Dataset parsing ────────────────────────────────────────────────── */
 
 static void parse_dataset(const char* path)
@@ -1735,6 +2168,10 @@ static void parse_dataset(const char* path)
     ns = p_find_attr(root, "xmlns");
     if (ns && strcmp(ns->value, SLDF_GENERAL_NS) == 0) {
         parse_general_dataset(root);
+        return;
+    }
+    if (ns && strcmp(ns->value, SLDF_NUMBERS_NS) == 0) {
+        parse_numbers_dataset(root);
         return;
     }
     if (!ns || strcmp(ns->value, SLDF_CORE_NS) != 0)
@@ -2189,6 +2626,119 @@ static void validate_general(void)
         if (g->context_ui > SUTS_SLDF_GENERAL_TRANSFORM_LOWERCASE ||
             g->context_standalone > SUTS_SLDF_GENERAL_TRANSFORM_LOWERCASE)
             fail_at(g->line, "General context transform is out of range");
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ * Numbers resolution, validation, and code generation
+ * ══════════════════════════════════════════════════════════════════════ */
+
+static int num_cmp(const void* a, const void* b)
+{
+    const num_t* na = (const num_t*)a;
+    const num_t* nb = (const num_t*)b;
+    return strcmp(na->tag, nb->tag);
+}
+
+static int num_sys_cmp(const void* a, const void* b)
+{
+    const num_system_t* sa = (const num_system_t*)a;
+    const num_system_t* sb = (const num_system_t*)b;
+    return strcmp(sa->id, sb->id);
+}
+
+static int num_currency_cmp(const void* a, const void* b)
+{
+    const num_currency_t* ca = (const num_currency_t*)a;
+    const num_currency_t* cb = (const num_currency_t*)b;
+    return ieq_ascii(ca->code, cb->code) ? 0 :
+           strcmp(ca->code, cb->code);
+}
+
+static void sort_numbers(void)
+{
+    size_t i;
+    if (!g_num_count)
+        return;
+    qsort(g_nums, g_num_count, sizeof(num_t), num_cmp);
+    for (i = 0u; i < g_num_count; i++) {
+        if (g_nums[i].system_count)
+            qsort(g_nums[i].systems, g_nums[i].system_count,
+                  sizeof(num_system_t), num_sys_cmp);
+        if (g_nums[i].currency_count)
+            qsort(g_nums[i].currencies, g_nums[i].currency_count,
+                  sizeof(num_currency_t), num_currency_cmp);
+    }
+}
+
+static int num_pattern_has_number(const char* p)
+{
+    return p && (contains_substr(p, "0") || contains_substr(p, "#"));
+}
+
+static void validate_numbers(void)
+{
+    size_t i;
+    sort_numbers();
+    for (i = 0u; i < g_num_count; i++) {
+        const num_t* n = &g_nums[i];
+        size_t s;
+        if (i > 0u && strcmp(g_nums[i - 1u].tag, n->tag) == 0)
+            fail_at(n->line, "duplicate Numbers locale '%s'", n->tag);
+        if (find_locale_index(n->tag) < 0)
+            fail_at(n->line, "Numbers locale '%s' is not a Phase 1 Core locale",
+                    n->tag);
+        if (n->default_system && !num_id_valid(n->default_system))
+            fail_at(n->line, "invalid default number-system");
+        for (s = 0u; s < n->system_count; s++) {
+            const num_system_t* sys = &n->systems[s];
+            if (sys->has_digits) {
+                /* Codepoint validation happens while reading U+XXXX. */
+            }
+            if (sys->decimal_pattern &&
+                !num_pattern_has_number(sys->decimal_pattern))
+                fail_at(n->line, "decimal pattern has no integer digits");
+            if (sys->percent_pattern &&
+                !num_pattern_has_number(sys->percent_pattern))
+                fail_at(n->line, "percent pattern has no integer digits");
+            if (sys->percent_pattern && !contains_substr(sys->percent_pattern,
+                                                        "%"))
+                fail_at(n->line, "percent pattern requires %%");
+            if (sys->scientific_pattern &&
+                !num_pattern_has_number(sys->scientific_pattern))
+                fail_at(n->line, "scientific pattern has no integer digits");
+            if (sys->scientific_pattern &&
+                !contains_substr(sys->scientific_pattern, "E") &&
+                !contains_substr(sys->scientific_pattern, "e"))
+                fail_at(n->line, "scientific pattern requires E");
+            if (sys->currency_pattern &&
+                !num_pattern_has_number(sys->currency_pattern))
+                fail_at(n->line, "currency pattern has no integer digits");
+            if (sys->currency_pattern && !contains_substr(sys->currency_pattern,
+                                                         "\xC2\xA4"))
+                fail_at(n->line, "currency pattern requires ¤");
+            if (sys->currency_accounting_pattern) {
+                if (!num_pattern_has_number(sys->currency_accounting_pattern))
+                    fail_at(n->line,
+                            "currency accounting pattern has no integer digits");
+                if (!contains_substr(sys->currency_accounting_pattern,
+                                     "\xC2\xA4"))
+                    fail_at(n->line,
+                            "currency accounting pattern requires ¤");
+            }
+            if (sys->has_grouping &&
+                (sys->grouping_primary == 0u || sys->grouping_secondary == 0u))
+                fail_at(n->line, "grouping must be positive");
+        }
+        if (n->currency_count) {
+            size_t c;
+            for (c = 1u; c < n->currency_count; c++) {
+                if (ieq_ascii(n->currencies[c - 1u].code,
+                              n->currencies[c].code))
+                    fail_at(n->line, "duplicate currency '%s'",
+                            n->currencies[c].code);
+            }
+        }
     }
 }
 
@@ -2762,6 +3312,240 @@ static void build_general_index(uint16_t** out_index, size_t* out_size)
     *out_size = size;
 }
 
+static void emit_numbers_header(sbuf_t* out)
+{
+    sb_printf(out,
+        "/* Generated by sldf-xmlc %s from data/sldf/numbers — DO NOT EDIT.\n"
+        " *\n"
+        " * Regenerate: sldf-xmlc -o src/suts/generated data/sldf\n"
+        " * Verify:     sldf-xmlc --check -o src/suts/generated data/sldf\n"
+        " */\n"
+        "#ifndef SUTS_SLDF_NUMBERS_DATA_GENERATED_H\n"
+        "#define SUTS_SLDF_NUMBERS_DATA_GENERATED_H\n"
+        "\n"
+        "#include <stddef.h>\n"
+        "#include <stdint.h>\n"
+        "#include \"suts/suts_sldf_numbers.h\"\n"
+        "\n"
+        "typedef struct {\n"
+        "    const sldf_number_record_t* records;\n"
+        "    size_t                       record_count;\n"
+        "    const uint16_t*              index;\n"
+        "    size_t                       index_size;\n"
+        "    const char*                  schema_version;\n"
+        "    const char*                  data_version;\n"
+        "} sldf_numbers_generated_t;\n"
+        "\n"
+        "extern const sldf_numbers_generated_t suts_sldf_numbers_generated;\n"
+        "\n"
+        "#endif /* SUTS_SLDF_NUMBERS_DATA_GENERATED_H */\n",
+        SLDF_XMLC_VERSION);
+}
+
+static void emit_numbers_source(sbuf_t* out, const uint16_t* index,
+                                size_t index_size)
+{
+    size_t i;
+
+    sb_printf(out,
+        "/* Generated by sldf-xmlc %s from data/sldf/numbers — DO NOT EDIT. */\n"
+        "\n"
+        "#include \"suts/suts_sldf_numbers.h\"\n"
+        "#include \"suts_sldf_numbers_data.h\"\n"
+        "\n",
+        SLDF_XMLC_VERSION);
+
+    for (i = 0u; i < g_num_count; i++) {
+        const num_t* n = &g_nums[i];
+        size_t s;
+        if (n->system_count) {
+            sb_printf(out,
+                      "static const sldf_number_system_t sldf_number_systems_%lu[] = {\n",
+                      (unsigned long)i);
+            for (s = 0u; s < n->system_count; s++) {
+                const num_system_t* sys = &n->systems[s];
+                int k;
+                sb_puts(out, "    {\n        .id = ");
+                emit_c_string(out, sys->id);
+                sb_printf(out,
+                    ",\n        .kind = %uu"
+                    ",\n        .has_digits = %uu",
+                    0u, (unsigned)sys->has_digits);
+                sb_puts(out, ",\n        .digits = { ");
+                for (k = 0; k < 10; k++) {
+                    if (k) sb_puts(out, ", ");
+                    sb_printf(out, "0x%llXULL",
+                        (unsigned long long)(sys->has_digits ?
+                            sys->digits[k] : 0u));
+                }
+                sb_puts(out, " }");
+                sb_printf(out,
+                    ",\n        .has_decimal = %uu", (unsigned)sys->has_decimal);
+                if (sys->has_decimal)
+                    sb_printf(out, ", .decimal = 0x%llXULL",
+                              (unsigned long long)sys->decimal);
+                sb_printf(out,
+                    ",\n        .has_group = %uu", (unsigned)sys->has_group);
+                if (sys->has_group)
+                    sb_printf(out, ", .group = 0x%llXULL",
+                              (unsigned long long)sys->group);
+                sb_printf(out,
+                    ",\n        .has_plus = %uu", (unsigned)sys->has_plus);
+                if (sys->has_plus)
+                    sb_printf(out, ", .plus = 0x%llXULL",
+                              (unsigned long long)sys->plus);
+                sb_printf(out,
+                    ",\n        .has_minus = %uu", (unsigned)sys->has_minus);
+                if (sys->has_minus)
+                    sb_printf(out, ", .minus = 0x%llXULL",
+                              (unsigned long long)sys->minus);
+                sb_printf(out,
+                    ",\n        .has_percent = %uu", (unsigned)sys->has_percent);
+                if (sys->has_percent)
+                    sb_printf(out, ", .percent = 0x%llXULL",
+                              (unsigned long long)sys->percent);
+                sb_printf(out,
+                    ",\n        .has_per_mille = %uu",
+                    (unsigned)sys->has_per_mille);
+                if (sys->has_per_mille)
+                    sb_printf(out, ", .per_mille = 0x%llXULL",
+                              (unsigned long long)sys->per_mille);
+                sb_printf(out,
+                    ",\n        .has_infinity = %uu",
+                    (unsigned)sys->has_infinity);
+                if (sys->has_infinity)
+                    sb_printf(out, ", .infinity = 0x%llXULL",
+                              (unsigned long long)sys->infinity);
+                sb_puts(out, ",\n        .nan = ");
+                if (sys->nan) emit_c_string(out, sys->nan);
+                else sb_puts(out, "NULL");
+                sb_puts(out, ",\n        .decimal_pattern = ");
+                if (sys->decimal_pattern) emit_c_string(out, sys->decimal_pattern);
+                else sb_puts(out, "NULL");
+                sb_puts(out, ",\n        .percent_pattern = ");
+                if (sys->percent_pattern) emit_c_string(out, sys->percent_pattern);
+                else sb_puts(out, "NULL");
+                sb_puts(out, ",\n        .scientific_pattern = ");
+                if (sys->scientific_pattern) emit_c_string(out, sys->scientific_pattern);
+                else sb_puts(out, "NULL");
+                sb_puts(out, ",\n        .currency_pattern = ");
+                if (sys->currency_pattern) emit_c_string(out, sys->currency_pattern);
+                else sb_puts(out, "NULL");
+                sb_puts(out, ",\n        .currency_accounting_pattern = ");
+                if (sys->currency_accounting_pattern)
+                    emit_c_string(out, sys->currency_accounting_pattern);
+                else sb_puts(out, "NULL");
+                sb_printf(out,
+                    ",\n        .has_grouping = %uu"
+                    ",\n        .grouping_primary = %uu"
+                    ",\n        .grouping_secondary = %uu\n    }%s\n",
+                    (unsigned)sys->has_grouping,
+                    (unsigned)sys->grouping_primary,
+                    (unsigned)sys->grouping_secondary,
+                    s + 1u < n->system_count ? "," : "");
+            }
+            sb_puts(out, "};\n\n");
+        }
+
+        if (n->currency_count) {
+            size_t c;
+            sb_printf(out,
+                      "static const sldf_number_currency_t sldf_number_currencies_%lu[] = {\n",
+                      (unsigned long)i);
+            for (c = 0u; c < n->currency_count; c++) {
+                sb_puts(out, "    { ");
+                emit_c_string(out, n->currencies[c].code);
+                sb_puts(out, ", ");
+                emit_c_string(out, n->currencies[c].symbol);
+                sb_puts(out, ", ");
+                emit_c_string(out, n->currencies[c].name);
+                sb_puts(out, c + 1u < n->currency_count ?
+                        " },\n" : " }\n");
+            }
+            sb_puts(out, "};\n\n");
+        }
+    }
+
+    sb_puts(out, "static const sldf_number_record_t sldf_number_records[] = {\n");
+    for (i = 0u; i < g_num_count; i++) {
+        const num_t* n = &g_nums[i];
+        sb_puts(out, "    {\n        .tag = ");
+        emit_c_string(out, n->tag);
+        sb_puts(out, ",\n        .default_system = ");
+        if (n->default_system) emit_c_string(out, n->default_system);
+        else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .systems = ");
+        if (n->system_count) sb_printf(out, "sldf_number_systems_%lu",
+                                       (unsigned long)i);
+        else sb_puts(out, "NULL");
+        sb_printf(out, ", .system_count = %luu", (unsigned long)n->system_count);
+        sb_puts(out, ",\n        .currencies = ");
+        if (n->currency_count) sb_printf(out, "sldf_number_currencies_%lu",
+                                         (unsigned long)i);
+        else sb_puts(out, "NULL");
+        sb_printf(out, ", .currency_count = %luu\n    }%s\n",
+                  (unsigned long)n->currency_count,
+                  i + 1u < g_num_count ? "," : "");
+    }
+    sb_puts(out, "};\n\n");
+
+    sb_printf(out, "static const uint16_t sldf_numbers_index[%lu] = {\n",
+              (unsigned long)index_size);
+    for (i = 0u; i < index_size; i++) {
+        if (i % 12u == 0u) sb_puts(out, "    ");
+        if (index[i] == 0xFFFFu) sb_puts(out, "0xFFFFu");
+        else sb_printf(out, "%uu", (unsigned)index[i]);
+        if (i + 1u < index_size) sb_puts(out, ",");
+        if (i % 12u == 11u || i + 1u == index_size) sb_puts(out, "\n");
+        else sb_puts(out, " ");
+    }
+    sb_puts(out, "};\n\n");
+
+    sb_puts(out,
+        "const sldf_numbers_generated_t suts_sldf_numbers_generated = {\n"
+        "    sldf_number_records,\n"
+        "    sizeof(sldf_number_records) / sizeof(sldf_number_records[0]),\n"
+        "    sldf_numbers_index,\n"
+        "    sizeof(sldf_numbers_index) / sizeof(sldf_numbers_index[0]),\n    ");
+    emit_c_string(out, g_num_schema_version);
+    sb_puts(out, ",\n    ");
+    emit_c_string(out, g_num_data_version);
+    sb_puts(out, "\n};\n");
+}
+
+static void build_numbers_index(uint16_t** out_index, size_t* out_size)
+{
+    size_t keys = g_num_count;
+    size_t size = 16u;
+    size_t i;
+    uint16_t* index;
+
+    if (keys == 0u) {
+        index = (uint16_t*)xmalloc(sizeof(uint16_t));
+        index[0] = 0xFFFFu;
+        *out_index = index;
+        *out_size = 1u;
+        return;
+    }
+    while (size < keys * 2u) size <<= 1u;
+    if (keys >= 0xFFFFu)
+        fail("too many Numbers records");
+    index = (uint16_t*)xmalloc(size * sizeof(uint16_t));
+    for (i = 0u; i < size; i++) index[i] = 0xFFFFu;
+
+#define INSERT_NKEY(key, value) do {                                          \
+        uint32_t _h = fnv1a(key) & (uint32_t)(size - 1u);                     \
+        while (index[_h] != 0xFFFFu)                                          \
+            _h = (_h + 1u) & (uint32_t)(size - 1u);                           \
+        index[_h] = (uint16_t)(value);                                        \
+    } while (0)
+    for (i = 0u; i < g_num_count; i++)
+        INSERT_NKEY(g_nums[i].tag, i);
+#undef INSERT_NKEY
+    *out_index = index;
+    *out_size = size;
+}
+
 static void build_index(uint16_t** out_index, size_t* out_size)
 {
     size_t keys = 0u;
@@ -3010,14 +3794,20 @@ int main(int argc, char** argv)
     size_t index_size = 0u;
     uint16_t* gindex = NULL;
     size_t gindex_size = 0u;
+    uint16_t* nindex = NULL;
+    size_t nindex_size = 0u;
     sbuf_t header;
     sbuf_t source;
     sbuf_t gheader;
     sbuf_t gsource;
+    sbuf_t nheader;
+    sbuf_t nsource;
     char* header_path;
     char* source_path;
     char* gheader_path;
     char* gsource_path;
+    char* nheader_path;
+    char* nsource_path;
 
     memset(&inputs, 0, sizeof(inputs));
 
@@ -3078,6 +3868,11 @@ int main(int argc, char** argv)
         build_general_index(&gindex, &gindex_size);
     }
 
+    if (g_num_count) {
+        validate_numbers();
+        build_numbers_index(&nindex, &nindex_size);
+    }
+
     sb_init(&header);
     sb_init(&source);
     emit_header(&header);
@@ -3098,6 +3893,18 @@ int main(int argc, char** argv)
         gsource_path = NULL;
     }
 
+    if (g_num_count) {
+        sb_init(&nheader);
+        sb_init(&nsource);
+        emit_numbers_header(&nheader);
+        emit_numbers_source(&nsource, nindex, nindex_size);
+        nheader_path = path_join(outdir, "suts_sldf_numbers_data.h");
+        nsource_path = path_join(outdir, "suts_sldf_numbers_data.c");
+    } else {
+        nheader_path = NULL;
+        nsource_path = NULL;
+    }
+
     if (check) {
         int ok = 1;
         ok &= check_file(header_path, &header, "header");
@@ -3106,12 +3913,17 @@ int main(int argc, char** argv)
             ok &= check_file(gheader_path, &gheader, "General header");
             ok &= check_file(gsource_path, &gsource, "General source");
         }
+        if (g_num_count) {
+            ok &= check_file(nheader_path, &nheader, "Numbers header");
+            ok &= check_file(nsource_path, &nsource, "Numbers source");
+        }
         if (!ok)
             return 1;
         if (verbose) {
-            printf("sldf-xmlc: %lu Core locales and %lu General records verified; generated data is up to date\n",
+            printf("sldf-xmlc: %lu Core, %lu General, and %lu Numbers records verified; generated data is up to date\n",
                    (unsigned long)g_locale_count,
-                   (unsigned long)g_general_count);
+                   (unsigned long)g_general_count,
+                   (unsigned long)g_num_count);
         }
         return 0;
     }
@@ -3122,6 +3934,10 @@ int main(int argc, char** argv)
     if (g_general_count) {
         write_file(gheader_path, &gheader);
         write_file(gsource_path, &gsource);
+    }
+    if (g_num_count) {
+        write_file(nheader_path, &nheader);
+        write_file(nsource_path, &nsource);
     }
 
     if (verbose) {

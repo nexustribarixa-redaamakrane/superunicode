@@ -87,6 +87,11 @@ context-capitalization *requests* — keyed by Core tags and inherited through
 the Core parent chain. Segmentation, grammatical features, locale transforms,
 and full CLDR Part 2 are explicitly **not** claimed; see §11.5.
 
+Phase 3 (Numbers, §12) adds a separate compiled Numbers module — sparse
+per-locale numbering-system symbols, digits, inherited patterns, grouping,
+currency display data, basic formatting, plural categories, and validation.
+Full CLDR Part 3 conformance is **not** claimed; see §12.5.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -875,7 +880,7 @@ NULL means no inherited entry.
   emitted value must still fit `cap`. Unknown `display_locale` yields
   `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8
   read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
-- Phase 3+ (Numbers, Dates, Collation, Supplemental, Keyboards, Person Names,
+- Phase 4+ (Dates, Collation, Supplemental, Keyboards, Person Names,
   MessageFormat) are not started; no directories are created.
 
 ### 11.6 Negative tests
@@ -886,6 +891,191 @@ dataset, must be rejected: `unknown_general_locale`, `duplicate_general_name`,
 `bad_list_pattern`. Positive coverage:
 `tests/test_suts_sldf_general.c`; `unified/test_unified.c` includes
 `suts/suts_sldf_general.h`. (`sldf_general_registry_validate`.)
+
+---
+
+## 12. Phase 3 — Numbers
+
+Phase 3 adds a **separate Numbers module** (`suts_sldf_numbers`) in
+`include/suts/suts_sldf_numbers.h`, `src/suts/suts_sldf_numbers.c`, generated
+`src/suts/generated/suts_sldf_numbers_data.{c,h}`, XML schema
+`data/sldf/schema/sldf-numbers-1.0.xsd`, and sparse XML locales in
+`data/sldf/numbers/`. Phase 1 Core, Phase 2 General, legacy `sldf_locale_t`
+numeric fields, and their generated data are unchanged. Runtime output uses
+**`sucs_ex_char_t`**, not narrow `char`, preserving SuperUnicode codepoints;
+UTF-8 appears only in offline XML/generated read-only display strings.
+
+### 12.1 XML vocabulary
+
+Namespace `urn:superunicode:sldf:numbers:1.0`; document element `sldf-dataset`
+with `schema-version="1.0"`, `data-version`, optional `generator`. `<locale>`
+`id` must name a compiled Core tag. Data is sparse; each facet independently
+inherits through the Core parent chain. `<system>` `id` selects a numbering
+system inside the matching locale/system inheritance; `<default-system
+value="latn"/>` selects a locale's default.
+
+```xml
+<locale id="de">
+  <default-system value="latn"/>
+  <system id="latn">
+    <digits value="U+0030 ... U+0039"/>      <!-- exactly ten U+XXXX -->
+    <symbols decimal="," group="." plus-sign="+" minus-sign="-"
+             percent="%" per-mille="‰" infinity="∞" nan="NaN"/>
+    <formats decimal="#,##0.###" percent="#,##0.##%" scientific="#E0"
+             currency="¤ #,##0.00" currency-accounting="(¤ #,##0.00)"/>
+    <grouping primary="3" secondary="3"/>
+  </system>
+  <currency code="EUR" symbol="€" name="Euro"/>
+</locale>
+```
+
+Symbols accept raw UTF-8, a single codepoint, or `U+XXXX`. All attributes are
+optional except `system id`, `digits value`, `currency code`, and complete
+`grouping`. If `currency symbol`/`name` are absent, symbol falls back to the
+currency code and name falls back to symbol. `formats` `decimal`, `percent`,
+`scientific`, `currency`, `currency-accounting` inherit independently. Format
+patterns use CLDR-shaped `#`, `0`, `,`, `.`, `;`, `%`, `‰`, `¤`, `E`; **not**
+`{0}`. `¤`, `¤¤`, `¤¤¤` select symbol, code, name. A `;` separates positive
+and negative patterns; negative input uses the negative half when present,
+otherwise an inherited `minus-sign`. `%` scales by 100; `‰` scales by 1000.
+
+### 12.2 Generated C and offline compilation
+
+`sldf-xmlc` dispatches `sldf-dataset` by namespace; Numbers files are read only
+on the build host. It validates shape, attributes, Core keys, duplicate locales
+/ systems / currencies, exactly ten inadmissible-free codepoints (via `U+XXXX`
+syntax), printable XML, grouping ranges, required formatting placeholders, and
+schema/data version agreement. It emits deterministic records sorted by Core
+tag, number-system id, currency code; sorted symbols; read-only strings;
+FNV-1a canonical-tag index; version metadata.
+
+```c
+typedef struct { /* sldf_numbers_generated_t */
+    const sldf_number_record_t* records; size_t record_count;
+    const uint16_t* index;               size_t index_size;
+    const char* schema_version;          const char* data_version;
+} sldf_numbers_generated_t;
+extern const sldf_numbers_generated_t suts_sldf_numbers_generated;
+```
+
+The per-record type is `sldf_number_record_t`; per-system type is
+`sldf_number_system_t`; `digits[10]`, symbols, patterns, grouping, and
+`sldf_number_currency_t` are immutable. `sldf-generate`,
+`test_sldf_xmlc_generated`, `sldf-xmlc`, and `--check` cover Core + General +
+Numbers. Negative fixtures under `tests/sldf_xmlc/invalid_numbers/` reject
+unknown Core keys, duplicate systems, bad digits, bad percent patterns, and
+bad currencies. Regenerate/check:
+
+```sh
+sldf-xmlc -o src/suts/generated data/sldf
+sldf-xmlc --check -o src/suts/generated data/sldf
+```
+
+### 12.3 Runtime API
+
+Freestanding C99; no XML; no file access; no allocation; no binary floating
+point; no `malloc`. Lookup: `sldf_numbers_record`, `sldf_numbers_record_at`,
+`sldf_numbers_registry_count`, `sldf_numbers_version_string`,
+`sldf_numbers_data_version`, `sldf_numbers_schema_version`. Inherited system
+facets: `sldf_numbers_default_system`, `sldf_numbers_digits`,
+`sldf_numbers_decimal_separator`, `sldf_numbers_group_separator`,
+`sldf_numbers_plus_sign`, `sldf_numbers_minus_sign`, `sldf_numbers_percent_sign`,
+`sldf_numbers_per_mille_sign`, `sldf_numbers_infinity`, `sldf_numbers_nan`,
+`sldf_numbers_decimal_pattern`, `sldf_numbers_percent_pattern`,
+`sldf_numbers_scientific_pattern`, `sldf_numbers_currency_pattern`,
+`sldf_numbers_currency_accounting_pattern`, `sldf_numbers_grouping`. Currency:
+`sldf_numbers_currency`, `sldf_numbers_currency_symbol`,
+`sldf_numbers_currency_name`. Core aliases and truncation/root inheritance are
+supported; unknown components return NULL / NOT_FOUND and are not invented.
+
+Formatting output functions share `(locale, number_system, value, ..., out,
+cap, out_len)`. `number_system=NULL` uses inherited default. `value` is a
+canonical plain decimal literal (`[+/-] digits [.digits]`, at least one digit;
+no exponent, locale digits, NaN, infinity, rounding input markers). `out` is a
+caller buffer of `cap` `sucs_ex_char_t` slots including NUL; `out_len`, when
+non-NULL, receives output codepoints excluding NUL. Status `OK`, `INVALID_ARG`,
+`BAD_TAG`, `NOT_FOUND`, `OVERFLOW`. Functions:
+
+- `sldf_numbers_format_decimal` — inherited `decimal_pattern`.
+- `sldf_numbers_format_percent` — inherited `percent_pattern`, value × 100.
+- `sldf_numbers_format_currency` — inherited `currency_pattern`, localized
+  symbol/name + `currency_code`; no rate conversion; `currency_code` required.
+- `sldf_numbers_format_currency_accounting` — inherited
+  `currency_accounting_pattern`, falling back to `currency_pattern`.
+- `sldf_numbers_format_scientific` — basic inherited `scientific_pattern`
+  scientific output (`1E3`, `1E-3`; `E0` / `0.###E0`-style family; exponent
+  plus/minus; **no full CLDR rounding**).
+- `sldf_numbers_format_integer` — `long long` convenience through decimal.
+- `sldf_numbers_plural(locale, value)` — canonical integer cardinal category
+  `ZERO`, `ONE`, `TWO`, `FEW`, `MANY`, `OTHER`. Shipped integer rules:
+  default + English-like `ONE`, French `0/1`, Arabic `ZERO/ONE/TWO/FEW/MANY`,
+  Russian `ONE/FEW/MANY`, no-category Japanese/Chinese/Korean/Thai; malformed,
+  fractional, negative? (integer sign accepted; magnitude used), and
+  unclassified values return `OTHER`. (Negative integer operands use `n=abs`.)
+- `sldf_numbers_registry_validate(out)` — sorted records/systems/currencies,
+  fields, patterns presence, grouping, index, generated invariants.
+
+### 12.4 What is complete, partial, unsupported, deferred
+
+**Completed.** Numeric `latn`, `arab`, `arabext`, `deva`, `fullwide`, plus
+`arab`/`arabext` output, numeric `hanidec` is **not** shipped; ten `sucs_ex_char_t`
+digits; localized decimal/group/plus/minus/percent/per-mille/infinity/NaN
+symbol data; `nan` string; format patterns; positive/negative; integer and
+fractional minimums; `#`/`0`; grouping; `max_frac` is parsed but **not used
+for rounding**; `min_int`, `min_frac`, `grouping` applied. Locale/system fields
+sparse + inherited. Basic decimal, integer, percent, currency, accounting,
+scientific, listed plural. Currency `USD`, `EUR`, `GBP`, `JPY`, `CNY`, `EGP`
+plus `symbol`, `name`; per-locale overrides. `sldf_number_system_kind_t`
+reserves numeric. XML schema/data/compiler/generated C/runtime/tests/docs.
+**No CLDR conformance claim.**
+
+**Partial.** Number systems implemented are numeric only; shipped coverage is
+small. Symbols subset excludes `list`, `currencyDecimal`, `currencyGroup`,
+`timeSeparator`, `approximately`, `superscriptingExponent`, `patternDigit`,
+`zeroDigit`, separate `exponential`, and alternate NaN/Infinity output forms.
+Patterns implement basic CLDR-shaped rendering; `max_frac` **rounding**,
+`min_int` padding exists but full CLDR pattern grammar, quoted literals,
+prefix/suffix scientific literals, affix spacing, `formatLength`, `pattern`
+count/width variants, `pattern` `rtl`, `pad`, `positivePrefix`, and
+`negativePrefix` are deferred. Currency implemented only simple `symbol` /
+`name` + inherited `¤` patterns; CLDR `count`, `displayName` plural variants,
+`symbol-alt-narrow`, `symbol-alt-formal`, `symbol-alt-variant`, per-currency
+format overrides, `currencyMatch`, `surroundingMatch`, `insertBetween`, and
+cash/digital rounding deferred. Percent/scientific `count`, `alt`, `style`,
+`context`, `ordinal`, `narrow`, `short`, `long`, `approx`, `format` variants
+deferred. Grouping implemented primary/secondary but pattern inference is
+smaller than full CLDR.
+
+**Unsupported / deferred.** Algorithmic numbering systems (`rules`, `latn`-
+alternative traditional Chinese/Roman/Ethiopic/Coptic etc.); `type="algorithmic"`;
+`numberSystem` alias `native`, `traditional`, `finance`, `nu=...`; UnicodeSet
+digits; digit substitution; bidi rendering; Unicode NaN output formatting;
+rounding modes (`halfEven`, `halfUp`, ...), `roundingIncrement`, significant
+digits (`@`), `*`, `+`, `!`, `'` quoting, `E+`, exponent padding nuance,
+`superscriptingExponent`, plural-selected patterns; arbitrary input exponent /
+`NaN` / infinity; **RBNF** (rule-based number formatting); spellout, ordinal
+word, number-to-words, `@` patterns; full CLDR plural-rule expressions,
+ordinals, ranges, fractional operands, `c`/`e`/`v`/`w`/`f`/`i`, CLDR
+samples, `pluralRanges`; currency rate conversion, territory currency
+derivation, supplemental currency data, cash rounding; relative numbers;
+compact/short/long numbers; `rbnf`; CLDR `aliases`, supplemental inheritance,
+`numberingSystem` references across documents; `symbols` `numberSystem`
+attribute; `formats` `numberSystem` attribute; CLDR XML import.
+
+### 12.5 Known limitations and verification
+
+Shipped locales are root + English (+ `en-US`,`en-GB`) + German + French +
+Arabic (+ `ar-EG`) + Japanese + Chinese, illustrative not full CLDR. Exact
+formatting output shown by tests, not CLDR conformance. No hidden dynamic
+loading. `format_decimal` does not round/truncate source fractional precision;
+pattern maximum-fraction constraints are incomplete. `format_scientific` is a
+basic renderer, not full CLDR scientific rounding. `format_locale`, etc. in
+Phase 2 are unaffected. No Phase 4+ directories.
+
+Positive coverage `tests/test_suts_sldf_numbers.c`; rejection coverage listed
+above; `unified/test_unified.c` includes `suts/suts_sldf_numbers.h`. Verify
+full build + `ctest`, `verify-docs`, `sldf-xmlc --check`, strict C99
+freestanding compilation, regression with Core + General + Numbers.
 
 ---
 

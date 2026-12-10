@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SUTS-003 SLDF — Phase 3 Numbers schema, version 1.0. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:numbers:1.0"
+           xmlns="urn:superunicode:sldf:numbers:1.0"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:simpleType name="coreTagType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="root|[A-Za-z]{2,8}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*"/>
+      <xs:maxLength value="63"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="systemIdType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z][A-Za-z0-9]{0,31}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="codepointListType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="([Uu]\+[0-9A-Fa-f]{1,8}|[\x20-\x7E])(.*)"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="sldf-dataset">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="locale" minOccurs="1" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="schema-version" use="required">
+        <xs:simpleType>
+          <xs:restriction base="xs:string"><xs:pattern value="1\.[0-9]+"/></xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="data-version" use="required">
+        <xs:simpleType>
+          <xs:restriction base="xs:string"><xs:pattern value="[0-9]+\.[0-9]+(\.[0-9]+)?"/></xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="generator" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="locale">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="default-system" minOccurs="0"/>
+        <xs:element ref="system" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="currency" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="id" type="coreTagType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="default-system">
+    <xs:complexType>
+      <xs:attribute name="value" type="systemIdType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="system">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="digits" minOccurs="0"/>
+        <xs:element ref="symbols" minOccurs="0"/>
+        <xs:element ref="formats" minOccurs="0"/>
+        <xs:element ref="grouping" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="id" type="systemIdType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="digits">
+    <xs:complexType>
+      <xs:attribute name="value" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="symbols">
+    <xs:complexType>
+      <xs:attribute name="decimal" type="xs:string" use="optional"/>
+      <xs:attribute name="group" type="xs:string" use="optional"/>
+      <xs:attribute name="plus-sign" type="xs:string" use="optional"/>
+      <xs:attribute name="minus-sign" type="xs:string" use="optional"/>
+      <xs:attribute name="percent" type="xs:string" use="optional"/>
+      <xs:attribute name="per-mille" type="xs:string" use="optional"/>
+      <xs:attribute name="infinity" type="xs:string" use="optional"/>
+      <xs:attribute name="nan" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="formats">
+    <xs:complexType>
+      <xs:attribute name="decimal" type="xs:string" use="optional"/>
+      <xs:attribute name="percent" type="xs:string" use="optional"/>
+      <xs:attribute name="scientific" type="xs:string" use="optional"/>
+      <xs:attribute name="currency" type="xs:string" use="optional"/>
+      <xs:attribute name="currency-accounting" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="grouping">
+    <xs:complexType>
+      <xs:attribute name="primary" type="xs:positiveInteger" use="required"/>
+      <xs:attribute name="secondary" type="xs:positiveInteger" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="currency">
+    <xs:complexType>
+      <xs:attribute name="code" type="xs:string" use="required"/>
+      <xs:attribute name="symbol" type="xs:string" use="optional"/>
+      <xs:attribute name="name" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

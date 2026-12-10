@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative: currency codes are three-letter identifiers. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:numbers:1.0"
+              schema-version="1.0" data-version="1.0">
+  <locale id="root"><currency code="USDX" symbol="$"/></locale>
+</sldf-dataset>

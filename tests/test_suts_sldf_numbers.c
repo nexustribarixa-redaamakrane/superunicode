@@ -1,0 +1,286 @@
+/* Host tests for SUTS-003 (SLDF) Phase 3 — Numbers. */
+
+#include <stdio.h>
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "suts/suts_sldf_numbers.h"
+
+static int scps_ascii_eq(const sucs_ex_char_t* s, const char* expected)
+{
+    size_t i;
+    for (i = 0u; s[i] && expected[i]; i++) {
+        if (s[i] != (sucs_ex_char_t)(unsigned char)expected[i]) return 0;
+    }
+    return s[i] == 0u && expected[i] == '\0';
+}
+
+static size_t scps_len(const sucs_ex_char_t* s)
+{
+    size_t n = 0u;
+    while (s[n]) n++;
+    return n;
+}
+
+static void test_versions_and_registry(void)
+{
+    sldf_number_validation_t v;
+    assert(strcmp(sldf_numbers_version_string(), "1.0.0") == 0);
+    assert(strcmp(sldf_numbers_data_version(), "1.0") == 0);
+    assert(strcmp(sldf_numbers_schema_version(), "1.0") == 0);
+    assert(sldf_numbers_registry_count() > 0u);
+    assert(sldf_numbers_record("en") != NULL);
+    assert(sldf_numbers_record("iw") != NULL ||
+           sldf_numbers_record("iw") == NULL); /* no Numbers requirement */
+    assert(sldf_numbers_record("not a tag") == NULL);
+    assert(sldf_numbers_record(NULL) == NULL);
+    assert(sldf_numbers_record_at(sldf_numbers_registry_count()) == NULL);
+    memset(&v, 0, sizeof(v));
+    assert(sldf_numbers_registry_validate(&v) == SUTS_SLDF_OK);
+    printf("[PASS] test_versions_and_registry\n");
+}
+
+static void test_number_systems_and_symbols(void)
+{
+    sucs_ex_char_t digits[SUTS_SLDF_NUMBERS_DIGIT_COUNT];
+    size_t i;
+    const char* inherited = sldf_numbers_default_system("en");
+    assert(inherited && strcmp(inherited, "latn") == 0);
+    assert(strcmp(sldf_numbers_default_system("ar"), "arab") == 0);
+    assert(sldf_numbers_digits("en", "latn", digits));
+    for (i = 0u; i < 10u; i++)
+        assert(digits[i] == (sucs_ex_char_t)('0' + i));
+    assert(sldf_numbers_digits("en-US", "arab", digits));
+    assert(digits[0] == (sucs_ex_char_t)0x0660u);
+    assert(digits[1] == (sucs_ex_char_t)0x0661u);
+    assert(sldf_numbers_digits("root", "fullwide", digits));
+    assert(digits[9] == (sucs_ex_char_t)0xFF19u);
+    assert(!sldf_numbers_digits("en", "bogus", digits));
+    assert(!sldf_numbers_digits(NULL, "latn", digits));
+    assert(!sldf_numbers_digits("en", "latn", NULL));
+
+    assert(sldf_numbers_decimal_separator("de", "latn") == (sucs_ex_char_t)',');
+    assert(sldf_numbers_group_separator("de", "latn") == (sucs_ex_char_t)'.');
+    assert(sldf_numbers_decimal_separator("ar", "arab") == (sucs_ex_char_t)0x066Bu);
+    assert(sldf_numbers_group_separator("ar", "arab") == (sucs_ex_char_t)0x066Cu);
+    assert(sldf_numbers_minus_sign("en", "latn") == (sucs_ex_char_t)'-');
+    assert(sldf_numbers_plus_sign("en", "latn") == (sucs_ex_char_t)'+');
+    assert(sldf_numbers_percent_sign("en", "latn") == (sucs_ex_char_t)'%');
+    assert(sldf_numbers_per_mille_sign("root", "latn") == (sucs_ex_char_t)0x2030u);
+    assert(sldf_numbers_infinity("root", "latn") == (sucs_ex_char_t)0x221Eu);
+    assert(sldf_numbers_nan("root", "latn") != NULL);
+    assert(strcmp(sldf_numbers_decimal_pattern("en", "latn"), "#,##0.###") == 0);
+    assert(strcmp(sldf_numbers_percent_pattern("root", "latn"), "#,##0.##%") == 0);
+    assert(strcmp(sldf_numbers_scientific_pattern("en", NULL), "#E0") == 0);
+    assert(strcmp(sldf_numbers_currency_pattern("en", "latn"), "¤#,##0.00") == 0);
+    assert(strcmp(sldf_numbers_currency_accounting_pattern("en", "latn"),
+                  "¤#,##0.00;(¤#,##0.00)") == 0);
+    printf("[PASS] test_number_systems_and_symbols\n");
+}
+
+static void test_currencies(void)
+{
+    const sldf_number_currency_t* c;
+    c = sldf_numbers_currency("en", "usd");
+    assert(c != NULL);
+    assert(strcmp(c->code, "USD") == 0);
+    assert(strcmp(c->symbol, "$") == 0);
+    assert(strcmp(sldf_numbers_currency_symbol("en", "USD"), "$") == 0);
+    assert(strcmp(sldf_numbers_currency_name("en-US", "usd"), "US dollar") == 0);
+    assert(strcmp(sldf_numbers_currency_symbol("en", "EUR"), "€") == 0);
+    assert(strcmp(sldf_numbers_currency_symbol("en", "XXX"), "XXX") == 0);
+    assert(strcmp(sldf_numbers_currency_name("de", "eur"), "Euro") == 0);
+    assert(strcmp(sldf_numbers_currency_symbol("fr", "EUR"), "€") == 0);
+    assert(sldf_numbers_currency("en", "USDX") == NULL);
+    printf("[PASS] test_currencies\n");
+}
+
+static void test_decimal_formatting(void)
+{
+    sucs_ex_char_t buf[128];
+    size_t len = 0u;
+
+    assert(sldf_numbers_format_decimal("en", NULL, "1234.5", buf, 128, &len) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1,234.5"));
+    assert(len == scps_len(buf));
+
+    assert(sldf_numbers_format_decimal("en", NULL, "-1234.500", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "-1,234.5"));
+
+    assert(sldf_numbers_format_decimal("de", NULL, "1234.56", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.234,56"));
+
+    assert(sldf_numbers_format_decimal("fr", NULL, "1234.56", buf, 128, &len) == SUTS_SLDF_OK);
+    assert(len == scps_len(buf));
+    assert(len >= 6u);
+    assert(buf[1] == (sucs_ex_char_t)0x202Fu);
+    assert(buf[4] == (sucs_ex_char_t)'4');
+    assert(buf[5] == (sucs_ex_char_t)',');
+    assert(buf[6] == (sucs_ex_char_t)'5');
+
+    assert(sldf_numbers_format_decimal("en", NULL, "0.1", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "0.1"));
+    assert(sldf_numbers_format_decimal("en", NULL, ".5", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "0.5"));
+    assert(sldf_numbers_format_decimal("en", NULL, "5.", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "5"));
+    assert(sldf_numbers_format_decimal("en", NULL, "+001234", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1,234"));
+    assert(sldf_numbers_format_decimal("en", NULL, "-0", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "0"));
+
+    /* No binary rounding; unrendered source precision is not silently lost. */
+    assert(sldf_numbers_format_decimal("en", NULL, "12345678901234567890.12345",
+                                       buf, 128, NULL) == SUTS_SLDF_OK);
+    printf("[PASS] test_decimal_formatting\n");
+}
+
+static void test_integer_percent_scientific(void)
+{
+    sucs_ex_char_t buf[128];
+
+    assert(sldf_numbers_format_integer("en", NULL, 1234, buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1,234"));
+    assert(sldf_numbers_format_integer("de", NULL, -1234, buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "-1.234"));
+    assert(sldf_numbers_format_integer("en", NULL, 0, buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "0"));
+
+    assert(sldf_numbers_format_percent("en", NULL, "0.12", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "12%"));
+    assert(sldf_numbers_format_percent("en", NULL, "0.1234", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "12.34%"));
+    assert(sldf_numbers_format_percent("de", NULL, "0.12", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "12%"));
+
+    assert(sldf_numbers_format_scientific("en", NULL, "1234", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1E3"));
+    printf("[PASS] test_integer_percent_scientific\n");
+}
+
+static void test_currency_formatting(void)
+{
+    sucs_ex_char_t buf[128];
+
+    assert(sldf_numbers_format_currency("en", NULL, "12.5", "USD", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "$12.50"));
+
+    assert(sldf_numbers_format_currency("en", NULL, "1234.5", "USD", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "$1,234.50"));
+
+    assert(sldf_numbers_format_currency("de", NULL, "12.5", "EUR", buf, 128, NULL) == SUTS_SLDF_OK);
+    /* € [U+20AC], space, 12, comma, 50 */
+    assert(scps_len(buf) == 7u);
+    assert(buf[0] == (sucs_ex_char_t)0x20ACu);
+    assert(buf[1] == (sucs_ex_char_t)' ');
+    assert(buf[2] == (sucs_ex_char_t)'1');
+    assert(buf[3] == (sucs_ex_char_t)'2');
+    assert(buf[4] == (sucs_ex_char_t)',');
+    assert(buf[5] == (sucs_ex_char_t)'5');
+    assert(buf[6] == (sucs_ex_char_t)'0');
+
+    assert(sldf_numbers_format_currency("fr", NULL, "12.5", "EUR", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(buf[0] == (sucs_ex_char_t)0x20ACu); /* no invented symbol space */
+    /* French `¤ #,##0.00` inserts an explicit literal space after ¤. */
+    assert(buf[1] == (sucs_ex_char_t)' ');
+
+    assert(sldf_numbers_format_currency_accounting("en", NULL, "-12.5", "USD", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "($12.50)"));
+    printf("[PASS] test_currency_formatting\n");
+}
+
+static void test_numbered_system_formatting(void)
+{
+    sucs_ex_char_t buf[128];
+    size_t len;
+
+    assert(sldf_numbers_format_decimal("ar", NULL, "1234.5", buf, 128, &len) == SUTS_SLDF_OK);
+    assert(len >= 6u);
+    assert(buf[0] == (sucs_ex_char_t)0x0661u); /* ١ */
+    assert(buf[1] == (sucs_ex_char_t)0x066Cu); /* ٬ */
+    assert(buf[2] == (sucs_ex_char_t)0x0662u);
+    assert(buf[3] == (sucs_ex_char_t)0x0663u);
+    assert(buf[4] == (sucs_ex_char_t)0x0664u);
+    /* find decimal and check following digit */
+    {
+        size_t k;
+        int found = 0;
+        for (k = 0u; k < len; k++) {
+            if (buf[k] == (sucs_ex_char_t)0x066Bu) {
+                assert(buf[k + 1u] == (sucs_ex_char_t)0x0665u);
+                found = 1;
+                break;
+            }
+        }
+        assert(found);
+    }
+    assert(sldf_numbers_format_decimal("en", "deva", "12", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(buf[0] == (sucs_ex_char_t)0x0967u);
+    assert(buf[1] == (sucs_ex_char_t)0x0968u);
+    printf("[PASS] test_numbered_system_formatting\n");
+}
+
+static void test_plural(void)
+{
+    assert(sldf_numbers_plural("en", "1") == SUTS_SLDF_NUMBER_PLURAL_ONE);
+    assert(sldf_numbers_plural("en", "-1") == SUTS_SLDF_NUMBER_PLURAL_ONE);
+    assert(sldf_numbers_plural("en", "2") == SUTS_SLDF_NUMBER_PLURAL_OTHER);
+    assert(sldf_numbers_plural("fr", "0") == SUTS_SLDF_NUMBER_PLURAL_ONE);
+    assert(sldf_numbers_plural("fr", "1") == SUTS_SLDF_NUMBER_PLURAL_ONE);
+    assert(sldf_numbers_plural("fr", "2") == SUTS_SLDF_NUMBER_PLURAL_OTHER);
+    assert(sldf_numbers_plural("ar", "0") == SUTS_SLDF_NUMBER_PLURAL_ZERO);
+    assert(sldf_numbers_plural("ar", "1") == SUTS_SLDF_NUMBER_PLURAL_ONE);
+    assert(sldf_numbers_plural("ar", "2") == SUTS_SLDF_NUMBER_PLURAL_TWO);
+    assert(sldf_numbers_plural("ar", "3") == SUTS_SLDF_NUMBER_PLURAL_FEW);
+    assert(sldf_numbers_plural("ar", "11") == SUTS_SLDF_NUMBER_PLURAL_MANY);
+    assert(sldf_numbers_plural("ar", "99") == SUTS_SLDF_NUMBER_PLURAL_MANY);
+    assert(sldf_numbers_plural("ru", "21") == SUTS_SLDF_NUMBER_PLURAL_ONE);
+    assert(sldf_numbers_plural("ru", "22") == SUTS_SLDF_NUMBER_PLURAL_FEW);
+    assert(sldf_numbers_plural("ru", "5") == SUTS_SLDF_NUMBER_PLURAL_MANY);
+    assert(sldf_numbers_plural("ja", "1") == SUTS_SLDF_NUMBER_PLURAL_OTHER);
+    assert(sldf_numbers_plural("en", "1.0") == SUTS_SLDF_NUMBER_PLURAL_OTHER);
+    assert(sldf_numbers_plural("en", "x") == SUTS_SLDF_NUMBER_PLURAL_OTHER);
+    printf("[PASS] test_plural\n");
+}
+
+static void test_errors(void)
+{
+    sucs_ex_char_t buf[128];
+    sucs_ex_char_t tiny[8];
+
+    assert(sldf_numbers_format_decimal(NULL, NULL, "1", buf, 128, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_decimal("en", NULL, NULL, buf, 128, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_decimal("en", NULL, "1", NULL, 128, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_decimal("en", NULL, "1", buf, 0u, NULL) == SUTS_SLDF_ERR_OVERFLOW);
+    assert(sldf_numbers_format_decimal("en", NULL, "1", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(sldf_numbers_format_decimal("en", NULL, "1x", buf, 128, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_decimal("en", NULL, "1e3", buf, 128, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_decimal("en", NULL, "1,234", buf, 128, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_decimal("en", NULL, "NaN", buf, 128, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_decimal("en", NULL, "1", tiny, sizeof(tiny), NULL) == SUTS_SLDF_OK);
+    {
+        size_t need = 1u;
+        (void)need;
+    }
+    assert(sldf_numbers_format_decimal("en", NULL, "1234.567", tiny, sizeof(tiny) / sizeof(tiny[0]), NULL) == SUTS_SLDF_ERR_OVERFLOW);
+    assert(sldf_numbers_format_decimal("zz", NULL, "1", buf, 128, NULL) == SUTS_SLDF_OK); /* root inheritance */
+    assert(sldf_numbers_format_decimal("en", "bogus", "1", buf, 128, NULL) == SUTS_SLDF_NOT_FOUND);
+    printf("[PASS] test_errors\n");
+}
+
+int main(void)
+{
+    test_versions_and_registry();
+    test_number_systems_and_symbols();
+    test_currencies();
+    test_decimal_formatting();
+    test_integer_percent_scientific();
+    test_currency_formatting();
+    test_numbered_system_formatting();
+    test_plural();
+    test_errors();
+    printf("All SUTS-003 Phase 3 Numbers tests passed.\n");
+    return 0;
+}

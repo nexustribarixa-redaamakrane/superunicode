@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sldf-dataset xmlns="urn:superunicode:sldf:numbers:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="en">
+    <system id="latn">
+      <formats decimal="#,##0.###" percent="#,##0.##%" scientific="#E0"
+               currency="¤#,##0.00" currency-accounting="¤#,##0.00;(¤#,##0.00)"/>
+    </system>
+  </locale>
+
+  <locale id="en-US">
+    <currency code="USD" symbol="$" name="US dollar"/>
+  </locale>
+
+  <locale id="en-GB">
+    <currency code="GBP" symbol="£" name="British pound"/>
+  </locale>
+</sldf-dataset>
