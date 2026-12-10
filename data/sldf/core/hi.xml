@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Hindi. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="hi" parent="root">
+    <identity language="hi"/>
+    <meta key="formatting" value="hi-IN"/>
+  </locale>
+
+  <locale id="hi-IN" parent="hi">
+    <identity language="hi" territory="IN"/>
+    <meta key="formatting" value="hi-IN"/>
+  </locale>
+</sldf-dataset>

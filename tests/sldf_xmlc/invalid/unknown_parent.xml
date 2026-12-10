@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative fixture: 'en' names a parent that is not in the dataset. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0">
+  <locale id="root">
+    <meta key="status" value="regular"/>
+  </locale>
+  <locale id="en" parent="xx">
+    <identity language="en"/>
+  </locale>
+</sldf-dataset>

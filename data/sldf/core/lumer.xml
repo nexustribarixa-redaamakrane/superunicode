@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Lumer (RNUR conlang). The source override replaces the
+     inherited reference source from root. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="lumer" parent="root">
+    <identity language="lumer"/>
+    <override key="source" value="conlang"/>
+    <meta key="formatting" value="lumer"/>
+  </locale>
+</sldf-dataset>

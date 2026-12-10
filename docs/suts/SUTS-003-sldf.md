@@ -4,7 +4,7 @@
 **Status:** Draft — Authoring
 **Scope:** Modular Technical Specification (locale data & formatting)
 **Applies To:** Base SUCS (Unicode Bridge, SCP, Native), ExtSUCS (unbounded arbitrary-precision plane), RCCR language and script subtags, the RNUR neography registry, SUCD property tables, SDF directional scopes, SUCA collation, the Native Math ExtSUCS space, system loggers, terminal drivers, the OpenWindows microkernel and shell
-**Last Updated:** 2026-10-19
+**Last Updated:** 2026-12-10
 
 ---
 
@@ -23,8 +23,8 @@ rules.
 a core kernel primitive of the OpenWindows microkernel. SLDF establishes a
 **binary-compiled, zero-allocation schema** for locale formatting data — number
 systems, date/time patterns, and collation seeds — that bypasses text-based
-markup in favour of fixed-size, byte-aligned memory layouts optimized for O(1)
-kernel execution. It is also styled the *System Locale Data Specification*; both
+markup at run time in favour of fixed-size, byte-aligned memory layouts
+optimized for O(1) kernel execution. It is also styled the *System Locale Data Specification*; both
 names denote this document.
 
 A subsystem requests formatting rules for a context by its **RCCR subtag**. The
@@ -35,9 +35,9 @@ in O(1) expected time.
 
 ### 1.1 OpenWindows kernel principles
 
-In keeping with OpenWindows kernel principles, SLDF ditches XML-style markup
-parsers, dynamic resource bundles, and heap-resident object trees. Instead, it
-defines a **compiled binary schema**: locale definitions are compiled to
+In keeping with OpenWindows kernel principles, SLDF ditches run-time XML-style
+markup parsers, dynamic resource bundles, and heap-resident object trees.
+Instead, it defines a **compiled binary schema**: locale definitions are compiled to
 immutable, statically-linked tables of fixed-size C structures. The kernel reads
 a decimal separator, a negative-sign placement, or a date order directly from a
 fixed memory offset. Lookup is a single probe of a fixed-size open-addressing
@@ -53,10 +53,12 @@ LDML analog, because the two systems differ in three structural ways:
 1. **Text-based markup vs. compiled binary structures.** LDML is an XML markup
    language. Interpreting a rule requires a text parser, a document or tree
    traversal, and dynamic string manipulation. A kernel primitive cannot afford
-   a markup parser at run time. SLDF discards markup entirely in favour of
-   byte-aligned, statically-compiled C structures (`sldf_numeric_format_t`,
-   `sldf_temporal_format_t`, `sldf_locale_t`) that sit directly in read-only
-   memory.
+   a markup parser at run time. SLDF keeps XML strictly on the build host: the
+   Phase 1 Core datasets under `data/sldf/` are compiled offline by
+   `sldf-xmlc` into byte-aligned, statically-linked C structures
+   (`sldf_numeric_format_t`, `sldf_temporal_format_t`, `sldf_locale_t`,
+   `sldf_locale_record_t`) that sit directly in read-only memory. The runtime
+   never parses XML, never opens a file, and never loads data dynamically.
 2. **Heap allocation vs. zero allocation.** LDML relies on dynamic memory
    allocation to build formatting patterns, fallback chains, and localized
    string caches on the fly. OpenWindows enforces a strict zero-allocation
@@ -72,16 +74,22 @@ LDML analog, because the two systems differ in three structural ways:
 Where this document shares vocabulary with LDML (decimal separator, currency
 position, date order), the requirements are normative for SLDF only.
 
+Phase 1 (Core, §10) adds a compiled locale-identity layer — canonical
+identifiers, metadata, aliases, inheritance, matching, and registration — while
+leaving the binary formatting blocks of §2 unchanged. The Core layer is also
+compiled from XML offline; both layers obey the same zero-allocation runtime
+contract.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
 |-----------|---------------------------|------------------------|
-| Representation | XML markup parsed into heap object trees | Fixed-size C structs in read-only memory |
+| Representation | XML markup parsed into heap object trees | XML compiled offline into fixed-size C structs in read-only memory |
 | Allocation | Dynamic patterns, fallback chains, caches built on the fly | Zero; static table + fixed index, no heap |
 | Scope | Application runtimes, editors, browsers | Kernel primitive: microkernel, loggers, terminal drivers |
 | Lookup | Resource-bundle resolution, often dynamic | RCCR subtag → FNV-1a → fixed open-addressing probe, O(1) |
-| Selection | BCP 47 language-range matching (multi-pass) | Exact normalized RCCR subtag key (O(1)) |
-| Fallback | Chains of locales/templates merged at run time | Explicit single block; an absent tag resolves to nothing |
+| Selection | BCP 47 language-range matching (multi-pass) | Exact normalized key for formatting; Core adds a deterministic best match |
+| Fallback | Chains of locales/templates merged at run time | Explicit formatting blocks; Core inheritance is resolved offline with root as the final match |
 
 ### 1.4 Terminology and cross-references
 
@@ -339,9 +347,14 @@ it.
 
 ## 6. Reference implementation
 
-The reference implementation ships as a freestanding, zero-allocation C99
-module, `include/suts/suts_sldf.h` + `src/suts/suts_sldf.c`, registered in the
-`suts_static` library.
+The reference implementation ships as two freestanding, zero-allocation C99
+modules registered in the `suts_static` library:
+
+* `include/suts/suts_sldf.h` + `src/suts/suts_sldf.c` — the binary formatting
+  blocks and the legacy O(1) RCCR resolver described in §2–§5;
+* `include/suts/suts_sldf_core.h` + `src/suts/suts_sldf_core.c` — the Phase 1
+  Core locale registry described in §10, linked against the generated data in
+  `src/suts/generated/`.
 
 ### 6.1 Header `suts_sldf.h`
 
@@ -373,6 +386,26 @@ module, `include/suts/suts_sldf.h` + `src/suts/suts_sldf.c`, registered in the
 | `sldf_plane_of(cp)` | address-space plane of a codepoint |
 | `sldf_collation_base(locale)` | the locale's collation seed |
 
+The Phase 1 Core API in `suts_sldf_core.h` is additive:
+
+| Function | Purpose |
+|----------|---------|
+| `sldf_locale_id_valid(tag)` | validate a BCP 47-style SLDF identifier |
+| `sldf_locale_id_parse(tag, id)` | parse into canonical subtag fields |
+| `sldf_locale_id_format(id, buf, cap)` | format fields deterministically |
+| `sldf_locale_canonicalize(tag, buf, cap)` | canonicalize and resolve aliases |
+| `sldf_locale_parent_tag(tag, buf, cap)` | immediate structural parent |
+| `sldf_locale_registry_count()` | number of compiled Core records |
+| `sldf_locale_record_at(i)` | stable record pointer, sorted by tag |
+| `sldf_locale_lookup(tag)` | O(1) exact/alias lookup |
+| `sldf_locale_best_match(tag)` | deterministic closest record, root fallback |
+| `sldf_locale_match(desired, avail, n)` | best index in a caller array |
+| `sldf_locale_parent_record(rec)` | immediate parent record |
+| `sldf_locale_formatting(rec)` | bridge to the legacy formatting block |
+| `sldf_locale_resolve_formatting(tag)` | inherited formatting block |
+| `sldf_locale_registry_validate(out)` | run-time consistency check |
+| `sldf_locale_data_version()` / `sldf_locale_schema_version()` | dataset version strings |
+
 ### 6.3 Worked examples
 
 | Subtask | Result |
@@ -387,14 +420,34 @@ module, `include/suts/suts_sldf.h` + `src/suts/suts_sldf.c`, registered in the
 | `sldf_resolve_locale("xx-YY")` | NULL (no such block) |
 | `sldf_collation_base(sldf_resolve_locale("kupon"))` | `0x00160200` |
 
+Phase 1 Core examples:
+
+| Subtask | Result |
+|---------|--------|
+| `sldf_locale_canonicalize("IW-il")` | `"he-IL"` (alias resolved) |
+| `sldf_locale_parent_tag("de-DE-1901")` | `"de-DE"` |
+| `sldf_locale_lookup("de-AT")` | NULL (not a compiled record) |
+| `sldf_locale_best_match("de-AT")` | the `de` record |
+| `sldf_locale_resolve_formatting("de-AT")` | the legacy `de-DE` block |
+| `sldf_locale_best_match("xx-YY")` | the `root` record |
+| `sldf_locale_registry_validate(NULL)` | `SUTS_SLDF_OK` |
+
 ## 7. Testing
 
 The reference module is covered by `tests/test_suts_sldf.c`, which exercises the
 version, the tag helpers, the registry and enumeration, O(1) resolution
 (including the case-insensitive and miss paths), all three formatting domains,
-the RTL hints, the plane mapping, and the collation seeds. The test is also
-included in the unified header-coexistence harness (`unified/test_unified.c`),
-which compiles every module header in one translation unit.
+the RTL hints, the plane mapping, and the collation seeds.
+
+Phase 1 Core is covered by `tests/test_suts_sldf_core.c`, which exercises
+identifier validation/parsing/formatting, canonicalization and aliases,
+structural parents, registry ordering, exact and best-match lookup, caller-side
+matching, parent records, the formatting bridge, metadata inheritance, and the
+run-time consistency check. `ctest` also runs `sldf-xmlc --check`, which
+recompiles the XML datasets in memory and fails if any checked-in generated file
+is stale. Both tests are included in the unified header-coexistence harness
+(`unified/test_unified.c`), which compiles every module header in one
+translation unit.
 
 ## 8. Stability and versioning
 
@@ -428,6 +481,157 @@ read-only memory, and no lookup path may allocate.
 
 ---
 
+## 10. Phase 1 — Core locale data
+
+Phase 1 implements the **locale identity and registration layer** that later
+formatting phases will address by canonical identifier. It does not add new
+numeric, temporal, or collation fields; those remain the binary blocks of §2.
+The phase is compiled from XML on the build host and is immutable at run time.
+
+### 10.1 Data organization
+
+```text
+data/sldf/
+  schema/
+    sldf-core-1.0.xsd      # Phase 1 XML schema
+  core/
+    root.xml               # root locale and inherited defaults
+    en.xml de.xml ...      # language + regional Core records
+```
+
+Only implemented phases have directories. Future phases add sibling schema and
+data directories; they do not create empty placeholders now.
+
+### 10.2 Core XML vocabulary
+
+The core namespace is `urn:superunicode:sldf:core:1.0`. The document element is
+`sldf-dataset` with required `schema-version` and `data-version` attributes.
+
+| Element | Attributes | Meaning |
+|---------|------------|---------|
+| `locale` | `id`, optional `parent` | one compiled locale record |
+| `identity` | `language`, optional `script`, `territory`, `variants` | explicit canonical identity; required for every non-root locale |
+| `meta` | `key`, `value` | locally declared metadata, inherited by descendants |
+| `override` | `key`, `value` | explicit replacement of an inherited value |
+| `alias` | `tag` | alternate identifier resolving to this record |
+
+Both `meta` and `override` write the same local metadata slot; `override` is the
+explicit form used when the value differs from the parent and documents that
+intent. A later declaration of the same key in one locale replaces the earlier
+one. The compiler resolves the parent chain once, so the generated record holds
+the effective value and the runtime performs no metadata walk.
+
+Phase 1 metadata keys are `status` (`regular`, `deprecated`, `grandfathered`,
+`private-use`), `source` (`reference`, `conlang`, `plugin`), and `formatting`
+(the legacy formatting tag). An absent `parent` means `root`. The root locale
+is the only record permitted to omit `identity`; it must not declare a parent,
+an alias, or an `<identity>` element. Formatting values must name a block that
+exists in the legacy formatting table.
+
+The identifier grammar is the RCCR/BCP 47 subset
+`language[-Script][-Territory][-variant]*`, with 2–8 letter languages, 4-letter
+scripts, 2-letter or 3-digit territories, and at most three variants. Tags are
+canonicalized to lower-case language and variants, title-case script, and
+upper-case territory; variants are sorted. Extensions, private-use singletons,
+and grandfathered tags are rejected in Phase 1.
+
+### 10.3 Offline compiler `sldf-xmlc`
+
+`tools/sldf_xmlc.c` is a host-side compiler. It contains a strict, small XML
+reader (no DTDs, external entities, or CDATA), validates the schema shape and
+attributes itself, checks identifiers, aliases, metadata values, parent links,
+and cycles, resolves inherited metadata and formatting tags, and emits
+deterministic C. A formatting reference is resolved against the linked legacy
+block table, so a dataset cannot name a block the runtime does not ship. Input
+files and records are sorted before emission, so the output is a pure function
+of the validated data model.
+
+```text
+sldf-xmlc -o src/suts/generated data/sldf
+sldf-xmlc --check -o src/suts/generated data/sldf
+cmake --build build --target sldf-generate    # same as the first command
+```
+
+`--check` regenerates in memory and fails if the checked-in output is stale.
+The compiler is a normal host executable (`sldf-xmlc`) and is never linked into
+the freestanding runtime. `ctest` runs the `--check` form as
+`test_sldf_xmlc_generated`, plus four negative fixtures under
+`tests/sldf_xmlc/invalid/` that must be rejected: an unknown parent, an alias
+that collides with a canonical tag, an unknown formatting reference, and an
+alias on the root locale.
+
+### 10.4 Generated C data
+
+The compiler emits `src/suts/generated/suts_sldf_core_data.h` and
+`suts_sldf_core_data.c`. Both are checked in so a runtime build needs no XML
+parser. The generated interface is:
+
+```c
+typedef struct {
+    const sldf_locale_record_t* records;   /* sorted by canonical tag */
+    size_t                      record_count;
+    const uint16_t*             index;     /* FNV-1a open addressing  */
+    size_t                      index_size;
+    const char*                 schema_version;
+    const char*                 data_version;
+} sldf_core_generated_t;
+
+extern const sldf_core_generated_t suts_sldf_core_generated;
+```
+
+Records are emitted in byte-wise ascending canonical-tag order. The index is a
+power-of-two open-addressing table whose slots hold 16-bit record indices
+(`0xFFFF` is empty). Canonical tags and aliases share the index, so alias
+resolution is the same O(1) probe as tag resolution. All strings are read-only
+string literals.
+
+### 10.5 Runtime integration
+
+`sldf_locale_record_t` is the immutable Core record. Each record carries its
+canonical tag, parent tag and index, parsed identity, `status`, `source`,
+`depth`, aliases, and an optional `formatting_tag`. `sldf_locale_formatting()`
+bridges into the existing legacy table through `sldf_resolve_locale()`, so the
+numeric, temporal, and collation blocks keep their original ABI and data.
+
+Inheritance is resolved **offline**: the compiler walks the parent chain and
+stores each record's effective status, source, and formatting tag. At run time:
+
+* `sldf_locale_canonicalize()` parses, formats, and resolves aliases;
+* `sldf_locale_parent_tag()` applies the structural truncation rule (drop the
+  last variant, then territory, then script, then language to reach `root`);
+* `sldf_locale_best_match()` tries an exact/alias hit, then selects the closest
+  registered record by a deterministic score, with `root` as the final fallback;
+* `sldf_locale_match()` applies the same score to a caller-supplied array;
+* `sldf_locale_registry_validate()` rechecks tags, parsed identity fields,
+  record order, uniqueness, parent links, cycles, depths, aliases, index
+  entries, and every formatting reference.
+
+The legacy exact-match API (`sldf_resolve_locale`) is unchanged.
+
+### 10.6 Phase status and limits
+
+| Area | Status |
+|------|--------|
+| Locale/language identifiers and canonicalization | Completed for the Phase 1 subset |
+| Identity, metadata, aliases, overrides | Completed |
+| Inheritance and structural fallback | Completed |
+| Exact lookup, best match, caller-side matching | Completed |
+| Registration and consistency checking | Completed |
+| XML schema, data, compiler, generated C | Completed |
+| Tests and regression verification | Completed |
+| Script/territory inference (likely subtags) | Deferred to a later phase |
+| CLDR supplemental parent-locale overrides | Deferred; not implemented |
+| Extensions, private use, grandfathered tags | Unsupported in Phase 1 by design |
+| Numeric/date/collation data from XML | Deferred to later phases |
+| CLDR / UTS #35 data compatibility | Not claimed; the XML vocabulary is SLDF-specific |
+
+Shipped Core facets intentionally use short identifiers (for example `en-US`,
+`ar-EG`, `zh-CN`) so every record can bridge to the legacy formatting block.
+The identifier layer accepts explicit script subtags, but the shipped dataset
+does not add them where the legacy tag omits them.
+
+---
+
 ## Annex A — Curated registry contents
 
 The reference table holds these blocks. Conlang locales are marked (RNUR).
@@ -449,6 +653,12 @@ The reference table holds these blocks. Conlang locales are marked (RNUR).
 | `th-TH` | Bridge | `.` | `,` (3,3) | DMY, 24h | `฿` prefix |
 | `lumer` (RNUR) | RNUR | `0x160010` | `0x160011` (3,0) | YMD, 24h | `0x160020` prefix |
 | `kupon` (RNUR) | RNUR | `0x160012` | `0x160013` (3,2) | DMY, 12h | `0x160021 0x160022` suffix |
+
+The Phase 1 Core registry adds a language-level parent record for each language
+above (for example `en`, `de`, `ar`) plus the `root` record. A language record
+supplies the inherited formatting tag for regional variants that do not define
+their own block: `de` points at the `de-DE` block. The legacy table itself is
+unchanged.
 
 ---
 

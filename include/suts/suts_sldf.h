@@ -127,7 +127,8 @@ typedef enum {
     SUTS_SLDF_NOT_FOUND         =  1,
     SUTS_SLDF_ERR_INVALID_ARG   = -1,
     SUTS_SLDF_ERR_BAD_TAG       = -2,
-    SUTS_SLDF_ERR_OVERFLOW      = -3
+    SUTS_SLDF_ERR_OVERFLOW      = -3,
+    SUTS_SLDF_ERR_INVALID_DATA  = -4 /* Phase 1 Core consistency failure */
 } suts_sldf_status_t;
 
 /* ── Binary-compiled locale structures (zero-allocation) ──────────── */

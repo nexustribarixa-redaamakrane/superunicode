@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Thai. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="th" parent="root">
+    <identity language="th"/>
+    <meta key="formatting" value="th-TH"/>
+  </locale>
+
+  <locale id="th-TH" parent="th">
+    <identity language="th" territory="TH"/>
+    <meta key="formatting" value="th-TH"/>
+  </locale>
+</sldf-dataset>

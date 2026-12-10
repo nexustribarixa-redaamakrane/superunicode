@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative fixture: an alias may not reuse a canonical identifier. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0">
+  <locale id="root">
+    <meta key="status" value="regular"/>
+  </locale>
+  <locale id="en" parent="root">
+    <identity language="en"/>
+    <alias tag="en"/>
+  </locale>
+</sldf-dataset>

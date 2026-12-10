@@ -64,6 +64,7 @@
 #include "suts/suts_suca.h"             // IWYU pragma: keep
 #include "suts/suts_sre.h"              // IWYU pragma: keep
 #include "suts/suts_sldf.h"             // IWYU pragma: keep
+#include "suts/suts_sldf_core.h"        // IWYU pragma: keep
 #include "suts/suts_sivd.h"             // IWYU pragma: keep
 #include "suts/suts_scss.h"             // IWYU pragma: keep
 #include "suts/suts_sidn.h"             // IWYU pragma: keep
@@ -225,6 +226,26 @@ int main(void) {
         assert(sldf_plane_of(SLDF_RNUR_MIN) == SUTS_SLDF_PLANE_RNUR);
         assert(sldf_collation_base(sldf_resolve_locale("lumer")) ==
                SLDF_COLLATION_RNUR_SEED + 0x0100u);
+    }
+
+    /* --- SUTS-003 SLDF Phase 1 Core header coexists; XML-compiled registry -- */
+    {
+        const sldf_locale_record_t* core;
+        sldf_locale_validation_t validation;
+        char canon[16];
+
+        assert(strcmp(sldf_locale_data_version(), "1.0") == 0);
+        assert(sldf_locale_schema_version()[0] == '1');
+        assert(sldf_locale_registry_validate(&validation) == SUTS_SLDF_OK);
+        assert(validation.code == SUTS_SLDF_LOCALE_VALID_OK);
+        core = sldf_locale_lookup("de-AT");
+        assert(core == NULL); /* not a compiled record */
+        core = sldf_locale_best_match("de-AT");
+        assert(core != NULL && strcmp(core->tag, "de") == 0);
+        assert(sldf_locale_resolve_formatting("de-AT") != NULL);
+        assert(sldf_locale_canonicalize("IW-il", canon, sizeof canon) ==
+               SUTS_SLDF_OK);
+        assert(strcmp(canon, "he-IL") == 0);
     }
 
     /* --- SUTS-004 SIVD header coexists; O(1) variation resolution --- */

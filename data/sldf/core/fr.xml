@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: French. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="fr" parent="root">
+    <identity language="fr"/>
+    <meta key="formatting" value="fr-FR"/>
+  </locale>
+
+  <locale id="fr-FR" parent="fr">
+    <identity language="fr" territory="FR"/>
+    <meta key="formatting" value="fr-FR"/>
+  </locale>
+</sldf-dataset>

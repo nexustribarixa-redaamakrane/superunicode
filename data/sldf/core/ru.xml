@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Russian. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="ru" parent="root">
+    <identity language="ru"/>
+    <meta key="formatting" value="ru-RU"/>
+  </locale>
+
+  <locale id="ru-RU" parent="ru">
+    <identity language="ru" territory="RU"/>
+    <meta key="formatting" value="ru-RU"/>
+  </locale>
+</sldf-dataset>

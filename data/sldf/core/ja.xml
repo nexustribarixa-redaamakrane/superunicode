@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Japanese. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="ja" parent="root">
+    <identity language="ja"/>
+    <meta key="formatting" value="ja-JP"/>
+  </locale>
+
+  <locale id="ja-JP" parent="ja">
+    <identity language="ja" territory="JP"/>
+    <meta key="formatting" value="ja-JP"/>
+  </locale>
+</sldf-dataset>

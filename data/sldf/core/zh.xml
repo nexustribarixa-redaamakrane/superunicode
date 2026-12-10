@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Chinese. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="zh" parent="root">
+    <identity language="zh"/>
+    <meta key="formatting" value="zh-CN"/>
+  </locale>
+
+  <locale id="zh-CN" parent="zh">
+    <identity language="zh" territory="CN"/>
+    <meta key="formatting" value="zh-CN"/>
+  </locale>
+</sldf-dataset>

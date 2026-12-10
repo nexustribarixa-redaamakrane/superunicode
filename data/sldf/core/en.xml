@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: English. The language record supplies the default
+     formatting profile inherited by regional variants that do not define
+     their own block. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="en" parent="root">
+    <identity language="en"/>
+    <meta key="formatting" value="en-US"/>
+  </locale>
+
+  <locale id="en-US" parent="en">
+    <identity language="en" territory="US"/>
+    <meta key="formatting" value="en-US"/>
+  </locale>
+
+  <locale id="en-GB" parent="en">
+    <identity language="en" territory="GB"/>
+    <meta key="formatting" value="en-GB"/>
+  </locale>
+</sldf-dataset>

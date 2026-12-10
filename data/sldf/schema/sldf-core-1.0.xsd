@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SUTS-003 SLDF — Core locale dataset schema, version 1.0.
+
+  This schema owns the Phase 1 (Core) SLDF XML vocabulary. It is intentionally
+  SLDF-specific: element names describe SLDF records, not CLDR/LDML resources.
+  Future phases add sibling schemas in their own target namespaces; a document
+  never needs to change the 1.0 Core vocabulary to carry, for example, number or
+  date data, because those phases compile into separate generated tables.
+
+  Validation:
+    xmllint --noout --schema sldf-core-1.0.xsd ../core/root.xml
+
+  The sldf-xmlc compiler performs the same checks without requiring xmllint.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:core:1.0"
+           xmlns="urn:superunicode:sldf:core:1.0"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:annotation>
+    <xs:documentation>
+      SLDF Core 1.0: locale identity, metadata inheritance, aliases, and
+      overrides. The root locale is the only locale permitted to omit an
+      identity element.
+    </xs:documentation>
+  </xs:annotation>
+
+  <xs:simpleType name="sldfTagType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="root|[A-Za-z]{2,8}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*"/>
+      <xs:maxLength value="63"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="languageType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z]{2,8}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="scriptType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z]{4}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="territoryType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z]{2}|[0-9]{3}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="variantsType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3})(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3})){0,2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="metaKeyType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="status"/>
+      <xs:enumeration value="source"/>
+      <xs:enumeration value="formatting"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="dataVersionType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]+\.[0-9]+(\.[0-9]+)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="schemaVersionType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="1\.[0-9]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="sldf-dataset">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="locale" minOccurs="1" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="schema-version" type="schemaVersionType" use="required"/>
+      <xs:attribute name="data-version" type="dataVersionType" use="required"/>
+      <xs:attribute name="generator" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="locale">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="identity" minOccurs="0" maxOccurs="1"/>
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+          <xs:element ref="meta"/>
+          <xs:element ref="override"/>
+          <xs:element ref="alias"/>
+        </xs:choice>
+      </xs:sequence>
+      <xs:attribute name="id" type="sldfTagType" use="required"/>
+      <xs:attribute name="parent" type="sldfTagType" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="identity">
+    <xs:complexType>
+      <xs:attribute name="language" type="languageType" use="required"/>
+      <xs:attribute name="script" type="scriptType" use="optional"/>
+      <xs:attribute name="territory" type="territoryType" use="optional"/>
+      <xs:attribute name="variants" type="variantsType" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="meta">
+    <xs:complexType>
+      <xs:attribute name="key" type="metaKeyType" use="required"/>
+      <xs:attribute name="value" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="override">
+    <xs:complexType>
+      <xs:attribute name="key" type="metaKeyType" use="required"/>
+      <xs:attribute name="value" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="alias">
+    <xs:complexType>
+      <xs:attribute name="tag" type="sldfTagType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>
