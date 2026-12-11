@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- French dictionary order uses backward secondary accents. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:collation:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="fr">
+    <collation type="standard"><setting key="backwards" value="true"/></collation>
+  </locale>
+</sldf-dataset>

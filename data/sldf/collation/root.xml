@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Root inherited collation settings. Root tailorings are not invented. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:collation:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="root">
+    <collation type="standard">
+      <setting key="strength" value="tertiary"/>
+      <setting key="backwards" value="false"/>
+      <setting key="normalization" value="true"/>
+      <setting key="case-first" value="lower-first"/>
+      <setting key="numeric" value="false"/>
+      <setting key="alternate" value="shifted"/>
+    </collation>
+  </locale>
+</sldf-dataset>

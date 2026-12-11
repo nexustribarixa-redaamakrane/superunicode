@@ -99,6 +99,10 @@ math, timezone-offset rendering, combined date-time, compact/cross-day
 intervals, generated data, and validation. Non-Gregorian calendars and
 CLDR-wide supplemental data are outside this module.
 
+Phase 5 (Collation, §14) adds generated locale + collation-type registration,
+sparse inherited SUCA options, locale/type selection, deterministic sort keys,
+and collation comparison. Full CLDR collation-rule tailoring is not claimed.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -887,8 +891,8 @@ NULL means no inherited entry.
   emitted value must still fit `cap`. Unknown `display_locale` yields
   `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8
   read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
-- Phase 4+ (Collation, Supplemental, Keyboards, Person Names,
-  MessageFormat) are not started; no directories are created.
+- Phase 4+ (Supplemental, Keyboards, Person Names, MessageFormat) are not
+  started; no directories are created.
 
 ### 11.6 Negative tests
 
@@ -1225,6 +1229,61 @@ combined output, intervals, registry validation, invalid values/patterns,
 overflow, locale errors. `unified/test_unified.c`. Verify full build + `ctest`,
 `verify-docs`, `sldf-xmlc --check`, strict C99 `-nostdlib -ffreestanding`
 `-pedantic -Wall -Wextra -Werror`, generated deterministic `sldf-generate`.
+
+---
+
+## 14. Phase 5 — Collation
+
+Phase 5 adds generated **CLDR-style collation registration** in
+`suts_sldf_collation`, not a new collation algorithm. Ordering uses the
+existing SUTS-001 **SUCA** freestanding engine. XML source:
+`data/sldf/collation/`, schema `data/sldf/schema/sldf-collation-1.0.xsd`;
+namespace `urn:superunicode:sldf:collation:1.0`. Generated checked-in C:
+`src/suts/generated/suts_sldf_collation_data.{c,h}`. Core tag + collation
+`type` keys; `standard`, `phonebook`, `search`, ...; `root`, per-locale,
+`type` fallback, Core-parent + root inheritance; sparse settings. Generated
+records sorted by tag + type. No XML/file/heap runtime.
+
+XML `<locale id>` contains `<collation type>`. `<setting key value>` keys:
+`strength` (`primary`,`secondary`,`tertiary`,`quaternary`,`identical`),
+`backwards`, `normalization`, `case-first` (`lower-first`,`upper-first`,`off`),
+`numeric`, `alternate` (`non-ignorable`,`shifted`,`blanked`,`shift-trimmed`),
+`reorder`. `<rules value="...">` stores raw rules only. `has_*` generated
+flags preserve explicitly false/zero inherited settings. `sldf-xmlc`
+validation + deterministic emission + `--check`. Negative fixtures under
+`tests/sldf_xmlc/invalid_collation/`.
+
+Runtime `sldf_collation_record`, `sldf_collation_record_exact`, registry,
+metadata, `sldf_collation_key`, `sldf_collation_compare`, validation.
+`sldf_collation_key` uses caller `suts_suca_weight_t` scratch +
+`suts_suca_key_t`; `sldf_collation_compare` uses inherited SUCA options:
+strength; backward secondary; normalization; case-first; alternate/variable.
+Input/output `sucs_ex_char_t`. Shipped data root + French backwards + German
+phonebook shell.
+
+**CLDR boundary:** raw CLDR `<rules>` are recorded but **not evaluated**;
+`reorder` recorded but not applied; `numeric` recorded but no SUCA numeric
+extension; no CLDR collation syntax conversion (`&`, `<`, `<<`, `<<<`, `=`,
+`<<<<`, `=<<`, contractions, expansions, context-before, `x`, `extend`,
+`prefix`, `reset`, `p/c/s/t/i`, `pc/sc/tc/ic`, `suppressContractions`,
+`optimize`, `[import]`, `[reorder]`, `[suppressContractions]`, `[optimize]`,
+`[tailoring]`, `[version]`, `[alternate]`, `[backwards]`, `[caseFirst]`,
+`[caseLevel]`, `[hiraganaQuaternary]`, `[maxVariable]`, `[normalization]`,
+`[numeric]`, `[reorder]`, `[strength]`, `[variableTop]`), no collation type
+fallback supplemental data, no per-collation custom rules, no reorder groups,
+no collation `alt`, `draft`, `references`, `validSubLocales`, `inherit`,
+`alias`, `import`, `base`, `version`, `ICU4X`, ICU, Babel differential
+conformance, or full CLDR Part 5. Full CLDR conformance is **not** claimed.
+
+**Completed sophisticated core:** generated XML+C pipeline, locale/type +
+facet inheritance, SUCA key/compare, sparse overrides with explicit false,
+validation, registry, negative tests, docs. **Known limits:** German `phonebook`
+is not automatically selected for `de-CH` or `de-AT` without supplemental
+matching; `search` uses `standard` fallback only; type fallback `standard`;
+unknown components not invented. Remaining implementation requires converting
+CLDR collation rules into SUCA `suts_suca_rule_t` while preserving contractions,
+expansions, context, reordering, case/accent tailoring, generated overlays,
+and proving differential + CLDR conformance.
 
 ---
 

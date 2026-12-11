@@ -41,12 +41,14 @@
 #include "suts/suts_sldf_general.h"
 #include "suts/suts_sldf_numbers.h"
 #include "suts/suts_sldf_dates.h"
+#include "suts/suts_sldf_collation.h"
 
 #define SLDF_XMLC_VERSION "1.0.0"
 #define SLDF_CORE_NS      "urn:superunicode:sldf:core:1.0"
 #define SLDF_GENERAL_NS   "urn:superunicode:sldf:general:1.0"
 #define SLDF_NUMBERS_NS   "urn:superunicode:sldf:numbers:1.0"
 #define SLDF_DATES_NS     "urn:superunicode:sldf:dates:1.0"
+#define SLDF_COLLATION_NS "urn:superunicode:sldf:collation:1.0"
 
 /* ══════════════════════════════════════════════════════════════════════
  * Allocation and growable buffers
@@ -2479,6 +2481,181 @@ static void parse_dates_dataset(xml_node_t* root)
     }
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+ * SLDF Collation (Phase 5) data model
+ * ══════════════════════════════════════════════════════════════════════ */
+
+typedef struct {
+    char* tag; int line; char* file;
+    char* type;
+    uint8_t strength; uint8_t backwards; uint8_t normalization;
+    uint8_t case_first; uint8_t numeric; uint8_t alternate;
+    uint8_t has_strength; uint8_t has_backwards; uint8_t has_normalization;
+    uint8_t has_case_first; uint8_t has_numeric; uint8_t has_alternate;
+    char* reorder; char* rules;
+} col_t;
+
+static col_t* g_cols = NULL;
+static size_t g_col_count = 0u, g_col_cap = 0u;
+static char* g_col_schema_version = NULL;
+static char* g_col_data_version = NULL;
+
+static col_t* add_col(void)
+{
+    if (g_col_count == g_col_cap) {
+        size_t cap = g_col_cap ? g_col_cap * 2u : 16u;
+        g_cols = (col_t*)xrealloc(g_cols, cap * sizeof(*g_cols)); g_col_cap=cap;
+    }
+    memset(&g_cols[g_col_count],0,sizeof(col_t));
+    g_cols[g_col_count].file=xstrdup(g_file); g_cols[g_col_count].line=g_line;
+    return &g_cols[g_col_count++];
+}
+
+static int col_bool(const char* v,int line,const char* key)
+{
+    if (strcmp(v,"true")==0 || strcmp(v,"1")==0 || strcmp(v,"yes")==0) return 1;
+    if (strcmp(v,"false")==0 || strcmp(v,"0")==0 || strcmp(v,"no")==0) return 0;
+    fail_at(line,"invalid boolean %s value '%s'",key,v); return 0;
+}
+
+static void parse_collation_settings(col_t* c,const xml_node_t* node)
+{
+    const xml_node_t* s;
+    for(s=node->first;s;s=s->next){
+        const char* key; const char* value;
+        if(strcmp(s->name,"rules")==0){
+            check_attrs(s,(const char* const[]){ "value", NULL });
+            if(c->rules)fail_at(s->line,"duplicate <rules>");
+            c->rules=xstrdup(req_attr(s,"value")); continue;
+        }
+        if(strcmp(s->name,"setting")!=0)fail_at(s->line,"unexpected element <%s> in <collation>",s->name);
+        check_attrs(s,(const char* const[]){ "key", "value", NULL });
+        key=req_attr(s,"key"); value=req_attr(s,"value");
+        if(strcmp(key,"strength")==0){
+            if(strcmp(value,"primary")==0)c->strength=1u;
+            else if(strcmp(value,"secondary")==0)c->strength=2u;
+            else if(strcmp(value,"tertiary")==0)c->strength=3u;
+            else if(strcmp(value,"quaternary")==0)c->strength=4u;
+            else if(strcmp(value,"identical")==0)c->strength=5u;
+            else fail_at(s->line,"unknown strength '%s'",value);
+            c->has_strength=1u;
+        } else if(strcmp(key,"backwards")==0){c->backwards=(uint8_t)col_bool(value,s->line,key);c->has_backwards=1u;}
+        else if(strcmp(key,"normalization")==0){c->normalization=(uint8_t)col_bool(value,s->line,key);c->has_normalization=1u;}
+        else if(strcmp(key,"case-first")==0){
+            if(strcmp(value,"lower-first")==0)c->case_first=0u;
+            else if(strcmp(value,"upper-first")==0)c->case_first=1u;
+            else if(strcmp(value,"off")==0)c->case_first=0u;
+            else fail_at(s->line,"unknown case-first '%s'",value);
+            c->has_case_first=1u;
+        } else if(strcmp(key,"numeric")==0){c->numeric=(uint8_t)col_bool(value,s->line,key);c->has_numeric=1u;}
+        else if(strcmp(key,"alternate")==0){
+            if(strcmp(value,"non-ignorable")==0)c->alternate=0u;
+            else if(strcmp(value,"shifted")==0)c->alternate=1u;
+            else if(strcmp(value,"blanked")==0)c->alternate=2u;
+            else if(strcmp(value,"shift-trimmed")==0)c->alternate=3u;
+            else fail_at(s->line,"unknown alternate '%s'",value);
+            c->has_alternate=1u;
+        } else if(strcmp(key,"reorder")==0){ if(c->reorder)fail_at(s->line,"duplicate reorder");c->reorder=xstrdup(value); }
+        else fail_at(s->line,"unknown collation setting '%s'",key);
+    }
+}
+
+static void parse_collation_dataset(xml_node_t* root)
+{
+    const char* schema_version; const char* data_version; const xml_node_t* child;
+    check_attrs(root,(const char* const[]){ "schema-version","data-version","generator",NULL });
+    schema_version=req_attr(root,"schema-version");data_version=req_attr(root,"data-version");
+    if(!g_col_schema_version){g_col_schema_version=xstrdup(schema_version);g_col_data_version=xstrdup(data_version);}
+    else if(strcmp(g_col_schema_version,schema_version)!=0||strcmp(g_col_data_version,data_version)!=0)fail_at(root->line,"Collation dataset version mismatch");
+    for(child=root->first;child;child=child->next){
+        const xml_node_t* item; sldf_locale_id_t id; char* tag;
+        if(strcmp(child->name,"locale")!=0)fail_at(child->line,"unexpected element <%s> in <sldf-dataset>",child->name);
+        check_attrs(child,(const char* const[]){ "id", NULL }); g_line=child->line;
+        tag=canonical_tag(req_attr(child,"id"),&id);(void)id;
+        /* Duplicate checked per locale+type inside. */
+        for(item=child->first;item;item=item->next){
+            col_t* c; size_t k; const char* type="standard";
+            const xml_attr_t* ta;
+            if(strcmp(item->name,"collation")!=0)fail_at(item->line,"unexpected element <%s> in <locale>",item->name);
+            check_attrs(item,(const char* const[]){ "type", NULL });
+            ta=p_find_attr(item,"type");if(ta&&ta->value[0])type=ta->value;
+            for(k=0u;k<g_col_count;k++){
+                if(strcmp(g_cols[k].tag,tag)==0&&strcmp(g_cols[k].type,type)==0)
+                    fail_at(item->line,"duplicate collation '%s' type '%s'",tag,type);
+            }
+            c=add_col(); c->tag=xstrdup(tag); c->type=xstrdup(type); c->line=item->line;
+            /* Collation records inherit; absent settings remain zero. */
+            parse_collation_settings(c,item);
+        }
+        free(tag);
+    }
+}
+
+/* Generated emitters are called after `find_locale_index`; prototypes keep
+ * Phase 5 emission independent of section ordering. */
+static int find_locale_index(const char* tag);
+static void emit_c_string(sbuf_t* out, const char* s);
+
+static int col_cmp(const void* a,const void* b)
+{
+    const col_t* ca=(const col_t*)a;const col_t* cb=(const col_t*)b;
+    int t=strcmp(ca->tag,cb->tag);if(t)return t;return strcmp(ca->type,cb->type);
+}
+
+static void validate_collation(void)
+{
+    size_t i;
+    if(!g_col_count)return;
+    qsort(g_cols,g_col_count,sizeof(col_t),col_cmp);
+    for(i=0u;i<g_col_count;i++){
+        if(find_locale_index(g_cols[i].tag)<0)fail_at(g_cols[i].line,"Collation locale '%s' is not a Phase 1 Core locale",g_cols[i].tag);
+        if(!g_cols[i].type[0])fail_at(g_cols[i].line,"empty collation type");
+        if(i>0u&&col_cmp(&g_cols[i-1u],&g_cols[i])==0)fail_at(g_cols[i].line,"duplicate collation type");
+    }
+}
+
+static void emit_collation_header(sbuf_t* out)
+{
+    sb_printf(out,
+      "/* Generated by sldf-xmlc %s from data/sldf/collation — DO NOT EDIT. */\n"
+      "#ifndef SUTS_SLDF_COLLATION_DATA_GENERATED_H\n"
+      "#define SUTS_SLDF_COLLATION_DATA_GENERATED_H\n"
+      "#include <stddef.h>\n#include <stdint.h>\n"
+      "#include \"suts/suts_sldf_collation.h\"\n"
+      "typedef struct {\n"
+      "    const sldf_collation_record_t* records; size_t record_count;\n"
+      "    const char* schema_version; const char* data_version;\n"
+      "} sldf_collation_generated_t;\n"
+      "extern const sldf_collation_generated_t suts_sldf_collation_generated;\n"
+      "#endif\n",SLDF_XMLC_VERSION);
+}
+
+static void emit_collation_source(sbuf_t* out)
+{
+    size_t i;
+    sb_printf(out,
+      "/* Generated by sldf-xmlc %s from data/sldf/collation — DO NOT EDIT. */\n"
+      "#include \"suts/suts_sldf_collation.h\"\n"
+      "#include \"suts_sldf_collation_data.h\"\n\n"
+      "static const sldf_collation_record_t sldf_collation_records[] = {\n",SLDF_XMLC_VERSION);
+    for(i=0u;i<g_col_count;i++){
+        const col_t* c=&g_cols[i];
+        sb_puts(out,"    { .tag=");emit_c_string(out,c->tag);sb_puts(out,", .type=");emit_c_string(out,c->type);
+        sb_printf(out,", .strength=%uu, .backwards=%uu, .normalization=%uu, .case_first=%uu, .numeric=%uu, .alternate=%uu,"
+                      " .has_strength=%uu, .has_backwards=%uu, .has_normalization=%uu,"
+                      " .has_case_first=%uu, .has_numeric=%uu, .has_alternate=%uu, .reorder=",
+                  (unsigned)c->strength,(unsigned)c->backwards,(unsigned)c->normalization,
+                  (unsigned)c->case_first,(unsigned)c->numeric,(unsigned)c->alternate,
+                  (unsigned)c->has_strength,(unsigned)c->has_backwards,(unsigned)c->has_normalization,
+                  (unsigned)c->has_case_first,(unsigned)c->has_numeric,(unsigned)c->has_alternate);
+        if(c->reorder)emit_c_string(out,c->reorder);else sb_puts(out,"NULL");
+        sb_puts(out,", .rules=");if(c->rules)emit_c_string(out,c->rules);else sb_puts(out,"NULL");sb_puts(out," }");sb_puts(out,i+1u<g_col_count?",\n":"\n");
+    }
+    sb_puts(out,"};\n\nconst sldf_collation_generated_t suts_sldf_collation_generated = {\n"
+                " sldf_collation_records, sizeof(sldf_collation_records)/sizeof(sldf_collation_records[0]), ");
+    emit_c_string(out,g_col_schema_version);sb_puts(out,",");emit_c_string(out,g_col_data_version);sb_puts(out,"\n};\n");
+}
+
 /* ── Dataset parsing ────────────────────────────────────────────────── */
 
 static void parse_dataset(const char* path)
@@ -2501,6 +2678,10 @@ static void parse_dataset(const char* path)
     }
     if (ns && strcmp(ns->value, SLDF_NUMBERS_NS) == 0) {
         parse_numbers_dataset(root);
+        return;
+    }
+    if (ns && strcmp(ns->value, SLDF_COLLATION_NS) == 0) {
+        parse_collation_dataset(root);
         return;
     }
     if (ns && strcmp(ns->value, SLDF_DATES_NS) == 0) {
@@ -4326,6 +4507,8 @@ int main(int argc, char** argv)
     sbuf_t nsource;
     sbuf_t dheader;
     sbuf_t dsource;
+    sbuf_t col_header;
+    sbuf_t col_source;
     char* header_path;
     char* source_path;
     char* gheader_path;
@@ -4334,6 +4517,8 @@ int main(int argc, char** argv)
     char* nsource_path;
     char* dheader_path;
     char* dsource_path;
+    char* col_header_path;
+    char* col_source_path;
 
     memset(&inputs, 0, sizeof(inputs));
 
@@ -4404,6 +4589,10 @@ int main(int argc, char** argv)
         build_dates_index(&dindex, &dindex_size);
     }
 
+    if (g_col_count) {
+        validate_collation();
+    }
+
     sb_init(&header);
     sb_init(&source);
     emit_header(&header);
@@ -4448,6 +4637,18 @@ int main(int argc, char** argv)
         dsource_path = NULL;
     }
 
+    if (g_col_count) {
+        sb_init(&col_header);
+        sb_init(&col_source);
+        emit_collation_header(&col_header);
+        emit_collation_source(&col_source);
+        col_header_path = path_join(outdir, "suts_sldf_collation_data.h");
+        col_source_path = path_join(outdir, "suts_sldf_collation_data.c");
+    } else {
+        col_header_path = NULL;
+        col_source_path = NULL;
+    }
+
     if (check) {
         int ok = 1;
         ok &= check_file(header_path, &header, "header");
@@ -4463,6 +4664,10 @@ int main(int argc, char** argv)
         if (g_date_count) {
             ok &= check_file(dheader_path, &dheader, "Dates header");
             ok &= check_file(dsource_path, &dsource, "Dates source");
+        }
+        if (g_col_count) {
+            ok &= check_file(col_header_path, &col_header, "Collation header");
+            ok &= check_file(col_source_path, &col_source, "Collation source");
         }
         if (!ok)
             return 1;
@@ -4490,6 +4695,10 @@ int main(int argc, char** argv)
     if (g_date_count) {
         write_file(dheader_path, &dheader);
         write_file(dsource_path, &dsource);
+    }
+    if (g_col_count) {
+        write_file(col_header_path, &col_header);
+        write_file(col_source_path, &col_source);
     }
 
     if (verbose) {

@@ -1,0 +1,86 @@
+/* SUTS-003 Phase 5 Collation tests. */
+#include "suts/suts_sldf_collation.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static const sucs_ex_char_t *cp1(sucs_ex_char_t c, sucs_ex_char_t out[1]) {
+  out[0] = c;
+  return out;
+}
+
+int main(void) {
+  sucs_ex_char_t a[1], b[1];
+  suts_suca_weight_t scratch[256];
+  int result = 0;
+  suts_suca_key_t key;
+  const sldf_collation_record_t *rec;
+
+  assert(strcmp(sldf_collation_version_string(), "1.0.0") == 0);
+  assert(strcmp(sldf_collation_data_version(), "1.0") == 0);
+  assert(strcmp(sldf_collation_schema_version(), "1.0") == 0);
+  assert(sldf_collation_registry_count() == 3u);
+  assert(sldf_collation_record_at(0) != NULL);
+  assert(sldf_collation_record_at(99) == NULL);
+  assert(sldf_collation_registry_validate() == SUTS_SLDF_OK);
+
+  rec = sldf_collation_record_exact("root", "standard");
+  assert(rec != NULL);
+  assert(rec->strength == 3u);
+  assert(rec->normalization == 1u);
+  assert(rec->has_normalization == 1u);
+  rec = sldf_collation_record("en-US", "standard");
+  assert(rec != NULL);
+  /* Unknown type falls back per locale to `standard`, then inherited root. */
+  rec = sldf_collation_record("fr", "search");
+  assert(rec != NULL);
+  assert(strcmp(rec->tag, "fr") == 0 || strcmp(rec->tag, "root") == 0);
+  rec = sldf_collation_record("fr", "standard");
+  assert(rec != NULL);
+  assert(rec->backwards == 1u);
+  assert(rec->has_backwards ==
+         1u); /* per-field inheritance checked via ordering + generated `has_*`;
+                 `strength` itself need not be local */
+  rec = sldf_collation_record("de", "phonebook");
+  assert(rec != NULL);
+  assert(strcmp(rec->type, "phonebook") == 0);
+  assert(rec->strength == 3u);
+  assert(rec->has_strength == 1u);
+
+  /* `de` phonebook inherits `standard` before root; requested type falls
+   * back only to `standard`, then walks Core inheritance. */
+  rec = sldf_collation_record("de", "phonebook");
+  assert(strcmp(rec->tag, "de") == 0);
+
+  cp1((sucs_ex_char_t)'a', a);
+  cp1((sucs_ex_char_t)'b', b);
+  assert(sldf_collation_compare("root", "standard", a, 1u, b, 1u, &result) ==
+         SUTS_SLDF_OK);
+  assert(result < 0);
+  assert(sldf_collation_compare("en", NULL, a, 1u, b, 1u, &result) ==
+         SUTS_SLDF_OK);
+  assert(result < 0);
+  assert(sldf_collation_compare("fr", "standard", a, 1u, b, 1u, &result) ==
+         SUTS_SLDF_OK);
+  assert(sldf_collation_compare(NULL, "standard", a, 1u, b, 1u, &result) ==
+         SUTS_SLDF_ERR_INVALID_ARG);
+  assert(sldf_collation_compare("en", "standard", NULL, 1u, b, 1u, &result) ==
+         SUTS_SLDF_ERR_INVALID_ARG);
+  assert(sldf_collation_compare("en", "standard", a, 1u, b, 1u, NULL) ==
+         SUTS_SLDF_ERR_INVALID_ARG);
+
+  memset(&key, 0, sizeof(key));
+  assert(sldf_collation_key("en", "standard", a, 1u, scratch, 256u, &key) ==
+         SUTS_SLDF_OK);
+  assert(key.length > 0u);
+  assert(key.data == scratch);
+  assert(key.capacity == 256u);
+  memset(&key, 0, sizeof(key));
+  assert(sldf_collation_key("en", "standard", a, 1u, scratch, 1u, &key) ==
+         SUTS_SLDF_ERR_OVERFLOW);
+  assert(sldf_collation_key("en", "standard", a, 1u, scratch, 256u, NULL) ==
+         SUTS_SLDF_ERR_INVALID_ARG);
+
+  printf("All SUTS-003 Phase 5 Collation tests passed.\n");
+  return 0;
+}

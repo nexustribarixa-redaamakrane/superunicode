@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Phase 5 Collation XML, version 1.0. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:collation:1.0"
+           xmlns="urn:superunicode:sldf:collation:1.0"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xs:element name="sldf-dataset">
+    <xs:complexType><xs:sequence>
+      <xs:element ref="locale" minOccurs="1" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="schema-version" use="required"/>
+    <xs:attribute name="data-version" use="required"/>
+    <xs:attribute name="generator" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="locale"><xs:complexType><xs:sequence>
+      <xs:element ref="collation" minOccurs="0" maxOccurs="unbounded"/>
+  </xs:sequence><xs:attribute name="id" type="xs:string" use="required"/></xs:complexType></xs:element>
+  <xs:element name="collation"><xs:complexType><xs:sequence>
+      <xs:element ref="setting" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element ref="rules" minOccurs="0"/>
+  </xs:sequence><xs:attribute name="type" type="xs:string" use="optional"/></xs:complexType></xs:element>
+  <xs:element name="setting"><xs:complexType>
+    <xs:attribute name="key" type="xs:string" use="required"/>
+    <xs:attribute name="value" type="xs:string" use="required"/>
+  </xs:complexType></xs:element>
+  <xs:element name="rules"><xs:complexType>
+    <xs:attribute name="value" type="xs:string" use="required"/>
+  </xs:complexType></xs:element>
+</xs:schema>

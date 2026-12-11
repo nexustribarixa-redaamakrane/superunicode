@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- German phonebook variant is a separate collation type. Conversion of the
+     upstream CLDR phonebook rules is a documented Phase 5 boundary. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:collation:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="de">
+    <collation type="phonebook"><setting key="strength" value="tertiary"/></collation>
+  </locale>
+</sldf-dataset>
