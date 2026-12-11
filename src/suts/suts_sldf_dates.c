@@ -110,6 +110,13 @@ static size_t dt_utf8_emit(sucs_ex_char_t* out, size_t cap, size_t* pos,
     return n;
 }
 
+/* Emit a complete UTF-8 sequence of `n` bytes. */
+static int dt_emit_utf8_slice(sucs_ex_char_t* out,size_t cap,size_t* pos,
+                              const char* p,size_t n)
+{
+    int ok=1; (void)dt_utf8_emit(out,cap,pos,p,n,&ok); return ok;
+}
+
 static int dt_emit_int(sucs_ex_char_t* out, size_t cap, size_t* pos,
                        long long value, size_t min_width)
 {
@@ -253,6 +260,10 @@ static const char* get_time_full(const sldf_date_record_t* r){return r->time_ful
 static const char* get_time_long(const sldf_date_record_t* r){return r->time_long;}
 static const char* get_time_medium(const sldf_date_record_t* r){return r->time_medium;}
 static const char* get_time_short(const sldf_date_record_t* r){return r->time_short;}
+static const char* get_datetime_full(const sldf_date_record_t* r){return r->datetime_full;}
+static const char* get_datetime_long(const sldf_date_record_t* r){return r->datetime_long;}
+static const char* get_datetime_medium(const sldf_date_record_t* r){return r->datetime_medium;}
+static const char* get_datetime_short(const sldf_date_record_t* r){return r->datetime_short;}
 
 static const char* dt_inherited_string(const char* locale,dt_string_get_t get)
 {
@@ -295,6 +306,15 @@ const char* sldf_dates_time_pattern(const char* locale,sldf_time_style_t style)
     if (style==SUTS_SLDF_TIME_STYLE_LONG) return dt_inherited_string(locale,get_time_long);
     if (style==SUTS_SLDF_TIME_STYLE_MEDIUM) return dt_inherited_string(locale,get_time_medium);
     if (style==SUTS_SLDF_TIME_STYLE_SHORT) return dt_inherited_string(locale,get_time_short);
+    return NULL;
+}
+
+const char* sldf_dates_datetime_pattern(const char* locale,sldf_date_style_t style)
+{
+    if (style==SUTS_SLDF_DATE_STYLE_FULL) return dt_inherited_string(locale,get_datetime_full);
+    if (style==SUTS_SLDF_DATE_STYLE_LONG) return dt_inherited_string(locale,get_datetime_long);
+    if (style==SUTS_SLDF_DATE_STYLE_MEDIUM) return dt_inherited_string(locale,get_datetime_medium);
+    if (style==SUTS_SLDF_DATE_STYLE_SHORT) return dt_inherited_string(locale,get_datetime_short);
     return NULL;
 }
 
@@ -598,15 +618,41 @@ suts_sldf_status_t sldf_dates_format_datetime(
     const char* locale,sldf_date_style_t date_style,sldf_time_style_t time_style,
     const sldf_datetime_t* value,sucs_ex_char_t* out,size_t cap,size_t* out_len)
 {
-    size_t used=0u,n=0u; suts_sldf_status_t st;
+    size_t used=0u,n=0u; suts_sldf_status_t st; const char* p; const char* pattern;
     if(out_len)*out_len=0u;
     if(!locale||!value||!out)return SUTS_SLDF_ERR_INVALID_ARG;
     if(!cap)return SUTS_SLDF_ERR_OVERFLOW;
-    st=sldf_dates_format_date(locale,date_style,value,out,cap,&used);if(st!=SUTS_SLDF_OK)return st;
-    if(used+1u>=cap)return SUTS_SLDF_ERR_OVERFLOW;
-    out[used++]=(sucs_ex_char_t)' '; out[used]=0u;
-    st=sldf_dates_format_time(locale,time_style,value,out+used,cap-used,&n);if(st!=SUTS_SLDF_OK)return st;
-    used+=n; if(out_len)*out_len=used; return SUTS_SLDF_OK;
+    if((unsigned)date_style>=SUTS_SLDF_DATE_STYLE_COUNT ||
+       (unsigned)time_style>=SUTS_SLDF_TIME_STYLE_COUNT)return SUTS_SLDF_ERR_INVALID_ARG;
+    if(!sldf_dates_valid(value))return SUTS_SLDF_ERR_INVALID_ARG;
+
+    pattern=sldf_dates_datetime_pattern(locale,date_style);
+    if(!pattern)return SUTS_SLDF_NOT_FOUND;
+    p=pattern;
+    while(*p){
+        if(p[0]=='{'&&p[1]=='0'&&p[2]=='}'){
+            st=sldf_dates_format_time(locale,time_style,value,out+used,cap-used,&n);
+            if(st!=SUTS_SLDF_OK)return st;
+            used+=n;p+=3;continue;
+        }
+        if(p[0]=='{'&&p[1]=='1'&&p[2]=='}'){
+            st=sldf_dates_format_date(locale,date_style,value,out+used,cap-used,&n);
+            if(st!=SUTS_SLDF_OK)return st;
+            used+=n;p+=3;continue;
+        }
+        if(*p=='\''){ /* CLDR quoted literal */
+            p++;
+            if(*p=='\''){if(!dt_emit(out,cap,&used,(sucs_ex_char_t)'\''))return SUTS_SLDF_ERR_OVERFLOW;p++;continue;}
+            while(*p){
+                if(*p=='\''){if(p[1]=='\''){if(!dt_emit(out,cap,&used,(sucs_ex_char_t)'\''))return SUTS_SLDF_ERR_OVERFLOW;p+=2;continue;}p++;break;}
+                {size_t k=dt_utf8_len(p);if(!dt_emit_utf8_slice(out,cap,&used,p,k))return SUTS_SLDF_ERR_OVERFLOW;p+=k;}
+            }
+            continue;
+        }
+        {size_t k=dt_utf8_len(p);if(!dt_emit_utf8_slice(out,cap,&used,p,k))return SUTS_SLDF_ERR_OVERFLOW;p+=k;}
+    }
+    if(used>=cap)return SUTS_SLDF_ERR_OVERFLOW;
+    out[used]=0u;if(out_len)*out_len=used;return SUTS_SLDF_OK;
 }
 
 suts_sldf_status_t sldf_dates_format_interval(
@@ -667,6 +713,10 @@ suts_sldf_status_t sldf_dates_registry_validate(sldf_date_validation_t* out)
         if(!dt_pattern_valid(r->time_long)&&r->time_long)goto bad_pattern;
         if(!dt_pattern_valid(r->time_medium)&&r->time_medium)goto bad_pattern;
         if(!dt_pattern_valid(r->time_short)&&r->time_short)goto bad_pattern;
+        if(!dt_pattern_valid(r->datetime_full)&&r->datetime_full)goto bad_pattern;
+        if(!dt_pattern_valid(r->datetime_long)&&r->datetime_long)goto bad_pattern;
+        if(!dt_pattern_valid(r->datetime_medium)&&r->datetime_medium)goto bad_pattern;
+        if(!dt_pattern_valid(r->datetime_short)&&r->datetime_short)goto bad_pattern;
     }
     for(i=0u;i<g->index_size;i++){uint16_t v=g->index[i];if(v!=DT_INDEX_EMPTY){if((size_t)v>=g->record_count)goto bad_index;slots++;}}
     if(slots!=g->record_count)goto bad_index;

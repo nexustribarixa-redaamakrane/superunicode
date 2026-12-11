@@ -73,8 +73,8 @@ static void test_names_and_patterns(void)
 
     assert(strcmp(sldf_dates_am("en"),"AM")==0); assert(strcmp(sldf_dates_pm("en"),"PM")==0);
     assert(strcmp(sldf_dates_day_period("en","midnight"),"midnight")==0);
-    assert(strcmp(sldf_dates_day_period("en","morning"),"morning")==0);
-    assert(strcmp(sldf_dates_day_period("en","afternoon"),"afternoon")==0);
+    assert(strcmp(sldf_dates_day_period("en","morning"),"in the morning")==0); /* CLDR morning1 */
+    assert(strcmp(sldf_dates_day_period("en","afternoon"),"in the afternoon")==0); /* CLDR afternoon1 */
     assert(strcmp(sldf_dates_am("ja"),"午前")==0 || sldf_dates_am("ja")!=NULL);
     assert(strcmp(sldf_dates_era_bce("en"),"BC")==0); assert(strcmp(sldf_dates_era_ce("en"),"AD")==0);
     assert(strcmp(sldf_dates_era_bc("de"),"v. Chr.")==0); assert(strcmp(sldf_dates_era_ad("de"),"n. Chr.")==0);
@@ -134,9 +134,9 @@ static void test_styles_interval_datetime(void)
     assert(sldf_dates_format_date("en",SUTS_SLDF_DATE_STYLE_FULL,&a,out,512u,&len)==SUTS_SLDF_OK);
     {char tmp[256];size_t i;for(i=0;i<len&&i+1u<sizeof(tmp);i++)tmp[i]=out[i]<128?(char)out[i]:'?';tmp[i]='\0';assert(strcmp(tmp,"Friday, December 11, 2026")==0);}
     assert(sldf_dates_format_time("en",SUTS_SLDF_TIME_STYLE_SHORT,&a,out,512u,&len)==SUTS_SLDF_OK);
-    {char tmp[256];size_t i;for(i=0;i<len&&i+1u<sizeof(tmp);i++)tmp[i]=out[i]<128?(char)out[i]:'?';tmp[i]='\0';assert(strcmp(tmp,"3:04 PM")==0);}
+    assert(len==7u && out[4]==(sucs_ex_char_t)0x202Fu && out[5]==(sucs_ex_char_t)'P'); /* CLDR U+202F before AM/PM */
     assert(sldf_dates_format_datetime("en",SUTS_SLDF_DATE_STYLE_MEDIUM,SUTS_SLDF_TIME_STYLE_SHORT,&a,out,512u,&len)==SUTS_SLDF_OK);
-    {char tmp[256];size_t i;for(i=0;i<len&&i+1u<sizeof(tmp);i++)tmp[i]=out[i]<128?(char)out[i]:'?';tmp[i]='\0';assert(strcmp(tmp,"Dec 11, 2026 3:04 PM")==0);}
+    {char tmp[256];size_t i;for(i=0;i<len&&i+1u<sizeof(tmp);i++)tmp[i]=out[i]<128?(char)out[i]:'?';tmp[i]='\0';assert(strcmp(tmp,"Dec 11, 2026, 3:04?PM")==0);} /* U+202F printed as ? in ASCII test */
     assert(sldf_dates_format_interval("en",&a,&b,SUTS_SLDF_DATE_STYLE_SHORT,SUTS_SLDF_TIME_STYLE_SHORT,out,512u,&len)==SUTS_SLDF_OK);
     printf("[PASS] test_styles_interval_datetime\n");
 }

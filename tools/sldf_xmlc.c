@@ -2172,6 +2172,8 @@ typedef struct {
     char* date_medium; char* date_short;
     char* time_full;   char* time_long;
     char* time_medium; char* time_short;
+    char* datetime_full; char* datetime_long;
+    char* datetime_medium; char* datetime_short;
 } dt_t;
 
 static dt_t* g_dates = NULL;
@@ -2281,7 +2283,8 @@ static void parse_dt_patterns(dt_t* dt, const xml_node_t* node)
 {
     static const char* const allowed[] = {
         "date-full", "date-long", "date-medium", "date-short",
-        "time-full", "time-long", "time-medium", "time-short", NULL
+        "time-full", "time-long", "time-medium", "time-short",
+        "datetime-full", "datetime-long", "datetime-medium", "datetime-short", NULL
     };
     check_attrs(node, allowed);
     dt_set_pattern(&dt->date_full, "date-full", node);
@@ -2292,6 +2295,10 @@ static void parse_dt_patterns(dt_t* dt, const xml_node_t* node)
     dt_set_pattern(&dt->time_long, "time-long", node);
     dt_set_pattern(&dt->time_medium, "time-medium", node);
     dt_set_pattern(&dt->time_short, "time-short", node);
+    dt_set_pattern(&dt->datetime_full, "datetime-full", node);
+    dt_set_pattern(&dt->datetime_long, "datetime-long", node);
+    dt_set_pattern(&dt->datetime_medium, "datetime-medium", node);
+    dt_set_pattern(&dt->datetime_short, "datetime-short", node);
 }
 
 static int dt_alpha(char c)
@@ -3839,6 +3846,10 @@ static void validate_dates(void)
         dt_validate_pattern(d->time_long, d->line, "time-long");
         dt_validate_pattern(d->time_medium, d->line, "time-medium");
         dt_validate_pattern(d->time_short, d->line, "time-short");
+        dt_validate_pattern(d->datetime_full, d->line, "datetime-full");
+        dt_validate_pattern(d->datetime_long, d->line, "datetime-long");
+        dt_validate_pattern(d->datetime_medium, d->line, "datetime-medium");
+        dt_validate_pattern(d->datetime_short, d->line, "datetime-short");
     }
 }
 
@@ -3926,6 +3937,8 @@ static void emit_dates_source(sbuf_t* out, const uint16_t* index,
         EMIT_PAT(date_medium, "date_medium"); EMIT_PAT(date_short, "date_short");
         EMIT_PAT(time_full, "time_full"); EMIT_PAT(time_long, "time_long");
         EMIT_PAT(time_medium, "time_medium"); EMIT_PAT(time_short, "time_short");
+        EMIT_PAT(datetime_full, "datetime_full"); EMIT_PAT(datetime_long, "datetime_long");
+        EMIT_PAT(datetime_medium, "datetime_medium"); EMIT_PAT(datetime_short, "datetime_short");
 #undef EMIT_PAT
         sb_puts(out, "\n    }"); sb_puts(out, i + 1u < g_date_count ? ",\n" : "\n");
     }

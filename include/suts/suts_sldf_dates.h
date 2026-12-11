@@ -88,6 +88,8 @@ typedef struct {
     const char* date_medium;  const char* date_short;
     const char* time_full;    const char* time_long;
     const char* time_medium;  const char* time_short;
+    const char* datetime_full; const char* datetime_long;
+    const char* datetime_medium; const char* datetime_short;
 } sldf_date_record_t;
 
 /* Generated-data metadata. */
@@ -117,6 +119,7 @@ const char* sldf_dates_day_period(const char* locale,const char* period); /* mid
 
 const char* sldf_dates_date_pattern(const char* locale, sldf_date_style_t style);
 const char* sldf_dates_time_pattern(const char* locale, sldf_time_style_t style);
+const char* sldf_dates_datetime_pattern(const char* locale, sldf_date_style_t style);
 
 /* Calendar helpers (proleptic Gregorian). */
 bool sldf_dates_is_leap_year(int32_t year);
@@ -147,8 +150,10 @@ suts_sldf_status_t sldf_dates_format_time(
     const char* locale, sldf_time_style_t style, const sldf_datetime_t* value,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);
 
-/* Date + time separated by a space. `date_style` / `time_style` independently
- * select inherited patterns. Full named-zone formatting is not added. */
+/* Date + time combined with inherited `datetime_*` patterns. `{0}` is time,
+ * `{1}` is date; inherited CLDR-style patterns choose separators/order.
+ * Date/time styles select component patterns. Full named-zone formatting is
+ * not added. */
 suts_sldf_status_t sldf_dates_format_datetime(
     const char* locale, sldf_date_style_t date_style,
     sldf_time_style_t time_style, const sldf_datetime_t* value,

@@ -106,6 +106,10 @@
       <xs:attribute name="time-long" type="xs:string" use="optional"/>
       <xs:attribute name="time-medium" type="xs:string" use="optional"/>
       <xs:attribute name="time-short" type="xs:string" use="optional"/>
+      <xs:attribute name="datetime-full" type="xs:string" use="optional"/>
+      <xs:attribute name="datetime-long" type="xs:string" use="optional"/>
+      <xs:attribute name="datetime-medium" type="xs:string" use="optional"/>
+      <xs:attribute name="datetime-short" type="xs:string" use="optional"/>
     </xs:complexType>
   </xs:element>
 </xs:schema>

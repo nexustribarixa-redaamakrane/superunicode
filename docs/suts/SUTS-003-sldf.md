@@ -1146,7 +1146,8 @@ named zones. Month/day, time, nanosecond checks.
 `sldf_dates_format_pattern`, `sldf_dates_format_date`,
 `sldf_dates_format_time`, `sldf_dates_format_datetime`, `sldf_dates_format_interval`.
 `sldf_dates_format_interval` uses compact same-day `date start - end`, and full
-`start - end` across days. `format_datetime` inserts a space.
+`start - end` across days. `format_datetime` uses inherited `datetime_*` patterns
+(`{0}` time + `{1}` date, order/separator locale-specific).
 
 **Pattern fields** (CLDR-shaped): `G` era; `y` era-year, `yy` two-digit, `Y`
 ISO-week-year, `u` astronomical year; `M` format month, `L` stand-alone month
