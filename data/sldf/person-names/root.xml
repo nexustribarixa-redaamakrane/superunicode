@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Phase 8 root inheritance: generated patterns are per-locale overrides. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:person-names:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="root">
+    <person-name order="givenFirst" length="medium" usage="referring" formality="formal">
+      <pattern value="{given} {surname}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="referring" formality="formal">
+      <pattern value="{surname} {given}"/>
+    </person-name>
+  </locale>
+</sldf-dataset>

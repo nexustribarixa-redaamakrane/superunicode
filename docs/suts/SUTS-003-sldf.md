@@ -138,6 +138,12 @@ locale + keyboard inheritance, base + shift layer key output in SuperUnicode,
 canonicalization, registry validation, + deterministic C emission. Full CLDR
 Keyboards coverage + runtime input semantics are not claimed.
 
+Phase 8 (Person Names, §17) adds generated CLDR `en` + root name patterns,
+`givenFirst` / `surnameFirst`, `long` / `medium` / `short`, `referring` /
+`addressing` / `monogram`, `formal` / `informal`, Core-parent inheritance,
+supported field + modifier rendering in `sucs_ex_char_t`, XML + XSD + converter
++ generated C + validation + tests. Full CLDR PersonNames is not claimed.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -927,9 +933,9 @@ NULL means no inherited entry.
   `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8
   read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
 - Later phases do not add Phase 2 facets. Phase 7 adds a separate generated
-  Keyboards module, not Phase 2 display names. Person Names (Phase 8) and
-  MessageFormat (Phase 9) are not started; Supplemental (Phase 6) currently
-  covers only generated CLDR `likelySubtags`.
+  Keyboards module, not Phase 2 display names. Phase 8 adds a separate generated
+  Person Names module. MessageFormat (Phase 9) is not started; Supplemental
+  (Phase 6) currently covers only generated CLDR `likelySubtags`.
 
 ### 11.6 Negative tests
 
@@ -1476,6 +1482,95 @@ backspace, markers, keyboard inheritance aliases + physical/virtual key models,
 OS event adaptation, generated overlays + conformance test vectors. Phase 6
 Supplemental does not provide keyboard supplemental matching. Phase 8 + Phase 9
 remain separate.
+
+---
+
+## 17. Phase 8 — Person Names
+
+Phase 8 adds separate **Person Names** `suts_sldf_person_names`, public
+`include/suts/suts_sldf_person_names.h`, runtime `src/suts/suts_sldf_person_names.c`,
+generated `src/suts/generated/suts_sldf_person_names_data.{c,h}`, schema
+`data/sldf/schema/sldf-person-names-1.0.xsd`, XML `data/sldf/person-names/`,
+`sldf-xmlc`, `sldf-generate`, CMake + unified registration, tests + rejection
+fixtures. Namespace `urn:superunicode:sldf:person-names:1.0`. Unicode CLDR
+license is retained in `data/sldf/dates/CLDR-UNICODE-LICENSE.txt`.
+
+**XML.** `<locale id>` + `<person-name order length usage formality>` +
+`<pattern value="...">`. `order` `givenFirst`/`surnameFirst`; `length`
+`long`/`medium`/`short`; `usage` `referring`/`addressing`/`monogram`;
+`formality` `formal`/`informal`. `order="sorting"`, `<alias>`, unknown fields,
+unknown modifiers, duplicate records + duplicate keys, missing `order`,
+`length`, `usage`, `formality`, `value`, malformed fields + bad namespace +
+version mismatch rejected. Required record attributes are `order`, `length`,
+`usage`, `formality`; required pattern attribute is `value`; `value` must not be
+empty. Patterns are emitted as immutable read-only C strings; generated records
+sorted by `tag,order,length,usage,formality`; `--check`; no runtime XML/files/
+heap. Shipped data: converted real CLDR `en` `personNames` `namePattern`s for
+supported keys (36 records; `order="sorting"` + `<alias>` skipped) + root
+fallback records (2). Converter `tools/cldr_person_names_import.py` reads
+upstream CLDR `common/main`, `CLDR_MAIN`, `CLDR_LOCALE`, `SLDF_PERSON_NAMES_OUT`;
+it filters to supported order + converted patterns. No Unicode case mapping
+added.
+
+**Registry + matching.** `sldf_person_names_version_string`,
+`sldf_person_names_data_version`, `sldf_person_names_schema_version`,
+`sldf_person_name_registry_count`, `sldf_person_name_record_at`,
+`sldf_person_name_record_exact`, `sldf_person_name_record`, `sldf_person_name_format`,
+`sldf_person_name_registry_validate`. Locale canonicalization `_`→`-`, case +
+registered Core aliases; `root`, per-locale, Core-parent + root inheritance;
+valid `unknown` locale + root fallback; malformed locale returns `BAD_TAG`.
+`root` + `en` + shipped locales covered; `en-US`, `EN_US`, etc. match `en`.
+
+**Fields.** `title`, `given`, `given2`, `surname`, `surname2`, `generation`,
+`credentials`, `given-informal`, `surname-prefix`, `surname-core`. Empty
+`surname` can derive from `surname-prefix` + `surname-core`; empty
+`surname-core`→`surname`; empty `given-informal`→`given`. Unspecified fields
+empty. `sldf_person_name_value_t` uses caller `sucs_ex_char_t* value`, `length`;
+no NUL terminator; `value=NULL`,`length=0` empty. `sldf_person_name_fields_t`
+supplies all fields listed.
+
+**Rendering.** Supported pattern fields + modifiers are exactly those emitted by
+the generated `en` CLDR conversion + renderer implemented here: `given`,
+`given-initial`, `given-monogram-allCaps`, `given-informal`,
+`given-informal-monogram-allCaps`, `given-informal`, `given2`, `given2-initial`,
+`given2-monogram-allCaps`, `surname`, `surname-initial`, `surname-monogram-allCaps`,
+`surname-prefix`, `surname-core`, `credentials`, `generation`, `title`, plus
+renderer-supported `given-monogram`, `given-informal-monogram`,
+`given-informal-initial`, `given-allCaps`, `given2-monogram`, `surname-monogram`,
+`surname-allCaps`, `surname-prefix-initial`, `surname-prefix-initial-allCaps`,
+`surname-core-initial`, `surname-core-initial-allCaps`, `surname-core-monogram-allCaps`.
+`sldf-xmlc` accepts renderer-supported fields; conversion does not introduce
+unsupported CLDR fields. `-initial` renders first scalar + `.`; hard-coded, not
+generated CLDR `initialPattern`. `-monogram` renders first `sucs_ex_char_t`;
+`-monogram-allCaps`, `-initial-allCaps`, `-allCaps` case conversion is **ASCII
+only**. No Unicode case mapping + no grapheme-cluster initials. Literal XML
+UTF-8 output is widened to `sucs_ex_char_t`.
+
+**Output.** `sucs_ex_char_t* out`, `cap`, `size_t* out_len`; required output
+length computed without emission + checked against `cap`; `OVERFLOW`, no
+truncation, no NUL reservation, output + `out_len` unchanged on error.
+`INVALID_ARG`, `BAD_TAG`, `NOT_FOUND`, `OVERFLOW`.
+
+**Unsupported / deferred.** No `nameOrderLocales`, order inference,
+`parameterDefault`, `nativeSpaceReplacement`, `foreignSpaceReplacement`,
+`initialPattern`, `initialSequence`, space removal for missing fields,
+punctuation trimming, double-space collapse, empty-field punctuation removal,
+contextual comma removal, `{{` + `}}`, punctuation normalization, title-case/
+lower-case, Unicode casing + grapheme cluster segmentation, `-alt`, `-w`, `-n`,
+`-m`, `-formal`, `-style`, `-full`, `-short`, `-long`, `-prefix`, `-core` as
+universal modifiers; support is per explicitly listed token. No CLDR PersonNames
+`<alias>`, `sorting`, `givenFirstOnly`, `surnameFirstOnly`, `monogramOnly`;
+no full CLDR PersonName object variants, locale-specific spacing + punctuation,
+surname-prefix/core auto-detection, `surname-prefix` + `surname-core` +
+`surname` recomposition beyond `surname` output. No `personNames` data for other
+locales, full CLDR inventory + coverage, CLDR conformance tests + full CLDR
+Part 8. No Phase 9 MessageFormat integration.
+
+**Tests.** `tests/test_suts_sldf_person_names.c`; rejection `duplicate_person_name`,
+`bad_namespace`, `missing_pattern_value`, `missing_formality`. Tests cover
+converted CLDR `en`, independently known output `Robert J. Smith Jr., MD`,
+informal + monogram + case + inheritance + invalid + overflow + no NUL +
+registry checks. Rejection `tests/sldf_xmlc/invalid_person_names/`.
 
 ---
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sldf-dataset xmlns="urn:superunicode:sldf:person-names:1.0" schema-version="1.0" data-version="1.0">
+ <locale id="root">
+  <person-name order="givenFirst" length="medium" usage="referring" formality="formal"><pattern value="{given} {surname}"/></person-name>
+  <person-name order="givenFirst" length="medium" usage="referring" formality="formal"><pattern value="{given} {surname}"/></person-name>
+ </locale>
+</sldf-dataset>

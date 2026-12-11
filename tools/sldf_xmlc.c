@@ -2658,6 +2658,106 @@ static void emit_collation_source(sbuf_t* out)
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+ * SLDF Person Names (Phase 8): generated CLDR-style name patterns
+ * ══════════════════════════════════════════════════════════════════════ */
+
+typedef struct {
+    char* tag; char* order; char* length; char* usage; char* formality;
+    char* pattern; int line; char* file;
+} pn_t;
+
+static pn_t* g_pns=NULL; static size_t g_pn_count=0u,g_pn_cap=0u;
+static char* g_pn_schema_version=NULL; static char* g_pn_data_version=NULL;
+
+#define SLDF_PERSON_NAMES_NS "urn:superunicode:sldf:person-names:1.0"
+
+static pn_t* add_pn(void)
+{if(g_pn_count==g_pn_cap){size_t cap=g_pn_cap?g_pn_cap*2u:32u;g_pns=(pn_t*)xrealloc(g_pns,cap*sizeof(*g_pns));g_pn_cap=cap;}memset(&g_pns[g_pn_count],0,sizeof(pn_t));g_pns[g_pn_count].file=xstrdup(g_file);g_pns[g_pn_count].line=g_line;return&g_pns[g_pn_count++];}
+
+static int pn_str_in(const char*s,const char* const*vals)
+{size_t i;for(i=0u;vals[i];i++)if(strcmp(s,vals[i])==0)return 1;return 0;}
+static unsigned pn_order_num(const char*s){return strcmp(s,"surnameFirst")==0?1u:0u;}
+static unsigned pn_length_num(const char*s){if(strcmp(s,"long")==0)return 0u;if(strcmp(s,"short")==0)return 2u;return 1u;}
+static unsigned pn_usage_num(const char*s){if(strcmp(s,"addressing")==0)return 1u;if(strcmp(s,"monogram")==0)return 2u;return 0u;}
+static unsigned pn_formality_num(const char*s){return strcmp(s,"informal")==0?1u:0u;}
+
+static int pn_token_allowed(const char*t)
+{
+    static const char* const allowed[]={
+      "title","given","given2","surname","surname2","generation","credentials",
+      "given-informal","given-informal-initial","given-informal-monogram","given-informal-monogram-allCaps",
+      "given-initial","given-monogram","given-monogram-allCaps","given-allCaps",
+      "given2-initial","given2-monogram","given2-monogram-allCaps",
+      "surname-initial","surname-monogram","surname-monogram-allCaps","surname-allCaps",
+      "surname-prefix","surname-prefix-initial","surname-prefix-initial-allCaps",
+      "surname-core","surname-core-initial","surname-core-initial-allCaps","surname-core-monogram-allCaps",
+      NULL
+    };return pn_str_in(t,allowed);
+}
+
+static void pn_validate_pattern(const pn_t*p)
+{
+    const char*s=p->pattern;
+    while(*s){
+        if(*s=='{'){const char*e=strchr(s+1,'}');size_t n;char tok[64];if(!e){g_file=p->file;fail_at(p->line,"unterminated PersonNames pattern field");}n=(size_t)(e-s-1);if(n==0u||n>=sizeof(tok)){g_file=p->file;fail_at(p->line,"invalid PersonNames pattern field");}{size_t i;for(i=0u;i<n;i++)tok[i]=s[i+1u];}tok[n]='\0';if(!pn_token_allowed(tok)){g_file=p->file;fail_at(p->line,"unknown PersonNames pattern field '%s'",tok);}s=e+1;continue;}
+        if(*s=='}'){g_file=p->file;fail_at(p->line,"unmatched '}' in PersonNames pattern");}s++;
+    }
+}
+
+static void parse_person_names_dataset(xml_node_t* root)
+{
+    const xml_node_t* locale; const char* schema_version; const char* data_version;
+    static const char* const order_values[]={"givenFirst","surnameFirst",NULL};
+    static const char* const length_values[]={"long","medium","short",NULL};
+    static const char* const usage_values[]={"referring","addressing","monogram",NULL};
+    static const char* const formality_values[]={"formal","informal",NULL};
+    check_attrs(root,(const char* const[]){ "schema-version","data-version","generator",NULL });
+    schema_version=req_attr(root,"schema-version"); data_version=req_attr(root,"data-version");
+    if(!g_pn_schema_version){
+        g_pn_schema_version=xstrdup(schema_version); g_pn_data_version=xstrdup(data_version);
+    }else if(strcmp(g_pn_schema_version,schema_version)!=0||strcmp(g_pn_data_version,data_version)!=0){
+        fail_at(root->line,"Person Names dataset version mismatch");
+    }
+    if(strcmp(schema_version,"1.0")!=0)fail_at(root->line,"unsupported PersonNames schema-version '%s'",schema_version);
+    if(!data_version[0])fail_at(root->line,"empty PersonNames data-version");
+    for(locale=root->first;locale;locale=locale->next){
+        const xml_node_t* item; sldf_locale_id_t id; char* tag;
+        if(strcmp(locale->name,"locale")!=0)fail_at(locale->line,"unexpected element <%s> in <sldf-dataset>",locale->name);
+        check_attrs(locale,(const char* const[]){ "id",NULL }); g_line=locale->line;
+        tag=canonical_tag(req_attr(locale,"id"),&id); (void)id;
+        for(item=locale->first;item;item=item->next){
+            pn_t*p; const xml_node_t*pattern; const char*value;
+            const char*order; const char*length; const char*usage; const char*formality;
+            if(strcmp(item->name,"person-name")!=0)fail_at(item->line,"unexpected element <%s> in <locale>",item->name);
+            check_attrs(item,(const char* const[]){ "order","length","usage","formality",NULL });
+            order=req_attr(item,"order"); length=req_attr(item,"length"); usage=req_attr(item,"usage"); formality=req_attr(item,"formality");
+            if(!pn_str_in(order,order_values))fail_at(item->line,"unknown PersonNames order '%s'",order);
+            if(!pn_str_in(length,length_values))fail_at(item->line,"unknown PersonNames length '%s'",length);
+            if(!pn_str_in(usage,usage_values))fail_at(item->line,"unknown PersonNames usage '%s'",usage);
+            if(!pn_str_in(formality,formality_values))fail_at(item->line,"unknown PersonNames formality '%s'",formality);
+            if(!item->first||item->first->next)fail_at(item->line,"<person-name> requires exactly one <pattern>");
+            pattern=item->first;
+            if(strcmp(pattern->name,"pattern")!=0)fail_at(pattern->line,"unexpected element <%s> in <person-name>",pattern->name);
+            check_attrs(pattern,(const char* const[]){ "value",NULL });
+            value=req_attr(pattern,"value");
+            p=add_pn(); p->tag=xstrdup(tag); p->order=xstrdup(order); p->length=xstrdup(length); p->usage=xstrdup(usage); p->formality=xstrdup(formality); p->pattern=xstrdup(value); p->line=item->line;
+        }
+        free(tag);
+    }
+}
+
+static int pn_cmp(const void*a,const void*b)
+{const pn_t*x=(const pn_t*)a;const pn_t*y=(const pn_t*)b;int t=strcmp(x->tag,y->tag);if(t)return t;{unsigned xo=pn_order_num(x->order),yo=pn_order_num(y->order);if(xo!=yo)return xo<yo?-1:1;}{unsigned xl=pn_length_num(x->length),yl=pn_length_num(y->length);if(xl!=yl)return xl<yl?-1:1;}{unsigned xu=pn_usage_num(x->usage),yu=pn_usage_num(y->usage);if(xu!=yu)return xu<yu?-1:1;}{unsigned xf=pn_formality_num(x->formality),yf=pn_formality_num(y->formality);if(xf!=yf)return xf<yf?-1:1;}return 0;}
+
+static void validate_person_names(void)
+{size_t i;if(!g_pn_count)return;if(!g_pn_schema_version||strcmp(g_pn_schema_version,"1.0")!=0)fail("unsupported PersonNames schema-version");if(!g_pn_data_version||!g_pn_data_version[0])fail("PersonNames dataset has empty data-version");qsort(g_pns,g_pn_count,sizeof(pn_t),pn_cmp);for(i=0u;i<g_pn_count;i++){pn_t*p=&g_pns[i];if(!p->tag[0]||!p->pattern[0]){g_file=p->file;fail_at(p->line,"empty PersonNames tag/pattern");}if(find_locale_index(p->tag)<0){g_file=p->file;fail_at(p->line,"PersonNames locale '%s' is not a Phase 1 Core locale",p->tag);}if(i>0u&&pn_cmp(&g_pns[i-1u],p)==0){g_file=p->file;fail_at(p->line,"duplicate PersonNames record");}pn_validate_pattern(p);}}
+
+static void emit_person_names_header(sbuf_t* out)
+{sb_printf(out,"/* Generated by sldf-xmlc %s from data/sldf/person-names — DO NOT EDIT. */\n#ifndef SUTS_SLDF_PERSON_NAMES_DATA_GENERATED_H\n#define SUTS_SLDF_PERSON_NAMES_DATA_GENERATED_H\n#include <stddef.h>\n#include \"suts/suts_sldf_person_names.h\"\ntypedef struct {\n const sldf_person_name_record_t* records; size_t record_count;\n const char* schema_version; const char* data_version;\n} sldf_person_names_generated_t;\nextern const sldf_person_names_generated_t suts_sldf_person_names_generated;\n#endif\n",SLDF_XMLC_VERSION);}
+static void emit_person_names_source(sbuf_t* out)
+{size_t i;sb_printf(out,"/* Generated by sldf-xmlc %s from data/sldf/person-names — DO NOT EDIT. */\n#include \"suts/suts_sldf_person_names.h\"\n#include \"suts_sldf_person_names_data.h\"\n\nstatic const sldf_person_name_record_t sldf_person_name_records[] = {\n",SLDF_XMLC_VERSION);for(i=0u;i<g_pn_count;i++){pn_t*p=&g_pns[i];sb_puts(out,"    { .tag=");emit_c_string(out,p->tag);sb_printf(out,", .order=%uu, .length=%uu, .usage=%uu, .formality=%uu, .pattern=",pn_order_num(p->order),pn_length_num(p->length),pn_usage_num(p->usage),pn_formality_num(p->formality));emit_c_string(out,p->pattern);sb_puts(out," }");sb_puts(out,i+1u<g_pn_count?",\n":"\n");}sb_puts(out,"};\n\n");sb_printf(out,"const sldf_person_names_generated_t suts_sldf_person_names_generated = { sldf_person_name_records, sizeof(sldf_person_name_records)/sizeof(sldf_person_name_records[0]), ");emit_c_string(out,g_pn_schema_version);sb_puts(out,",");emit_c_string(out,g_pn_data_version);sb_puts(out," };\n");}
+
+/* ══════════════════════════════════════════════════════════════════════
  * SLDF Keyboards (Phase 7): generated immutable key mappings
  * ══════════════════════════════════════════════════════════════════════ */
 
@@ -2870,6 +2970,10 @@ static void parse_dataset(const char* path)
     }
     if (ns && strcmp(ns->value, SLDF_COLLATION_NS) == 0) {
         parse_collation_dataset(root);
+        return;
+    }
+    if (ns && strcmp(ns->value, SLDF_PERSON_NAMES_NS) == 0) {
+        parse_person_names_dataset(root);
         return;
     }
     if (ns && strcmp(ns->value, SLDF_KEYBOARDS_NS) == 0) {
@@ -4705,6 +4809,8 @@ int main(int argc, char** argv)
     sbuf_t dsource;
     sbuf_t col_header;
     sbuf_t col_source;
+    sbuf_t pnheader;
+    sbuf_t pnsource;
     sbuf_t kheader;
     sbuf_t ksource;
     sbuf_t sheader;
@@ -4719,6 +4825,8 @@ int main(int argc, char** argv)
     char* dsource_path;
     char* col_header_path;
     char* col_source_path;
+    char* pnheader_path;
+    char* pnsource_path;
     char* kheader_path;
     char* ksource_path;
     char* sheader_path;
@@ -4797,6 +4905,10 @@ int main(int argc, char** argv)
         validate_collation();
     }
 
+    if (g_pn_count) {
+        validate_person_names();
+    }
+
     if (g_kbd_board_count || g_kbd_map_count) {
         validate_keyboards();
     }
@@ -4861,6 +4973,18 @@ int main(int argc, char** argv)
         col_source_path = NULL;
     }
 
+    if (g_pn_count) {
+        sb_init(&pnheader);
+        sb_init(&pnsource);
+        emit_person_names_header(&pnheader);
+        emit_person_names_source(&pnsource);
+        pnheader_path = path_join(outdir, "suts_sldf_person_names_data.h");
+        pnsource_path = path_join(outdir, "suts_sldf_person_names_data.c");
+    } else {
+        pnheader_path = NULL;
+        pnsource_path = NULL;
+    }
+
     if (g_kbd_board_count || g_kbd_map_count) {
         sb_init(&kheader);
         sb_init(&ksource);
@@ -4905,6 +5029,10 @@ int main(int argc, char** argv)
             ok &= check_file(col_header_path, &col_header, "Collation header");
             ok &= check_file(col_source_path, &col_source, "Collation source");
         }
+        if (g_pn_count) {
+            ok &= check_file(pnheader_path, &pnheader, "Person Names header");
+            ok &= check_file(pnsource_path, &pnsource, "Person Names source");
+        }
         if (g_kbd_board_count || g_kbd_map_count) {
             ok &= check_file(kheader_path, &kheader, "Keyboards header");
             ok &= check_file(ksource_path, &ksource, "Keyboards source");
@@ -4944,6 +5072,10 @@ int main(int argc, char** argv)
     if (g_col_count) {
         write_file(col_header_path, &col_header);
         write_file(col_source_path, &col_source);
+    }
+    if (g_pn_count) {
+        write_file(pnheader_path, &pnheader);
+        write_file(pnsource_path, &pnsource);
     }
     if (g_kbd_board_count || g_kbd_map_count) {
         write_file(kheader_path, &kheader);

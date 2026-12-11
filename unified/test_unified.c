@@ -70,6 +70,7 @@
 #include "suts/suts_sldf_dates.h"       // IWYU pragma: keep
 #include "suts/suts_sldf_collation.h"   // IWYU pragma: keep
 #include "suts/suts_sldf_keyboards.h"   // IWYU pragma: keep
+#include "suts/suts_sldf_person_names.h" // IWYU pragma: keep
 #include "suts/suts_sldf_supplemental.h" // IWYU pragma: keep
 #include "suts/suts_sivd.h"             // IWYU pragma: keep
 #include "suts/suts_scss.h"             // IWYU pragma: keep

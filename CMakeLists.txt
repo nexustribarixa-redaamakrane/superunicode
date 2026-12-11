@@ -261,6 +261,8 @@ add_library(suts_static STATIC
     src/suts/generated/suts_sldf_dates_data.c
     src/suts/suts_sldf_collation.c
     src/suts/generated/suts_sldf_collation_data.c
+    src/suts/suts_sldf_person_names.c
+    src/suts/generated/suts_sldf_person_names_data.c
     src/suts/suts_sldf_keyboards.c
     src/suts/generated/suts_sldf_keyboards_data.c
     src/suts/suts_sldf_supplemental.c
@@ -381,6 +383,17 @@ foreach(_case unknown_collation_locale duplicate_collation_type
         PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
+# Phase 8 PersonNames rejection fixtures.
+foreach(_case duplicate_person_name bad_namespace missing_pattern_value missing_formality)
+    add_test(NAME test_sldf_xmlc_reject_person_names_${_case}
+        COMMAND sldf-xmlc --check
+            -o ${CMAKE_CURRENT_BINARY_DIR}/sldf_xmlc_reject/${_case}
+            ${CMAKE_CURRENT_SOURCE_DIR}/data/sldf/core
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/sldf_xmlc/invalid_person_names/${_case}.xml)
+    set_tests_properties(test_sldf_xmlc_reject_person_names_${_case}
+        PROPERTIES WILL_FAIL TRUE)
+endforeach()
+
 # Phase 7 Keyboards rejection fixtures.
 foreach(_case duplicate_mapping bad_namespace missing_output missing_key missing_layer)
     add_test(NAME test_sldf_xmlc_reject_keyboards_${_case}
@@ -426,6 +439,10 @@ add_test(NAME test_suts_sldf_collation COMMAND test_suts_sldf_collation)
 add_executable(test_suts_sldf_keyboards tests/test_suts_sldf_keyboards.c)
 target_link_libraries(test_suts_sldf_keyboards PRIVATE suts_static)
 add_test(NAME test_suts_sldf_keyboards COMMAND test_suts_sldf_keyboards)
+
+add_executable(test_suts_sldf_person_names tests/test_suts_sldf_person_names.c)
+target_link_libraries(test_suts_sldf_person_names PRIVATE suts_static)
+add_test(NAME test_suts_sldf_person_names COMMAND test_suts_sldf_person_names)
 
 add_executable(test_suts_sldf_supplemental tests/test_suts_sldf_supplemental.c)
 target_link_libraries(test_suts_sldf_supplemental PRIVATE suts_static)
