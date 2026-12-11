@@ -128,10 +128,10 @@ Phase 5 (Collation, §14) adds generated locale + collation-type registration,
 sparse inherited SUCA options, locale/type selection, deterministic sort keys,
 and collation comparison. Full CLDR collation-rule tailoring is not claimed.
 
-Phase 6 (Supplemental, §15) adds generated CLDR `likelySubtags` data,
-canonical normalization, exact lookup, component truncation + inheritance
-matching, registry validation, and deterministic C emission. Other CLDR
-supplemental facets are not implied.
+Phase 6 (Supplemental, §15) adds generated CLDR `likelySubtags` + `weekData`
+data, canonical normalization, exact lookup, component truncation + inheritance
+matching, week-data territory/locale lookup, registry validation, and
+deterministic C emission. Other CLDR supplemental facets are not implied.
 
 Phase 7 (Keyboards, §16) adds generated immutable keyboard + key-mapping data,
 locale + keyboard inheritance, base + shift layer key output in SuperUnicode,
@@ -940,7 +940,8 @@ NULL means no inherited entry.
 - Later phases do not add Phase 2 facets. Phase 7 adds a separate generated
   Keyboards module, not Phase 2 display names. Phase 8 adds a separate generated
   Person Names module. Phase 9 adds a separate generated MessageFormat module.
-  Supplemental (Phase 6) currently covers only generated CLDR `likelySubtags`.
+  Supplemental (Phase 6) currently covers generated CLDR `likelySubtags` +
+  `weekData` only.
 
 ### 11.6 Negative tests
 
@@ -1359,7 +1360,8 @@ generated `src/suts/generated/suts_sldf_supplemental_data.{c,h}`, XML schema
 `data/sldf/supplemental/`. Namespace `urn:superunicode:sldf:supplemental:1.0`.
 Runtime is immutable generated C99; no XML, files, allocation, or dynamic
 loading. Offline converter `tools/cldr_supplemental_import.py` converts upstream
-Unicode CLDR `likelySubtags.xml`; CLDR XML is not shipped as runtime data. The
+Unicode CLDR `likelySubtags.xml` + `supplementalData.xml` `weekData`; CLDR XML
+is not shipped as runtime data. The
 Unicode CLDR license is retained in `data/sldf/dates/CLDR-UNICODE-LICENSE.txt`.
 
 ### 15.1 Implemented CLDR slice: `likelySubtags`
@@ -1413,17 +1415,39 @@ applies `_`→`-`, case normalization. It returns `NULL` for absent + invalid ke
    `jw`, `mo`, `tl`, etc. are not rewritten here unless generated `from`
    contains them.
 
+### 15.1b Implemented CLDR slice: `weekData`
+
+`<week-data territory="..." first-day="..." min-days="..." weekend-start="..."
+weekend-end="...">`. Territory is uppercased + validated (2–3 alphanumeric,
+e.g. `US`, `001`); weekday codes are `sun`..`sat` (Sunday=0..Saturday=6);
+`min-days` is 1..7. Duplicate normalized territory, bad weekday/min-days,
+empty week-data, bad namespace, version mismatch, unknown attributes/elements
+are rejected by `sldf-xmlc`. The converter merges CLDR primary
+`firstDay`/`minDays`/`weekendStart`/`weekendEnd` by territory (skipping `alt`
+variants such as GB Sunday), fills missing aspects from world `001`, and emits
+**156** sorted effective records in `data/sldf/supplemental/week_data.xml`.
+
+Runtime `sldf_supplemental_week_data_count`, `sldf_supplemental_week_data_at`,
+`sldf_supplemental_week_data_exact` (ASCII case-insensitive territory),
+`sldf_supplemental_week_data_for_locale` (canonicalizes `_`→`-` + case +
+Core aliases, extracts territory, falls back to `001` for root/territory-less/
+unlisted, NULL only for malformed). `sldf_supplemental_registry_validate`
+also validates sorted week records, ranges, `has_*` fields, and `001` presence.
+CLDR `weekOfPreference` is **not** converted.
+
 ### 15.2 Boundaries
 
-Completed: generated full converted `likelySubtags`, schema, validation,
-sorted emission, registry, normalization, exact + component truncation +
-`und` matching, `root`, `NOT_FOUND`, `OVERFLOW`, invalid data checks, negative
-fixtures `tests/sldf_xmlc/invalid_supplemental/` (`duplicate_from`,
-`bad_namespace`, `missing_from`, `missing_to`), `tests/test_suts_sldf_supplemental.c`,
-`unified/test_unified.c`. Partial: Phase 6 Supplemental currently implements
-**only** `likelySubtags`. Unsupported/deferred: `parentLocale`, `aliases`,
-`territoryInfo`, `territories`, `territoryContainment`, `calendar` + calendar
-preference + calendar aliases, `currency` + `currencyData`, `weekData`,
+Completed: generated full converted `likelySubtags` + effective `weekData`,
+schema, validation, sorted emission, registry, normalization, exact +
+component truncation + `und` matching, week territory/locale lookup, `root`,
+`NOT_FOUND`, `OVERFLOW`, invalid data checks, negative fixtures
+`tests/sldf_xmlc/invalid_supplemental/` (`duplicate_from`, `bad_namespace`,
+`missing_from`, `missing_to`, `duplicate_week_territory`, `bad_weekday`,
+`bad_min_days`), `tests/test_suts_sldf_supplemental.c`, `unified/test_unified.c`.
+Partial: Phase 6 implements `likelySubtags` + `weekData` only.
+Unsupported/deferred: `parentLocale`, `aliases`, `territoryInfo`,
+`territories`, `territoryContainment`, `calendar` + calendar preference +
+calendar aliases, `currency` + `currencyData`, `weekOfPreference`,
 `dayPeriod`, `measurementData`, `unitPreferences`, `numberingSystems`,
 `ordinals`, `plurals`, `pluralRanges`, `rbnf`, `transforms`, `metadata`,
 `supplementalMetadata`, `timeZone`, `zone`, `metaZones`, `windowsZones`,

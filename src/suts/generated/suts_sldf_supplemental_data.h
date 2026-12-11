@@ -5,6 +5,7 @@
 #include "suts/suts_sldf_supplemental.h"
 typedef struct {
     const sldf_likely_subtag_t* likely_subtags; size_t likely_subtag_count;
+    const sldf_week_data_t* week_data; size_t week_data_count;
     const char* schema_version; const char* data_version;
 } sldf_supplemental_generated_t;
 extern const sldf_supplemental_generated_t suts_sldf_supplemental_generated;

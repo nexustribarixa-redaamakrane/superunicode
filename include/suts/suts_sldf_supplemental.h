@@ -1,8 +1,9 @@
 #ifndef SUTS_SUTS_SLDF_SUPPLEMENTAL_H
 #define SUTS_SUTS_SLDF_SUPPLEMENTAL_H
 
-/* SUTS-003 Phase 6 — Supplemental data. CLDR supplemental likelySubtags,
- * generated offline into immutable C. Freestanding C99; no XML/files/heap. */
+/* SUTS-003 Phase 6 — Supplemental data. CLDR supplemental likelySubtags +
+ * weekData, generated offline into immutable C. Freestanding C99; no
+ * XML/files/heap. */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -19,6 +20,29 @@ extern "C" {
 
 typedef struct { const char* from; const char* to; } sldf_likely_subtag_t;
 
+/* Weekday numbering matches SLDF dates: Sunday=0 .. Saturday=6. */
+enum {
+    SUTS_SLDF_WEEKDAY_SUNDAY = 0,
+    SUTS_SLDF_WEEKDAY_MONDAY,
+    SUTS_SLDF_WEEKDAY_TUESDAY,
+    SUTS_SLDF_WEEKDAY_WEDNESDAY,
+    SUTS_SLDF_WEEKDAY_THURSDAY,
+    SUTS_SLDF_WEEKDAY_FRIDAY,
+    SUTS_SLDF_WEEKDAY_SATURDAY
+};
+
+typedef struct {
+    const char* territory;
+    uint8_t first_day;       /* weekday when present */
+    uint8_t min_days;        /* minimum days in first week, when present */
+    uint8_t weekend_start;   /* weekday when present */
+    uint8_t weekend_end;     /* weekday when present */
+    uint8_t has_first_day;
+    uint8_t has_min_days;
+    uint8_t has_weekend_start;
+    uint8_t has_weekend_end;
+} sldf_week_data_t;
+
 const char* sldf_supplemental_version_string(void);
 const char* sldf_supplemental_data_version(void);
 const char* sldf_supplemental_schema_version(void);
@@ -32,6 +56,17 @@ const sldf_likely_subtag_t* sldf_supplemental_likely_subtag_exact(const char* fr
  * Returns OVERFLOW, INVALID_ARG, BAD_TAG, or NOT_FOUND. */
 suts_sldf_status_t sldf_supplemental_likely_subtags(
     const char* tag, char* out, size_t cap);
+
+size_t sldf_supplemental_week_data_count(void);
+const sldf_week_data_t* sldf_supplemental_week_data_at(size_t index);
+/* Exact territory lookup. ASCII case-insensitive; `territory` is a CLDR
+ * territory code such as "US", "DE", or world "001". Returns NULL when absent
+ * or malformed. */
+const sldf_week_data_t* sldf_supplemental_week_data_exact(const char* territory);
+/* Locale lookup: canonicalizes the locale (`_`->`-`, case, Core aliases),
+ * extracts its territory, and falls back to "001" for root, territory-less,
+ * unknown, or unlisted territories. Returns NULL only for NULL/malformed. */
+const sldf_week_data_t* sldf_supplemental_week_data_for_locale(const char* locale);
 
 suts_sldf_status_t sldf_supplemental_registry_validate(void);
 

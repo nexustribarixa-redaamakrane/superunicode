@@ -1,21 +1,100 @@
+"""Build-host converter: Unicode CLDR likelySubtags + weekData -> SLDF XML.
+
+Environment:
+  CLDR_SUPPLEMENTAL      directory containing likelySubtags.xml and
+                         supplementalData.xml (default cldr/common/supplemental)
+  SLDF_SUPPLEMENTAL_OUT  output directory (default data/sldf/supplemental)
+
+Outputs:
+  likely_subtags.xml     unchanged likely-subtag records
+  week_data.xml          merged effective weekData records by territory
+
+weekData merging follows CLDR primary entries only: elements carrying an
+`alt` attribute (variants) are skipped. Missing aspects inherit the world
+territory ("001") record. Weekday names are emitted as CLDR three-letter
+codes; the compiler converts them to Sunday=0..Saturday=6.
+"""
 from pathlib import Path
 import os
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
-src=os.environ.get('CLDR_SUPPLEMENTAL','cldr/common/supplemental')
-out_dir=Path(os.environ.get('SLDF_SUPPLEMENTAL_OUT','data/sldf/supplemental'))
-p=Path(src)/'likelySubtags.xml'
-root=ET.parse(p).getroot()
-out=['<?xml version="1.0" encoding="UTF-8"?>','<!-- Generated from Unicode CLDR likelySubtags; Unicode License v3. -->','<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">']
-n=0
+src = Path(os.environ.get('CLDR_SUPPLEMENTAL', 'cldr/common/supplemental'))
+out_dir = Path(os.environ.get('SLDF_SUPPLEMENTAL_OUT', 'data/sldf/supplemental'))
+Q = {'"': '&quot;'}
+
+# --- likelySubtags (unchanged format) ---
+root = ET.parse(src / 'likelySubtags.xml').getroot()
+out = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR likelySubtags; Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+n = 0
 for node in root.iter('likelySubtag'):
-    f=node.attrib.get('from',''); t=node.attrib.get('to','')
-    if not f or not t: continue
-    f=f.replace('_','-').lower();t=t.replace('_','-')
-    out.append(f'  <likely-subtag from="{escape(f, {'"':'&quot;'})}" to="{escape(t, {'"':'&quot;'})}"/>')
-    n+=1
+    f = node.attrib.get('from', '')
+    t = node.attrib.get('to', '')
+    if not f or not t:
+        continue
+    f = f.replace('_', '-').lower()
+    t = t.replace('_', '-')
+    out.append(f'  <likely-subtag from="{escape(f, Q)}" to="{escape(t, Q)}"/>')
+    n += 1
 out.append('</sldf-dataset>')
-out_dir.mkdir(parents=True,exist_ok=True)
-(out_dir/'likely_subtags.xml').write_text('\n'.join(out)+'\n',encoding='utf-8')
+
+out_dir.mkdir(parents=True, exist_ok=True)
+(out_dir / 'likely_subtags.xml').write_text('\n'.join(out) + '\n', encoding='utf-8')
 print(f'wrote {n} likely subtags')
+
+# --- weekData (merged effective records) ---
+supp = ET.parse(src / 'supplementalData.xml').getroot()
+week_data = supp.find('weekData')
+records = {}
+
+
+def put(territory, field, value):
+    records.setdefault(territory, {})[field] = value
+
+
+if week_data is not None:
+    for node in week_data:
+        if 'alt' in node.attrib:
+            continue
+        territories = (node.attrib.get('territories') or '').split()
+        if node.tag == 'minDays':
+            value = node.attrib.get('count', '')
+            for territory in territories:
+                put(territory, 'min-days', value)
+        elif node.tag == 'firstDay':
+            for territory in territories:
+                put(territory, 'first-day', node.attrib.get('day', ''))
+        elif node.tag == 'weekendStart':
+            for territory in territories:
+                put(territory, 'weekend-start', node.attrib.get('day', ''))
+        elif node.tag == 'weekendEnd':
+            for territory in territories:
+                put(territory, 'weekend-end', node.attrib.get('day', ''))
+
+world = records.get('001', {})
+merged = {}
+for territory in sorted(records):
+    effective = dict(world)
+    effective.update(records[territory])
+    merged[territory] = effective
+
+wout = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR supplementalData weekData; Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+for territory in sorted(merged):
+    fields = merged[territory]
+    attrs = ' '.join(
+        f'{key}="{escape(fields[key], Q)}"'
+        for key in ('first-day', 'min-days', 'weekend-start', 'weekend-end')
+        if key in fields
+    )
+    wout.append(f'  <week-data territory="{escape(territory, Q)}" {attrs}/>')
+wout.append('</sldf-dataset>')
+(out_dir / 'week_data.xml').write_text('\n'.join(wout) + '\n', encoding='utf-8')
+print(f'wrote {len(merged)} week-data records')

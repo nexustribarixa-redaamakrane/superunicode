@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0">
+ <week-data territory="US" min-days="9"/>
+</sldf-dataset>

@@ -2895,6 +2895,16 @@ typedef struct { char* from; char* to; int line; char* file; } sup_t;
 static sup_t* g_sups=NULL; static size_t g_sup_count=0u,g_sup_cap=0u;
 static char* g_sup_schema_version=NULL; static char* g_sup_data_version=NULL;
 
+typedef struct {
+    char* territory;
+    int first_day;       /* -1 absent, else Sunday=0..Saturday=6 */
+    int min_days;        /* -1 absent, else 1..7 */
+    int weekend_start;
+    int weekend_end;
+    int line; char* file;
+} sup_week_t;
+static sup_week_t* g_sup_weeks=NULL; static size_t g_sup_week_count=0u,g_sup_week_cap=0u;
+
 static sup_t* add_sup(void)
 {
     if(g_sup_count==g_sup_cap){size_t cap=g_sup_cap?g_sup_cap*2u:32u;g_sups=(sup_t*)xrealloc(g_sups,cap*sizeof(*g_sups));g_sup_cap=cap;}
@@ -2902,6 +2912,49 @@ static sup_t* add_sup(void)
 }
 
 static void sup_lower(char* s){while(*s){*s=lower_ascii(*s);s++;}}
+static void sup_upper(char* s){while(*s){*s=upper_ascii(*s);s++;}}
+
+static sup_week_t* add_sup_week(int line)
+{
+    sup_week_t* w;
+    if(g_sup_week_count==g_sup_week_cap){size_t cap=g_sup_week_cap?g_sup_week_cap*2u:32u;g_sup_weeks=(sup_week_t*)xrealloc(g_sup_weeks,cap*sizeof(*g_sup_weeks));g_sup_week_cap=cap;}
+    w=&g_sup_weeks[g_sup_week_count++];
+    memset(w,0,sizeof(*w));
+    w->first_day=-1; w->min_days=-1; w->weekend_start=-1; w->weekend_end=-1;
+    w->file=xstrdup(g_file); w->line=line;
+    return w;
+}
+
+static int sup_weekday_value(const char* s, int line, const char* attr)
+{
+    static const char* const names[]={"sun","mon","tue","wed","thu","fri","sat",NULL};
+    int i;
+    for(i=0;names[i];i++) if(strcmp(s,names[i])==0) return i;
+    fail_at(line,"invalid week-data %s '%s'",attr,s);
+    return -1;
+}
+
+static int sup_opt_weekday(const xml_node_t* node, const char* attr, int line)
+{
+    const xml_attr_t* a=p_find_attr(node,attr);
+    if(!a) return -1;
+    return sup_weekday_value(a->value,line,attr);
+}
+
+static int sup_opt_min_days(const xml_node_t* node, const char* attr, int line)
+{
+    const xml_attr_t* a=p_find_attr(node,attr);
+    long v=0; const char* p;
+    if(!a) return -1;
+    if(!a->value[0]) fail_at(line,"week-data min-days must not be empty");
+    for(p=a->value;*p;p++){
+        if(*p<'0'||*p>'9') fail_at(line,"invalid week-data min-days '%s'",a->value);
+        v=v*10+(*p-'0');
+        if(v>1000000) fail_at(line,"invalid week-data min-days '%s'",a->value);
+    }
+    if(v<1||v>7) fail_at(line,"week-data min-days '%s' out of range 1..7",a->value);
+    return (int)v;
+}
 
 static void parse_supplemental_dataset(xml_node_t* root)
 {
@@ -2911,12 +2964,37 @@ static void parse_supplemental_dataset(xml_node_t* root)
     if(!g_sup_schema_version){g_sup_schema_version=xstrdup(schema_version);g_sup_data_version=xstrdup(data_version);}
     else if(strcmp(g_sup_schema_version,schema_version)!=0||strcmp(g_sup_data_version,data_version)!=0)fail_at(root->line,"Supplemental dataset version mismatch");
     for(child=root->first;child;child=child->next){
+        if(strcmp(child->name,"week-data")==0){
+            sup_week_t* w;
+            const char* territory;
+            size_t tlen,i;
+            check_attrs(child,(const char* const[]){ "territory","first-day","min-days","weekend-start","weekend-end",NULL });
+            territory=req_attr(child,"territory");
+            tlen=strlen(territory);
+            if(tlen<2u||tlen>3u)fail_at(child->line,"week-data territory '%s' is invalid",territory);
+            for(i=0u;i<tlen;i++){
+                unsigned char c=(unsigned char)territory[i];
+                if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')))
+                    fail_at(child->line,"week-data territory '%s' is invalid",territory);
+            }
+            w=add_sup_week(child->line);
+            w->territory=xstrdup(territory); sup_upper(w->territory);
+            w->first_day=sup_opt_weekday(child,"first-day",child->line);
+            w->min_days=sup_opt_min_days(child,"min-days",child->line);
+            w->weekend_start=sup_opt_weekday(child,"weekend-start",child->line);
+            w->weekend_end=sup_opt_weekday(child,"weekend-end",child->line);
+            if(w->first_day<0&&w->min_days<0&&w->weekend_start<0&&w->weekend_end<0)
+                fail_at(child->line,"week-data '%s' has no week fields",w->territory);
+            continue;
+        }
+        {
         const char* from;const char* to;sup_t* s; if(strcmp(child->name,"likely-subtag")!=0)fail_at(child->line,"unexpected element <%s> in <sldf-dataset>",child->name);
         check_attrs(child,(const char* const[]){ "from", "to", NULL });from=req_attr(child,"from");to=req_attr(child,"to");
         s=add_sup();s->from=xstrdup(from);s->to=xstrdup(to);sup_lower(s->from);s->line=child->line;
         /* CLDR uses `_`; SLDF uses `-`. */
         {char* p=s->from;while(*p){if(*p=='_')*p='-';p++;}}
         {char* p=s->to;while(*p){if(*p=='_')*p='-';p++;}}
+        }
     }
 }
 
@@ -2960,10 +3038,17 @@ static int sup_cmp(const void* a, const void* b)
     return strcmp(sa->from, sb->from);
 }
 
+static int sup_week_cmp(const void* a, const void* b)
+{
+    const sup_week_t* wa=(const sup_week_t*)a;
+    const sup_week_t* wb=(const sup_week_t*)b;
+    return strcmp(wa->territory, wb->territory);
+}
+
 static void validate_supplemental(void)
 {
     size_t i;
-    if(!g_sup_count)return;
+    if(!g_sup_count && !g_sup_week_count)return;
     if(!g_sup_schema_version||strcmp(g_sup_schema_version,"1.0")!=0)
         fail("unsupported Supplemental schema-version '%s'",g_sup_schema_version?g_sup_schema_version:"(null)");
     if(!g_sup_data_version||!g_sup_data_version[0])fail("Supplemental dataset has empty data-version");
@@ -2974,6 +3059,17 @@ static void validate_supplemental(void)
         if(!s->to||!s->to[0]){g_file=s->file;fail_at(s->line,"empty likely-subtag to");}
         if(i>0u&&strcmp(g_sups[i-1u].from,s->from)==0){
             g_file=s->file;fail_at(s->line,"duplicate likely-subtag from '%s'",s->from);
+        }
+    }
+    if(g_sup_week_count){
+        qsort(g_sup_weeks,g_sup_week_count,sizeof(sup_week_t),sup_week_cmp);
+        for(i=0u;i<g_sup_week_count;i++){
+            sup_week_t* w=&g_sup_weeks[i];
+            if(!w->territory||!w->territory[0]){g_file=w->file;fail_at(w->line,"empty week-data territory");}
+            if(w->first_day<-1||w->first_day>6||w->weekend_start<-1||w->weekend_start>6||w->weekend_end<-1||w->weekend_end>6){g_file=w->file;fail_at(w->line,"week-data '%s' weekday out of range",w->territory);}
+            if(w->min_days<-1||w->min_days==0||w->min_days>7){g_file=w->file;fail_at(w->line,"week-data '%s' min-days out of range",w->territory);}
+            if(w->first_day<0&&w->min_days<0&&w->weekend_start<0&&w->weekend_end<0){g_file=w->file;fail_at(w->line,"week-data '%s' has no week fields",w->territory);}
+            if(i>0u&&strcmp(g_sup_weeks[i-1u].territory,w->territory)==0){g_file=w->file;fail_at(w->line,"duplicate week-data territory '%s'",w->territory);}
         }
     }
 }
@@ -2988,6 +3084,7 @@ static void emit_supplemental_header(sbuf_t* out)
       "#include \"suts/suts_sldf_supplemental.h\"\n"
       "typedef struct {\n"
       "    const sldf_likely_subtag_t* likely_subtags; size_t likely_subtag_count;\n"
+      "    const sldf_week_data_t* week_data; size_t week_data_count;\n"
       "    const char* schema_version; const char* data_version;\n"
       "} sldf_supplemental_generated_t;\n"
       "extern const sldf_supplemental_generated_t suts_sldf_supplemental_generated;\n"
@@ -3000,15 +3097,41 @@ static void emit_supplemental_source(sbuf_t* out)
     sb_printf(out,
       "/* Generated by sldf-xmlc %s from data/sldf/supplemental — DO NOT EDIT. */\n"
       "#include \"suts/suts_sldf_supplemental.h\"\n"
-      "#include \"suts_sldf_supplemental_data.h\"\n\n"
-      "static const sldf_likely_subtag_t sldf_likely_subtag_records[] = {\n",SLDF_XMLC_VERSION);
-    for(i=0u;i<g_sup_count;i++){
-        const sup_t* s=&g_sups[i];
-        sb_puts(out,"    { .from=");emit_c_string(out,s->from);sb_puts(out,", .to=");emit_c_string(out,s->to);sb_puts(out," }");
-        sb_puts(out,i+1u<g_sup_count?",\n":"\n");
+      "#include \"suts_sldf_supplemental_data.h\"\n\n",SLDF_XMLC_VERSION);
+    if(g_sup_count){
+        sb_puts(out,"static const sldf_likely_subtag_t sldf_likely_subtag_records[] = {\n");
+        for(i=0u;i<g_sup_count;i++){
+            const sup_t* s=&g_sups[i];
+            sb_puts(out,"    { .from=");emit_c_string(out,s->from);sb_puts(out,", .to=");emit_c_string(out,s->to);sb_puts(out," }");
+            sb_puts(out,i+1u<g_sup_count?",\n":"\n");
+        }
+        sb_puts(out,"};\n");
+    }else{
+        sb_puts(out,"static const sldf_likely_subtag_t sldf_likely_subtag_records[1] = { { NULL, NULL } };\n");
     }
-    sb_puts(out,"};\n\nconst sldf_supplemental_generated_t suts_sldf_supplemental_generated = {\n"
-                " sldf_likely_subtag_records, sizeof(sldf_likely_subtag_records)/sizeof(sldf_likely_subtag_records[0]), ");
+    if(g_sup_week_count){
+        sb_puts(out,"\nstatic const sldf_week_data_t sldf_week_data_records[] = {\n");
+        for(i=0u;i<g_sup_week_count;i++){
+            const sup_week_t* w=&g_sup_weeks[i];
+            sb_puts(out,"    { .territory=");emit_c_string(out,w->territory);
+            sb_printf(out,", .first_day=%uu, .min_days=%uu, .weekend_start=%uu, .weekend_end=%uu, .has_first_day=%uu, .has_min_days=%uu, .has_weekend_start=%uu, .has_weekend_end=%uu }",
+                      (unsigned)(w->first_day<0?0:w->first_day),
+                      (unsigned)(w->min_days<0?0:w->min_days),
+                      (unsigned)(w->weekend_start<0?0:w->weekend_start),
+                      (unsigned)(w->weekend_end<0?0:w->weekend_end),
+                      (unsigned)(w->first_day>=0),
+                      (unsigned)(w->min_days>=0),
+                      (unsigned)(w->weekend_start>=0),
+                      (unsigned)(w->weekend_end>=0));
+            sb_puts(out,i+1u<g_sup_week_count?",\n":"\n");
+        }
+        sb_puts(out,"};\n");
+    }else{
+        sb_puts(out,"\nstatic const sldf_week_data_t sldf_week_data_records[1] = { { NULL, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u } };\n");
+    }
+    sb_printf(out,"\nconst sldf_supplemental_generated_t suts_sldf_supplemental_generated = {\n"
+                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, ",
+                (unsigned)g_sup_count,(unsigned)g_sup_week_count);
     emit_c_string(out,g_sup_schema_version);sb_puts(out,",");emit_c_string(out,g_sup_data_version);sb_puts(out,"\n};\n");
 }
 
@@ -4993,7 +5116,7 @@ int main(int argc, char** argv)
         validate_keyboards();
     }
 
-    if (g_sup_count) {
+    if (g_sup_count || g_sup_week_count) {
         validate_supplemental();
     }
 
@@ -5089,7 +5212,7 @@ int main(int argc, char** argv)
         ksource_path = NULL;
     }
 
-    if (g_sup_count) {
+    if (g_sup_count || g_sup_week_count) {
         sb_init(&sheader);
         sb_init(&ssource);
         emit_supplemental_header(&sheader);
@@ -5133,7 +5256,7 @@ int main(int argc, char** argv)
             ok &= check_file(kheader_path, &kheader, "Keyboards header");
             ok &= check_file(ksource_path, &ksource, "Keyboards source");
         }
-        if (g_sup_count) {
+        if (g_sup_count || g_sup_week_count) {
             ok &= check_file(sheader_path, &sheader, "Supplemental header");
             ok &= check_file(ssource_path, &ssource, "Supplemental source");
         }
@@ -5145,7 +5268,7 @@ int main(int argc, char** argv)
                    (unsigned long)g_general_count,
                    (unsigned long)g_num_count,
                    (unsigned long)g_date_count);
-            printf("sldf-xmlc: %lu Supplemental likely-subtag records verified\n",(unsigned long)g_sup_count);
+            printf("sldf-xmlc: %lu Supplemental likely-subtag and %lu week-data records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count);
         }
         return 0;
     }
@@ -5181,7 +5304,7 @@ int main(int argc, char** argv)
         write_file(kheader_path, &kheader);
         write_file(ksource_path, &ksource);
     }
-    if (g_sup_count) {
+    if (g_sup_count || g_sup_week_count) {
         write_file(sheader_path, &sheader);
         write_file(ssource_path, &ssource);
     }
@@ -5191,7 +5314,7 @@ int main(int argc, char** argv)
                (unsigned long)g_locale_count, (unsigned long)index_size,
                (unsigned long)g_general_count, (unsigned long)gindex_size,
                (unsigned long)g_num_count, (unsigned long)g_date_count, outdir);
-        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag records\n",(unsigned long)g_sup_count);
+        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag and %lu week-data records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count);
         for (i = 0u; i < g_locale_count; i++) {
             printf("  %-12s parent=%-12s depth=%u status=%s source=%s%s%s\n",
                    g_locales[i].tag,

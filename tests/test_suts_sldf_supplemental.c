@@ -127,6 +127,64 @@ int main(void) {
     assert(strcmp(out, "en-Latn-US") == 0);
   }
 
+  { /* Phase 6 weekData: merged effective CLDR records (156 territories). */
+    const sldf_week_data_t *w;
+    const sldf_week_data_t *world;
+    assert(sldf_supplemental_week_data_count() == 156u);
+    assert(sldf_supplemental_week_data_at(0) != NULL);
+    assert(sldf_supplemental_week_data_at(156u) == NULL);
+    assert(sldf_supplemental_week_data_at(9999u) == NULL);
+    world = sldf_supplemental_week_data_exact("001");
+    assert(world != NULL);
+    assert(world->first_day == SUTS_SLDF_WEEKDAY_MONDAY);
+    assert(world->min_days == 1u);
+    assert(world->weekend_start == SUTS_SLDF_WEEKDAY_SATURDAY);
+    assert(world->weekend_end == SUTS_SLDF_WEEKDAY_SUNDAY);
+    assert(world->has_first_day && world->has_min_days &&
+           world->has_weekend_start && world->has_weekend_end);
+    w = sldf_supplemental_week_data_exact("US");
+    assert(w && w->first_day == SUTS_SLDF_WEEKDAY_SUNDAY && w->min_days == 1u &&
+           w->weekend_start == SUTS_SLDF_WEEKDAY_SATURDAY &&
+           w->weekend_end == SUTS_SLDF_WEEKDAY_SUNDAY);
+    w = sldf_supplemental_week_data_exact("de");
+    assert(w && strcmp(w->territory, "DE") == 0 &&
+           w->first_day == SUTS_SLDF_WEEKDAY_MONDAY && w->min_days == 4u);
+    w = sldf_supplemental_week_data_exact("GB");
+    assert(w && w->first_day == SUTS_SLDF_WEEKDAY_MONDAY); /* primary, not alt variant */
+    w = sldf_supplemental_week_data_exact("AF");
+    assert(w && w->first_day == SUTS_SLDF_WEEKDAY_SATURDAY &&
+           w->weekend_start == SUTS_SLDF_WEEKDAY_THURSDAY &&
+           w->weekend_end == SUTS_SLDF_WEEKDAY_FRIDAY &&
+           w->min_days == 1u); /* min-days inherited from 001 */
+    assert(sldf_supplemental_week_data_exact("ZZ") == NULL);
+    assert(sldf_supplemental_week_data_exact(NULL) == NULL);
+    assert(sldf_supplemental_week_data_exact("") == NULL);
+    assert(sldf_supplemental_week_data_exact("U") == NULL);
+    assert(sldf_supplemental_week_data_exact("USAA") == NULL);
+    assert(sldf_supplemental_week_data_exact("U$") == NULL);
+    assert(sldf_supplemental_week_data_for_locale("root") == world);
+    assert(sldf_supplemental_week_data_for_locale("en") == world);
+    assert(sldf_supplemental_week_data_for_locale("en-US") ==
+           sldf_supplemental_week_data_exact("US"));
+    assert(sldf_supplemental_week_data_for_locale("EN_us") ==
+           sldf_supplemental_week_data_exact("US"));
+    assert(sldf_supplemental_week_data_for_locale("de-DE") ==
+           sldf_supplemental_week_data_exact("DE"));
+    assert(sldf_supplemental_week_data_for_locale("zz-ZZ") == world);
+    assert(sldf_supplemental_week_data_for_locale(NULL) == NULL);
+    assert(sldf_supplemental_week_data_for_locale("") == NULL);
+    assert(sldf_supplemental_week_data_for_locale("not a tag") == NULL);
+    { /* generated week records sorted by territory */
+      const sldf_week_data_t *p = sldf_supplemental_week_data_at(0);
+      size_t k;
+      for (k = 1u; k < sldf_supplemental_week_data_count(); k++) {
+        const sldf_week_data_t *c = sldf_supplemental_week_data_at(k);
+        assert(strcmp(p->territory, c->territory) < 0);
+        p = c;
+      }
+    }
+  }
+
   printf("All SUTS-003 Phase 6 Supplemental tests passed.\n");
   return 0;
 }

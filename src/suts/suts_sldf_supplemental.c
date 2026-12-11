@@ -1,4 +1,4 @@
-/* SUTS-003 Phase 6 — CLDR likelySubtags generated registry + matching.
+/* SUTS-003 Phase 6 — CLDR likelySubtags + weekData generated registry.
  * Freestanding C99; immutable generated data; no XML, files, or heap. */
 #include "suts/suts_sldf_supplemental.h"
 #include "generated/suts_sldf_supplemental_data.h"
@@ -28,6 +28,9 @@ static int sup_streq(const char *a, const char *b) {
 }
 static char sup_lower(char c) {
   return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+}
+static char sup_upper(char c) {
+  return (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
 }
 static int sup_cmp(const char *a, const char *b) {
   size_t i = 0u;
@@ -259,6 +262,76 @@ suts_sldf_status_t sldf_supplemental_likely_subtags(const char *tag, char *out,
   return SUTS_SLDF_NOT_FOUND;
 }
 
+static int sup_week_normalize(const char *territory, char *out, size_t cap) {
+  size_t n, i;
+  if (!territory || !out || cap < 4u)
+    return 0;
+  n = sup_len(territory);
+  if (n < 2u || n > 3u || n + 1u > cap)
+    return 0;
+  for (i = 0u; i < n; i++) {
+    char c = territory[i];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+          (c >= '0' && c <= '9')))
+      return 0;
+    out[i] = sup_upper(c);
+  }
+  out[n] = '\0';
+  return 1;
+}
+
+static const sldf_week_data_t *sup_week_find(const char *territory) {
+  const sldf_week_data_t *records = suts_sldf_supplemental_generated.week_data;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.week_data_count;
+  if (!territory || !records)
+    return NULL;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].territory, territory);
+    if (c == 0)
+      return &records[mid];
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return NULL;
+}
+
+size_t sldf_supplemental_week_data_count(void) {
+  return suts_sldf_supplemental_generated.week_data_count;
+}
+
+const sldf_week_data_t *sldf_supplemental_week_data_at(size_t index) {
+  return index < sldf_supplemental_week_data_count()
+             ? &suts_sldf_supplemental_generated.week_data[index]
+             : NULL;
+}
+
+const sldf_week_data_t *sldf_supplemental_week_data_exact(const char *territory) {
+  char normalized[4];
+  if (!sup_week_normalize(territory, normalized, sizeof(normalized)))
+    return NULL;
+  return sup_week_find(normalized);
+}
+
+const sldf_week_data_t *sldf_supplemental_week_data_for_locale(const char *locale) {
+  char canonical[SUP_TAG_BUF];
+  sldf_locale_id_t id;
+  const sldf_week_data_t *rec;
+  if (!locale || !locale[0])
+    return NULL;
+  if (sldf_locale_canonicalize(locale, canonical, sizeof(canonical)) !=
+      SUTS_SLDF_OK)
+    return NULL;
+  if (sldf_locale_id_parse(canonical, &id) != SUTS_SLDF_OK)
+    return NULL;
+  if (id.is_root || !id.territory[0])
+    return sup_week_find("001");
+  rec = sup_week_find(id.territory);
+  return rec ? rec : sup_week_find("001");
+}
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   const sldf_likely_subtag_t *records =
       suts_sldf_supplemental_generated.likely_subtags;
@@ -270,7 +343,8 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   if (!suts_sldf_supplemental_generated.data_version ||
       !suts_sldf_supplemental_generated.data_version[0])
     return SUTS_SLDF_ERR_INVALID_DATA;
-  if (count == 0u || !records)
+  if (!records ||
+      (count == 0u && suts_sldf_supplemental_generated.week_data_count == 0u))
     return SUTS_SLDF_ERR_INVALID_DATA;
   for (i = 0u; i < count; i++) {
     size_t j;
@@ -287,6 +361,49 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
         return SUTS_SLDF_ERR_INVALID_DATA;
     if (i > 0u && sup_cmp(records[i - 1u].from, records[i].from) >= 0)
       return SUTS_SLDF_ERR_INVALID_DATA;
+  }
+  {
+    const sldf_week_data_t *weeks = suts_sldf_supplemental_generated.week_data;
+    size_t wcount = suts_sldf_supplemental_generated.week_data_count;
+    if (wcount > 0u) {
+      if (!weeks)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+      for (i = 0u; i < wcount; i++) {
+        size_t j, tlen;
+        char normalized[4];
+        if (!weeks[i].territory)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        tlen = sup_len(weeks[i].territory);
+        if (tlen < 2u || tlen > 3u)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (!sup_week_normalize(weeks[i].territory, normalized,
+                                sizeof(normalized)) ||
+            !sup_streq(normalized, weeks[i].territory))
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        for (j = 0u; j < tlen; j++) {
+          char c = weeks[i].territory[j];
+          if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
+            return SUTS_SLDF_ERR_INVALID_DATA;
+        }
+        if (weeks[i].has_first_day && weeks[i].first_day > 6u)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (weeks[i].has_weekend_start && weeks[i].weekend_start > 6u)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (weeks[i].has_weekend_end && weeks[i].weekend_end > 6u)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (weeks[i].has_min_days &&
+            (weeks[i].min_days < 1u || weeks[i].min_days > 7u))
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (!weeks[i].has_first_day && !weeks[i].has_min_days &&
+            !weeks[i].has_weekend_start && !weeks[i].has_weekend_end)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (i > 0u &&
+            sup_cmp(weeks[i - 1u].territory, weeks[i].territory) >= 0)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+      }
+      if (!sup_week_find("001"))
+        return SUTS_SLDF_ERR_INVALID_DATA;
+    }
   }
   return SUTS_SLDF_OK;
 }
