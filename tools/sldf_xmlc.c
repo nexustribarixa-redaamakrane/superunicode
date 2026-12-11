@@ -2658,6 +2658,74 @@ static void emit_collation_source(sbuf_t* out)
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+ * SLDF MessageFormat (Phase 9): generated immutable message patterns
+ * ══════════════════════════════════════════════════════════════════════ */
+
+typedef struct { char* tag; char* id; char* pattern; int line; char* file; } mf_t;
+static mf_t* g_mfs=NULL; static size_t g_mf_count=0u,g_mf_cap=0u;
+static char* g_mf_schema_version=NULL; static char* g_mf_data_version=NULL;
+
+#define SLDF_MESSAGEFORMAT_NS "urn:superunicode:sldf:message-format:1.0"
+
+static mf_t* add_mf(void)
+{if(g_mf_count==g_mf_cap){size_t cap=g_mf_cap?g_mf_cap*2u:32u;g_mfs=(mf_t*)xrealloc(g_mfs,cap*sizeof(*g_mfs));g_mf_cap=cap;}memset(&g_mfs[g_mf_count],0,sizeof(mf_t));g_mfs[g_mf_count].file=xstrdup(g_file);g_mfs[g_mf_count].line=g_line;return&g_mfs[g_mf_count++];}
+
+static void parse_messageformat_dataset(xml_node_t* root)
+{
+    const xml_node_t* locale;const char* schema_version;const char* data_version;
+    check_attrs(root,(const char* const[]){ "schema-version","data-version","generator",NULL });
+    schema_version=req_attr(root,"schema-version");data_version=req_attr(root,"data-version");
+    if(!g_mf_schema_version){g_mf_schema_version=xstrdup(schema_version);g_mf_data_version=xstrdup(data_version);}else if(strcmp(g_mf_schema_version,schema_version)!=0||strcmp(g_mf_data_version,data_version)!=0)fail_at(root->line,"MessageFormat dataset version mismatch");
+    if(strcmp(schema_version,"1.0")!=0)fail_at(root->line,"unsupported MessageFormat schema-version '%s'",schema_version);
+    if(!data_version[0])fail_at(root->line,"empty MessageFormat data-version");
+    for(locale=root->first;locale;locale=locale->next){
+        const xml_node_t* item;sldf_locale_id_t id;char* tag;if(strcmp(locale->name,"locale")!=0)fail_at(locale->line,"unexpected element <%s> in <sldf-dataset>",locale->name);check_attrs(locale,(const char* const[]){ "id",NULL });g_line=locale->line;tag=canonical_tag(req_attr(locale,"id"),&id);(void)id;
+        for(item=locale->first;item;item=item->next){
+            mf_t*m;const char*message_id;const char*value;if(strcmp(item->name,"message")!=0)fail_at(item->line,"unexpected element <%s> in <locale>",item->name);check_attrs(item,(const char* const[]){ "id","value",NULL });message_id=req_attr(item,"id");value=req_attr(item,"value");if(strlen(message_id)>63u)fail_at(item->line,"MessageFormat id too long");m=add_mf();m->tag=xstrdup(tag);m->id=xstrdup(message_id);m->pattern=xstrdup(value);m->line=item->line;
+        }free(tag);
+    }
+}
+
+static int mf_cmp(const void*a,const void*b)
+{const mf_t*x=(const mf_t*)a;const mf_t*y=(const mf_t*)b;int t=strcmp(x->tag,y->tag);if(t)return t;return strcmp(x->id,y->id);}
+
+static int mf_space_char(char c){return c==' '||c=='\t'||c=='\n'||c=='\r';}
+static int mf_name_char(char c){return(c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='.';}
+static int mf_name_ok(const char*s){size_t i;if(!s||!s[0])return 0;for(i=0u;s[i];i++)if(!mf_name_char(s[i]))return 0;return 1;}
+
+/* Conservative generated-pattern validation for this module's implemented
+ * simple + single-selector `.match` subset. */
+static void mf_validate_simple_span(mf_t*m,const char*s,const char*end)
+{
+    while(s<end){
+        if(*s=='\\'&&s+1<end&&(s[1]=='{'||s[1]=='}'||s[1]=='\\')){s+=2;continue;}
+        if(*s=='{'){const char*e=s+2;size_t n;if(s+1>=end||s[1]!='$'){g_file=m->file;fail_at(m->line,"MessageFormat only supports `{$name}` placeholders");}while(e<end&&*e!='}')e++;if(e>=end){g_file=m->file;fail_at(m->line,"unterminated MessageFormat placeholder");}n=(size_t)(e-s-2);if(n==0u||n>=64u){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}{size_t i;char name[64];for(i=0u;i<n;i++)name[i]=s[i+2u];name[n]='\0';if(!mf_name_ok(name)){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}}s=e+1;continue;}
+        if(*s=='}'){g_file=m->file;fail_at(m->line,"unmatched '}' in MessageFormat pattern");}s++;
+    }
+}
+static const char*mf_skip_space(const char*s,const char*end){while(s<end&&mf_space_char(*s))s++;return s;}
+static int mf_take_word(const char**ps,const char*end,char*word,size_t cap)
+{const char*s=*ps;size_t n=0u;if(s>=end)return 0;while(s<end&&!mf_space_char(*s)&&*s!='{'&&*s!='}'){if(n+1u<cap)word[n++]=*s;s++;}if(s==*ps)return 0;word[n]='\0';*ps=s;return 1;}
+static int mf_take_key(const char**ps,const char*end,char*key,size_t cap)
+{const char*s=*ps;size_t n=0u;if(s<end&&*s=='*'){key[0]='*';key[1]='\0';(*ps)++;return 1;}while(s<end&&!mf_space_char(*s)&&*s!='{'){if(n+1u<cap)key[n++]=*s;s++;}if(s==*ps)return 0;key[n]='\0';*ps=s;return 1;}
+static void mf_validate_pattern(mf_t*m)
+{
+    const char*s=m->pattern;const char*end;int match=0;int saw_fallback=0;char varname[64];if(!s[0]){g_file=m->file;fail_at(m->line,"empty MessageFormat pattern");}end=s+strlen(s);if(!strncmp(s,".match",6u)&&(s[6u]=='\0'||mf_space_char(s[6u])))match=1;
+    if(!match){mf_validate_simple_span(m,s,end);return;}
+    s=mf_skip_space(s+6u,end);if(s>=end||*s!='$'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `$name`");}s++;if(!mf_take_word(&s,end,varname,sizeof(varname))||!mf_name_ok(varname)){g_file=m->file;fail_at(m->line,"invalid `.match` argument name");}
+    while(s<end){char key[64];const char*body;const char*close;s=mf_skip_space(s,end);if(s>=end)break;if(!mf_take_key(&s,end,key,sizeof(key))||!key[0]){g_file=m->file;fail_at(m->line,"invalid `.match` key");}if(!strcmp(key,"*"))saw_fallback=1;s=mf_skip_space(s,end);if(s+1>=end||s[0]!='{'||s[1]!='{'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` variant requires `{{pattern}}`");}s+=2;body=s;close=s;while(close+1<end&&!(close[0]=='}'&&close[1]=='}'))close++;if(close+1>=end){g_file=m->file;fail_at(m->line,"unterminated `.match` quoted pattern");}mf_validate_simple_span(m,body,close);s=close+2;}
+    if(!saw_fallback){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `*` fallback");}
+}
+
+static void validate_messageformat(void)
+{size_t i;if(!g_mf_count)return;if(!g_mf_schema_version||strcmp(g_mf_schema_version,"1.0")!=0)fail("unsupported MessageFormat schema-version");if(!g_mf_data_version||!g_mf_data_version[0])fail("MessageFormat dataset has empty data-version");qsort(g_mfs,g_mf_count,sizeof(mf_t),mf_cmp);for(i=0u;i<g_mf_count;i++){mf_t*m=&g_mfs[i];if(!m->tag[0]||!m->id[0]){g_file=m->file;fail_at(m->line,"empty MessageFormat tag/id");}if(find_locale_index(m->tag)<0){g_file=m->file;fail_at(m->line,"MessageFormat locale '%s' is not a Phase 1 Core locale",m->tag);}if(i>0u&&mf_cmp(&g_mfs[i-1u],m)==0){g_file=m->file;fail_at(m->line,"duplicate MessageFormat record");}mf_validate_pattern(m);}}
+
+static void emit_messageformat_header(sbuf_t* out)
+{sb_printf(out,"/* Generated by sldf-xmlc %s from data/sldf/message-format — DO NOT EDIT. */\n#ifndef SUTS_SLDF_MESSAGEFORMAT_DATA_GENERATED_H\n#define SUTS_SLDF_MESSAGEFORMAT_DATA_GENERATED_H\n#include <stddef.h>\n#include \"suts/suts_sldf_messageformat.h\"\ntypedef struct {\n const sldf_messageformat_record_t* records; size_t record_count;\n const char* schema_version; const char* data_version;\n} sldf_messageformat_generated_t;\nextern const sldf_messageformat_generated_t suts_sldf_messageformat_generated;\n#endif\n",SLDF_XMLC_VERSION);}
+static void emit_messageformat_source(sbuf_t* out)
+{size_t i;sb_printf(out,"/* Generated by sldf-xmlc %s from data/sldf/message-format — DO NOT EDIT. */\n#include \"suts/suts_sldf_messageformat.h\"\n#include \"suts_sldf_messageformat_data.h\"\n\nstatic const sldf_messageformat_record_t sldf_messageformat_records[] = {\n",SLDF_XMLC_VERSION);for(i=0u;i<g_mf_count;i++){mf_t*m=&g_mfs[i];sb_puts(out,"    { .tag=");emit_c_string(out,m->tag);sb_puts(out,", .id=");emit_c_string(out,m->id);sb_puts(out,", .pattern=");emit_c_string(out,m->pattern);sb_puts(out," }");sb_puts(out,i+1u<g_mf_count?",\n":"\n");}sb_puts(out,"};\n\n");sb_printf(out,"const sldf_messageformat_generated_t suts_sldf_messageformat_generated = { sldf_messageformat_records, sizeof(sldf_messageformat_records)/sizeof(sldf_messageformat_records[0]), ");emit_c_string(out,g_mf_schema_version);sb_puts(out,",");emit_c_string(out,g_mf_data_version);sb_puts(out," };\n");}
+
+/* ══════════════════════════════════════════════════════════════════════
  * SLDF Person Names (Phase 8): generated CLDR-style name patterns
  * ══════════════════════════════════════════════════════════════════════ */
 
@@ -2974,6 +3042,10 @@ static void parse_dataset(const char* path)
     }
     if (ns && strcmp(ns->value, SLDF_PERSON_NAMES_NS) == 0) {
         parse_person_names_dataset(root);
+        return;
+    }
+    if (ns && strcmp(ns->value, SLDF_MESSAGEFORMAT_NS) == 0) {
+        parse_messageformat_dataset(root);
         return;
     }
     if (ns && strcmp(ns->value, SLDF_KEYBOARDS_NS) == 0) {
@@ -4811,6 +4883,8 @@ int main(int argc, char** argv)
     sbuf_t col_source;
     sbuf_t pnheader;
     sbuf_t pnsource;
+    sbuf_t mfheader;
+    sbuf_t mfsource;
     sbuf_t kheader;
     sbuf_t ksource;
     sbuf_t sheader;
@@ -4827,6 +4901,8 @@ int main(int argc, char** argv)
     char* col_source_path;
     char* pnheader_path;
     char* pnsource_path;
+    char* mfheader_path;
+    char* mfsource_path;
     char* kheader_path;
     char* ksource_path;
     char* sheader_path;
@@ -4909,6 +4985,10 @@ int main(int argc, char** argv)
         validate_person_names();
     }
 
+    if (g_mf_count) {
+        validate_messageformat();
+    }
+
     if (g_kbd_board_count || g_kbd_map_count) {
         validate_keyboards();
     }
@@ -4985,6 +5065,18 @@ int main(int argc, char** argv)
         pnsource_path = NULL;
     }
 
+    if (g_mf_count) {
+        sb_init(&mfheader);
+        sb_init(&mfsource);
+        emit_messageformat_header(&mfheader);
+        emit_messageformat_source(&mfsource);
+        mfheader_path = path_join(outdir, "suts_sldf_messageformat_data.h");
+        mfsource_path = path_join(outdir, "suts_sldf_messageformat_data.c");
+    } else {
+        mfheader_path = NULL;
+        mfsource_path = NULL;
+    }
+
     if (g_kbd_board_count || g_kbd_map_count) {
         sb_init(&kheader);
         sb_init(&ksource);
@@ -5033,6 +5125,10 @@ int main(int argc, char** argv)
             ok &= check_file(pnheader_path, &pnheader, "Person Names header");
             ok &= check_file(pnsource_path, &pnsource, "Person Names source");
         }
+        if (g_mf_count) {
+            ok &= check_file(mfheader_path, &mfheader, "MessageFormat header");
+            ok &= check_file(mfsource_path, &mfsource, "MessageFormat source");
+        }
         if (g_kbd_board_count || g_kbd_map_count) {
             ok &= check_file(kheader_path, &kheader, "Keyboards header");
             ok &= check_file(ksource_path, &ksource, "Keyboards source");
@@ -5076,6 +5172,10 @@ int main(int argc, char** argv)
     if (g_pn_count) {
         write_file(pnheader_path, &pnheader);
         write_file(pnsource_path, &pnsource);
+    }
+    if (g_mf_count) {
+        write_file(mfheader_path, &mfheader);
+        write_file(mfsource_path, &mfsource);
     }
     if (g_kbd_board_count || g_kbd_map_count) {
         write_file(kheader_path, &kheader);

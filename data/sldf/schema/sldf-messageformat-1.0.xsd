@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:message-format:1.0"
+           xmlns="urn:superunicode:sldf:message-format:1.0"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xs:element name="sldf-dataset">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="locale" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="message" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="id" type="xs:string" use="required"/>
+                  <xs:attribute name="value" type="xs:string" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="xs:string" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="schema-version" type="xs:string" use="required"/>
+      <xs:attribute name="data-version" type="xs:string" use="required"/>
+      <xs:attribute name="generator" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

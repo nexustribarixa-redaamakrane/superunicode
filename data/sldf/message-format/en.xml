@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Simple + single-selector CLDR MessageFormat 2.0-style patterns. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:message-format:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="en">
+    <message id="welcome" value="Welcome!"/>
+    <message id="user" value="Hello, {$name}!"/>
+    <message id="escaped" value="\{not a placeholder\} \\ \{ \}"/>
+    <message id="os" value=".match $os
+windows {{Settings}}
+* {{Preferences}}"/>
+    <message id="greeting" value=".match $formality
+formal {{Good day, {$name}.}}
+informal {{Hi, {$name}.}}
+* {{Hello, {$name}.}}"/>
+  </locale>
+</sldf-dataset>

@@ -144,6 +144,11 @@ Phase 8 (Person Names, §17) adds generated CLDR `en` + root name patterns,
 supported field + modifier rendering in `sucs_ex_char_t`, XML + XSD + converter
 + generated C + validation + tests. Full CLDR PersonNames is not claimed.
 
+Phase 9 (MessageFormat, §18) adds generated immutable message-pattern data,
+simple `{$name}` substitution, escaped braces + backslash, single-selector
+`.match`, `*` + exact matching, `{{...}}`, inheritance + registry + validation,
+SuperUnicode output + tests. Full CLDR MessageFormat 2.0 is not claimed.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -934,8 +939,8 @@ NULL means no inherited entry.
   read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
 - Later phases do not add Phase 2 facets. Phase 7 adds a separate generated
   Keyboards module, not Phase 2 display names. Phase 8 adds a separate generated
-  Person Names module. MessageFormat (Phase 9) is not started; Supplemental
-  (Phase 6) currently covers only generated CLDR `likelySubtags`.
+  Person Names module. Phase 9 adds a separate generated MessageFormat module.
+  Supplemental (Phase 6) currently covers only generated CLDR `likelySubtags`.
 
 ### 11.6 Negative tests
 
@@ -1367,7 +1372,7 @@ Input `root` (only `root`, not `root-*`) returns `SUTS_SLDF_NOT_FOUND`; invalid
 tags return `SUTS_SLDF_ERR_BAD_TAG`; `NULL` returns `SUTS_SLDF_ERR_INVALID_ARG`;
 too-small `cap`, including zero, returns `SUTS_SLDF_ERR_OVERFLOW`; no match
 returns `SUTS_SLDF_NOT_FOUND`. Output requires `len(to)+1`. `out` receives
-generated `to`; `out` is unchanged on error. On success `out` is NUL-terminated.
+generated `to`; `out` is unchanged on error.On success `out` is NUL-terminated.
 No output truncation is performed. `sldf_supplemental_likely_subtag_exact`
 applies `_`→`-`, case normalization. It returns `NULL` for absent + invalid keys.
 
@@ -1571,6 +1576,96 @@ Part 8. No Phase 9 MessageFormat integration.
 converted CLDR `en`, independently known output `Robert J. Smith Jr., MD`,
 informal + monogram + case + inheritance + invalid + overflow + no NUL +
 registry checks. Rejection `tests/sldf_xmlc/invalid_person_names/`.
+
+---
+
+## 18. Phase 9 — MessageFormat
+
+Phase 9 adds separate **MessageFormat** `suts_sldf_messageformat`, public
+`include/suts/suts_sldf_messageformat.h`, runtime `src/suts/suts_sldf_messageformat.c`,
+generated `src/suts/generated/suts_sldf_messageformat_data.{c,h}`, schema
+`data/sldf/schema/sldf-messageformat-1.0.xsd`, XML `data/sldf/message-format/`,
+`sldf-xmlc`, `sldf-generate`, CMake + unified registration, tests + rejection
+fixtures `tests/sldf_xmlc/invalid_messageformat/`. Namespace
+`urn:superunicode:sldf:message-format:1.0`. No runtime XML/files/heap; generated
+records immutable + sorted `tag,id`; generated + `--check`.
+
+**XML.** `<locale id>` + `<message id value="...">`. `id`,`value`, locale `id`,
+root `schema-version`,`data-version`, optional `generator`. Nonempty `id` + `value`; required `id`,`value`, malformed + duplicate + bad
+namespace + version mismatch rejected. Unknown elements + attrs rejected. Empty
+CLDR MessageFormat messages are **not** accepted by this `sldf-xmlc`. Shipped
+`root` + `en`. `en` `welcome`,
+`user`, `escaped`, `os`, `greeting`; root fallback `welcome`,`user`.
+
+**Simple patterns.** Literal text + `{$name}` named arguments. Argument `name`
+ASCII alnum + `_` + `-` + `.`; `name` case-sensitive; no duplicate args;
+`value` `sucs_ex_char_t*`, `value_length`, `value=NULL`,`value_length=0` empty;
+value need not be NUL terminated. `value_length!=0`,`value=NULL` invalid.
+Missing arg renders empty. `args=NULL`,`arg_count=0`; `args=NULL`,`arg_count>0`
+invalid. Escape `\{`→`{`, `\}`→`}`, `\\`→`\`. No `\u`, `\n`, `\t`, `\r`, `\ `;
+no `{|literal|}`, `{}` + `{name}` + `{$name :function}` + options + `$name`
+outside `{}`.
+
+**`.match`.** Pattern starts `.match`, optional whitespace, `$name`, one exact
+key or `*` + `key {{pattern}}`, `key {{pattern}}` patterns, `{{...}}`, `*`
+fallback required; exact key + `*`. `key` unquoted; no `|key|`; no quoted key;
+single selector; no `.input`, `.local`, `.let`, declarations + comments +
+whitespace escapes + `.match` quoted-pattern `{{{{` `}}}}`; no leading
+whitespace for complex `.match` generated SLDF requirement. `key` matching uses
+first `sucs_ex_char_t` scalar values + ASCII key bytes; key compare is exact +
+case-sensitive; no plural keyword `one`,`other`,`few`,`many`,`zero`,`two`
+inference; no `number`, `integer`, `ordinal`, `plural`, `string`, `select`,
+`choose`, `format`, `date`, `time`, `datetime`, `sort`, `test`, `offset`, `if`,
+`then`, `else`, `unless`, `match`, `for`, `each`, `iteration`. Selected pattern
+can render `{$name}` including matcher `$name` + other args; output + `out_len`
+unchanged on error.
+`.match` simple validation in `sldf-xmlc` checks implemented shape + placeholders
++ `*`, not full CLDR grammar. Runtime `mf_match_render` implements selection;
+no locale-specific variant sorting + `*` priority beyond exact-first + `*`
+fallback; exact match scans variants in generated source order. First matching
+variant wins; `*` does not preempt exact.
+
+**Locale.** `_`→`-`, case + registered Core aliases; `root`, per-locale,
+Core-parent + root inheritance; valid `unknown` locale + root fallback; malformed
+locale `BAD_TAG`; `id` generated `id`.
+
+**Rendering + output.** `sldf_messageformat_format`, `sucs_ex_char_t* out`,
+`cap`, `out_len`; two-pass required length + `OVERFLOW`, no truncation, no NUL
+reservation; output + `out_len` unchanged on `INVALID_ARG`, `BAD_TAG`,
+`NOT_FOUND`, `OVERFLOW`, matcher errors; no dynamic allocation. UTF-8 simple
+input generated XML is widened; arguments + output `sucs_ex_char_t`. XML `value`
+UTF-8 + `\{`,`\}`,`\\`; no Unicode shaping + no bidi + no directional isolates.
+
+**Registry.** `sldf_messageformat_version_string`, `sldf_messageformat_data_version`,
+`sldf_messageformat_schema_version`, `sldf_messageformat_registry_count`,
+`sldf_messageformat_record_at`, `sldf_messageformat_record_exact`,
+`sldf_messageformat_record`, `sldf_messageformat_registry_validate`;
+`SUTS_SLDF_MESSAGEFORMAT_MAX_TAG_LEN`, `..._MAX_ID_LEN`, `..._MAX_ARG_LEN`.
+
+**CLDR boundary.** This is an implemented **SLDF simple + single-selector
+`.match`** subset, **not** full CLDR MessageFormat 2.0. No generated CLDR
+message conversion + no CLDR PersonNames + number + date + time formatting
+integration; no ICU MessageFormat + no `ChoiceFormat`; no MF2 `.input`, `.local`,
+`.let`, `.match` multiple selectors, quoted literals `|...|`, quoted patterns
+escaped forms, functions + `:` functions, `:number`, `:integer`, `:string`,
+`:date`, `:time`, `:datetime`, `:plural`, `:ordinal`, `:select`, `:choose`,
+`:format`, `:sort`, `:test`, `:offset`, options, `skeleton`, `style`, `unit`,
+`currency`, `notation`, `precision`, `rounding`, `group`, `region`, `timeZone`,
+`calendar`, `numberSystem`, `locale`, `context`, `count`, `ordinal`, `gender`,
+`case`, `relative`, `narrow`, `short`, `long`, `full`, `medium`, `formatLength`,
+`usage`, `formality`, `person`, `name`, `title`, `surname`, `given`, `credentials`,
+`generation`, `surname-prefix`, `surname-core`, `given-informal`, `nameOrderLocales`;
+no match keys `|key|`, `key=value`, multi-key, keyword + quoted key; no `.match`
+plural + ordinal + case + collation + numeric + `min`, `max`, `step` + `offset`;
+no `appendItem`, `list`, `listPattern`, `unit`, `unitFormat`, `measure`, `relative`,
+`calendar`, `timeZone`, `dateSkeleton`, `timeSkeleton`, `fallback`, `default`,
+`format`, `formatLength`, `pattern`, `path`, `cldr`, `CLDR` data import. Full
+CLDR Part 9 + full CLDR conformance not claimed.
+
+**Tests.** `tests/test_suts_sldf_messageformat.c`, rejection `duplicate_message`,
+`bad_namespace`, `missing_value`, `missing_id`. Tests simple + escaped + match +
+fallback + exact + inheritance + invalid + overflow + no NUL + registry + output
+unchanged. Rejection `tests/sldf_xmlc/invalid_messageformat/`.
 
 ---
 

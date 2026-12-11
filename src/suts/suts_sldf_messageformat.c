@@ -1,0 +1,553 @@
+/* SUTS-003 Phase 9 — generated MessageFormat registry + rendering. */
+#include "suts/suts_sldf_messageformat.h"
+#include "generated/suts_sldf_messageformat_data.h"
+#include "suts/suts_sldf_core.h"
+
+#define MF_TAG_BUF 64u
+#define MF_TOKEN_BUF 64u
+
+static size_t mf_len(const char *s) {
+  size_t n = 0u;
+  if (!s)
+    return 0u;
+  while (s[n])
+    n++;
+  return n;
+}
+static int mf_streq(const char *a, const char *b) {
+  size_t i = 0u;
+  if (!a || !b)
+    return 0;
+  while (a[i] && b[i]) {
+    if (a[i] != b[i])
+      return 0;
+    i++;
+  }
+  return a[i] == b[i];
+}
+static int mf_cmp(const char *a, const char *b) {
+  size_t i = 0u;
+  while (a[i] && b[i] && a[i] == b[i])
+    i++;
+  return (int)(unsigned char)a[i] - (int)(unsigned char)b[i];
+}
+static int mf_ieq(const char *a, const char *b) {
+  size_t i = 0u;
+  if (!a || !b)
+    return 0;
+  while (a[i] && b[i]) {
+    char ca = a[i], cb = b[i];
+    if (ca >= 'A' && ca <= 'Z')
+      ca = (char)(ca - 'A' + 'a');
+    if (cb >= 'A' && cb <= 'Z')
+      cb = (char)(cb - 'A' + 'a');
+    if (ca != cb)
+      return 0;
+    i++;
+  }
+  return a[i] == b[i];
+}
+static int mf_space(char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+static int mf_name_char(char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+         (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
+}
+static int mf_name_ok(const char *s) {
+  size_t i;
+  if (!s || !s[0])
+    return 0;
+  for (i = 0u; s[i]; i++)
+    if (!mf_name_char(s[i]))
+      return 0;
+  return 1;
+}
+
+static int mf_record_cmp(const sldf_messageformat_record_t *a,
+                         const sldf_messageformat_record_t *b) {
+  int t = mf_cmp(a->tag, b->tag);
+  if (t)
+    return t;
+  return mf_cmp(a->id, b->id);
+}
+
+static size_t mf_bound(const char *tag, const char *id, int *found) {
+  size_t lo = 0u, hi = sldf_messageformat_registry_count();
+  *found = 0;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    const sldf_messageformat_record_t *m = sldf_messageformat_record_at(mid);
+    int t = mf_cmp(tag, m->tag);
+    if (!t)
+      t = mf_cmp(id, m->id);
+    if (!t) {
+      *found = 1;
+      return mid;
+    }
+    if (t < 0)
+      hi = mid;
+    else
+      lo = mid + 1u;
+  }
+  return lo;
+}
+
+const sldf_messageformat_record_t *
+sldf_messageformat_record_exact(const char *tag, const char *id) {
+  int found = 0;
+  size_t i;
+  if (!tag || !id || !id[0])
+    return NULL;
+  i = mf_bound(tag, id, &found);
+  return found ? sldf_messageformat_record_at(i) : NULL;
+}
+
+static int mf_canonical_locale(const char *in, char *out, size_t cap) {
+  char normalized[MF_TAG_BUF];
+  size_t n = mf_len(in), i;
+  if (!in || n == 0u || n >= sizeof(normalized))
+    return 0;
+  for (i = 0u; i < n; i++) {
+    char c = in[i];
+    if (c == '_')
+      c = '-';
+    normalized[i] = c;
+  }
+  normalized[n] = '\0';
+  if (mf_ieq(normalized, "root")) {
+    if (cap < 5u)
+      return 0;
+    out[0] = 'r';
+    out[1] = 'o';
+    out[2] = 'o';
+    out[3] = 't';
+    out[4] = '\0';
+    return 1;
+  }
+  return sldf_locale_canonicalize(normalized, out, cap) == SUTS_SLDF_OK;
+}
+
+static const sldf_locale_record_t *
+mf_core_anchor_canonical(const char *canonical) {
+  const sldf_locale_record_t *core = sldf_locale_lookup(canonical);
+  if (core)
+    return core;
+  {
+    sldf_locale_id_t id;
+    if (sldf_locale_id_parse(canonical, &id) != SUTS_SLDF_OK)
+      return NULL;
+    while (!id.is_root) {
+      char buf[MF_TAG_BUF];
+      if (id.variant_count)
+        id.variant_count--;
+      else if (id.territory[0])
+        id.territory[0] = '\0';
+      else if (id.script[0])
+        id.script[0] = '\0';
+      else {
+        id.language[0] = '\0';
+        id.is_root = 1u;
+      }
+      if (sldf_locale_id_format(&id, buf, sizeof(buf)) != SUTS_SLDF_OK)
+        break;
+      core = sldf_locale_lookup(buf);
+      if (core)
+        return core;
+    }
+  }
+  return sldf_locale_lookup("root");
+}
+
+const sldf_messageformat_record_t *sldf_messageformat_record(const char *locale,
+                                                             const char *id) {
+  const sldf_locale_record_t *core;
+  char canonical[MF_TAG_BUF];
+  if (!locale || !id || !id[0])
+    return NULL;
+  if (!mf_canonical_locale(locale, canonical, sizeof(canonical)))
+    return NULL;
+  if (mf_len(id) > SUTS_SLDF_MESSAGEFORMAT_MAX_ID_LEN)
+    return NULL;
+  core = mf_core_anchor_canonical(canonical);
+  if (!core)
+    return NULL;
+  while (core) {
+    const sldf_messageformat_record_t *r =
+        sldf_messageformat_record_exact(core->tag, id);
+    if (r)
+      return r;
+    core = sldf_locale_parent_record(core);
+  }
+  return NULL;
+}
+
+static void mf_put(sucs_ex_char_t **out, size_t cap, size_t *len,
+                   sucs_ex_char_t c, int emitting) {
+  if (emitting && *len < cap)
+    (*out)[*len] = c;
+  (*len)++;
+}
+static int mf_utf8_next(const char **s, const char *end, uint32_t *cp_out) {
+  const unsigned char *p = (const unsigned char *)*s;
+  unsigned char c;
+  uint32_t cp;
+  int need;
+  int i;
+  if (*s >= end)
+    return 0;
+  c = p[0];
+  if (!c)
+    return -1;
+  if (c < 0x80u) {
+    *cp_out = c;
+    (*s)++;
+    return 1;
+  }
+  if (c >= 0xC2u && c <= 0xDFu) {
+    cp = c & 0x1Fu;
+    need = 1;
+  } else if (c >= 0xE0u && c <= 0xEFu) {
+    cp = c & 0x0Fu;
+    need = 2;
+  } else if (c >= 0xF0u && c <= 0xF4u) {
+    cp = c & 0x07u;
+    need = 3;
+  } else
+    return -1;
+  if ((size_t)(end - *s) < (size_t)(1 + need))
+    return -1;
+  for (i = 1; i <= need; i++) {
+    unsigned char cc = p[i];
+    if ((cc & 0xC0u) != 0x80u)
+      return -1;
+    cp = (cp << 6) | (cc & 0x3Fu);
+  }
+  if ((need == 1 && cp < 0x80u) || (need == 2 && cp < 0x800u) ||
+      (need == 3 && cp < 0x10000u) || cp > 0x10FFFFu ||
+      (cp >= 0xD800u && cp <= 0xDFFFu))
+    return -1;
+  if (need == 3) {
+    if (c == 0xF0u && p[1] < 0x90u)
+      return -1;
+    if (c == 0xF4u && p[1] > 0x8Fu)
+      return -1;
+  }
+  *cp_out = cp;
+  *s += 1 + need;
+  return 1;
+}
+
+static const sldf_messageformat_arg_t *
+mf_arg(const sldf_messageformat_arg_t *args, size_t arg_count, const char *name,
+       size_t name_len) {
+  size_t i;
+  if (!args)
+    return NULL;
+  for (i = 0u; i < arg_count; i++) {
+    if (!args[i].name)
+      continue;
+    if (mf_len(args[i].name) == name_len) {
+      size_t j;
+      int same = 1;
+      for (j = 0u; j < name_len; j++)
+        if (args[i].name[j] != name[j]) {
+          same = 0;
+          break;
+        }
+      if (same)
+        return &args[i];
+    }
+  }
+  return NULL;
+}
+
+static void mf_emit_arg(sucs_ex_char_t **out, size_t cap, size_t *len,
+                        const sldf_messageformat_arg_t *arg, int emitting) {
+  size_t i;
+  if (!arg || !arg->value)
+    return;
+  for (i = 0u; i < arg->value_length; i++)
+    mf_put(out, cap, len, arg->value[i], emitting);
+}
+
+static void mf_render_span(const char *p, const char *end,
+                           const sldf_messageformat_arg_t *args,
+                           size_t arg_count, sucs_ex_char_t **out, size_t cap,
+                           size_t *len, int emitting) {
+  while (p < end) {
+    if (*p == '\\' && p + 1 < end &&
+        (p[1] == '{' || p[1] == '}' || p[1] == '\\')) {
+      mf_put(out, cap, len, (sucs_ex_char_t)(unsigned char)p[1], emitting);
+      p += 2;
+      continue;
+    }
+    if (*p == '{' && p + 1 < end && p[1] == '$') {
+      const char *name = p + 2;
+      const char *nend = name;
+      const sldf_messageformat_arg_t *arg;
+      while (nend < end && *nend != '}')
+        nend++;
+      if (nend < end) {
+        if (nend > name && nend - name < (ptrdiff_t)MF_TOKEN_BUF) {
+          arg = mf_arg(args, arg_count, name, (size_t)(nend - name));
+          mf_emit_arg(out, cap, len, arg, emitting);
+        }
+        p = nend + 1;
+        continue;
+      }
+    }
+    if ((unsigned char)*p < 0x80u) {
+      mf_put(out, cap, len, (sucs_ex_char_t)(unsigned char)*p, emitting);
+      p++;
+    } else {
+      uint32_t cp = 0u;
+      const char *before = p;
+      int rc = mf_utf8_next(&p, end, &cp);
+      if (rc <= 0) {
+        p = before + 1;
+        continue;
+      }
+      mf_put(out, cap, len, (sucs_ex_char_t)cp, emitting);
+    }
+  }
+}
+
+static const char *mf_skip_ws(const char *p, const char *end) {
+  while (p < end && mf_space(*p))
+    p++;
+  return p;
+}
+static int mf_take_word(const char **p, const char *end, char *word,
+                        size_t cap) {
+  size_t n = 0u;
+  const char *s;
+  if (*p >= end)
+    return 0;
+  s = *p;
+  while (s < end && !mf_space(*s) && *s != '}' && *s != '{') {
+    if (n + 1u < cap)
+      word[n++] = (*s);
+    s++;
+  }
+  if (s == *p)
+    return 0;
+  word[n] = '\0';
+  *p = s;
+  return 1;
+}
+static int mf_take_key(const char **p, const char *end, char *key, size_t cap) {
+  size_t n = 0u;
+  const char *s = *p;
+  if (s < end && *s == '*') {
+    key[0] = '*';
+    key[1] = '\0';
+    (*p)++;
+    return 1;
+  }
+  while (s < end && !mf_space(*s) && *s != '{') {
+    if (n + 1u < cap)
+      key[n++] = *s;
+    s++;
+  }
+  if (s == *p)
+    return 0;
+  key[n] = '\0';
+  *p = s;
+  return 1;
+}
+static int mf_key_matches(const sldf_messageformat_arg_t *arg,
+                          const char *key) {
+  size_t klen;
+  if (mf_streq(key, "*"))
+    return 1;
+  klen = mf_len(key);
+  if (!arg || !arg->value || arg->value_length != klen)
+    return 0;
+  {
+    size_t i;
+    for (i = 0u; i < klen; i++) {
+      sucs_ex_char_t c = arg->value[i];
+      if (c > (sucs_ex_char_t)127 || (char)c != key[i])
+        return 0;
+    }
+  }
+  return 1;
+}
+static int mf_starts(const char *s, const char *prefix) {
+  size_t i, n = mf_len(prefix);
+  for (i = 0u; i < n; i++)
+    if (s[i] != prefix[i])
+      return 0;
+  return 1;
+}
+
+static int mf_match_render(const char *pattern,
+                           const sldf_messageformat_arg_t *args,
+                           size_t arg_count, sucs_ex_char_t **out, size_t cap,
+                           size_t *len, int emitting) {
+  const char *end = pattern + mf_len(pattern);
+  const char *p = pattern;
+  const char *fallback = NULL;
+  size_t fallback_len = 0u;
+  const char *selected = NULL;
+  size_t selected_len = 0u;
+  char varname[MF_TOKEN_BUF];
+  const sldf_messageformat_arg_t *arg;
+  p = mf_skip_ws(p + 6u, end); /* `.match` length=6 */
+  if (p >= end || *p != '$')
+    return SUTS_SLDF_ERR_INVALID_ARG;
+  p++;
+  if (!mf_take_word(&p, end, varname, sizeof(varname)) || !mf_name_ok(varname))
+    return SUTS_SLDF_ERR_INVALID_ARG;
+  arg = mf_arg(args, arg_count, varname, mf_len(varname));
+  while (p < end) {
+    char key[MF_TOKEN_BUF];
+    p = mf_skip_ws(p, end);
+    if (p >= end)
+      break;
+    if (!mf_take_key(&p, end, key, sizeof(key)))
+      return SUTS_SLDF_ERR_INVALID_ARG;
+    p = mf_skip_ws(p, end);
+    if (p + 1 >= end || p[0] != '{' || p[1] != '{')
+      return SUTS_SLDF_ERR_INVALID_ARG;
+    p += 2;
+    {
+      const char *body = p;
+      const char *close = p;
+      while (close + 1 < end && !(close[0] == '}' && close[1] == '}'))
+        close++;
+      if (close + 1 >= end)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+      if (mf_streq(key, "*")) {
+        fallback = body;
+        fallback_len = (size_t)(close - body);
+      }
+      if (!selected && !mf_streq(key, "*") && mf_key_matches(arg, key)) {
+        selected = body;
+        selected_len = (size_t)(close - body);
+      }
+      p = close + 2;
+    }
+  }
+  if (selected) { /* render selected */
+    mf_render_span(selected, selected + selected_len, args, arg_count, out, cap,
+                   len, emitting);
+    return SUTS_SLDF_OK;
+  }
+  if (fallback) {
+    mf_render_span(fallback, fallback + fallback_len, args, arg_count, out, cap,
+                   len, emitting);
+    return SUTS_SLDF_OK;
+  }
+  return SUTS_SLDF_NOT_FOUND;
+}
+
+suts_sldf_status_t sldf_messageformat_format(
+    const char *locale, const char *id, const sldf_messageformat_arg_t *args,
+    size_t arg_count, sucs_ex_char_t *out, size_t cap, size_t *out_len) {
+  const sldf_messageformat_record_t *rec;
+  size_t required = 0u;
+  sucs_ex_char_t *cursor = NULL;
+  sucs_ex_char_t *p = out;
+  size_t emitted = 0u;
+  char canonical[MF_TAG_BUF];
+  size_t i;
+  if (!locale || !id || !out || !out_len)
+    return SUTS_SLDF_ERR_INVALID_ARG;
+  if (!locale[0])
+    return SUTS_SLDF_ERR_BAD_TAG;
+  if (!id[0] || mf_len(id) > SUTS_SLDF_MESSAGEFORMAT_MAX_ID_LEN)
+    return SUTS_SLDF_ERR_BAD_TAG;
+  if (!mf_canonical_locale(locale, canonical, sizeof(canonical)))
+    return SUTS_SLDF_ERR_BAD_TAG;
+  if (args == NULL && arg_count != 0u)
+    return SUTS_SLDF_ERR_INVALID_ARG;
+  for (i = 0u; i < arg_count; i++) {
+    if (!args[i].name || !mf_name_ok(args[i].name) ||
+        mf_len(args[i].name) > SUTS_SLDF_MESSAGEFORMAT_MAX_ARG_LEN)
+      return SUTS_SLDF_ERR_INVALID_ARG;
+    if (args[i].value == NULL && args[i].value_length != 0u)
+      return SUTS_SLDF_ERR_INVALID_ARG;
+    {
+      size_t j;
+      for (j = 0u; j < i; j++)
+        if (mf_streq(args[i].name, args[j].name))
+          return SUTS_SLDF_ERR_INVALID_ARG;
+    }
+  }
+  rec = sldf_messageformat_record(locale, id);
+  if (!rec)
+    return SUTS_SLDF_NOT_FOUND;
+  if (mf_starts(rec->pattern, ".match")) {
+    suts_sldf_status_t st; /* two-pass `mf_match_render`, output only after
+                              checking required. */
+    size_t match_required = 0u;
+    st = mf_match_render(rec->pattern, args, arg_count, &cursor, 0u,
+                         &match_required, 0);
+    if (st != SUTS_SLDF_OK)
+      return st;
+    if (match_required > cap)
+      return SUTS_SLDF_ERR_OVERFLOW;
+    {
+      sucs_ex_char_t *op = out;
+      size_t oe = 0u;
+      suts_sldf_status_t ost =
+          mf_match_render(rec->pattern, args, arg_count, &op, cap, &oe, 1);
+      if (ost != SUTS_SLDF_OK)
+        return ost;
+      *out_len = oe;
+    }
+    return SUTS_SLDF_OK;
+  }
+  required = 0u;
+  mf_render_span(rec->pattern, rec->pattern + mf_len(rec->pattern), args,
+                 arg_count, &cursor, 0u, &required, 0);
+  if (required > cap)
+    return SUTS_SLDF_ERR_OVERFLOW;
+  mf_render_span(rec->pattern, rec->pattern + mf_len(rec->pattern), args,
+                 arg_count, &p, cap, &emitted, 1);
+  *out_len = emitted;
+  return SUTS_SLDF_OK;
+}
+
+const char *sldf_messageformat_version_string(void) { return "1.0.0"; }
+const char *sldf_messageformat_data_version(void) {
+  return suts_sldf_messageformat_generated.data_version;
+}
+const char *sldf_messageformat_schema_version(void) {
+  return suts_sldf_messageformat_generated.schema_version;
+}
+size_t sldf_messageformat_registry_count(void) {
+  return suts_sldf_messageformat_generated.record_count;
+}
+const sldf_messageformat_record_t *sldf_messageformat_record_at(size_t i) {
+  return i < sldf_messageformat_registry_count()
+             ? &suts_sldf_messageformat_generated.records[i]
+             : NULL;
+}
+
+suts_sldf_status_t sldf_messageformat_registry_validate(void) {
+  size_t i;
+  const sldf_messageformat_record_t *records =
+      suts_sldf_messageformat_generated.records;
+  if (!suts_sldf_messageformat_generated.schema_version ||
+      !mf_streq(suts_sldf_messageformat_generated.schema_version, "1.0"))
+    return SUTS_SLDF_ERR_INVALID_DATA;
+  if (!suts_sldf_messageformat_generated.data_version ||
+      !suts_sldf_messageformat_generated.data_version[0])
+    return SUTS_SLDF_ERR_INVALID_DATA;
+  if (!records)
+    return SUTS_SLDF_ERR_INVALID_DATA;
+  for (i = 0u; i < sldf_messageformat_registry_count(); i++) {
+    if (!records[i].tag || !records[i].tag[0] || !records[i].id ||
+        !records[i].id[0] || !records[i].pattern)
+      return SUTS_SLDF_ERR_INVALID_DATA;
+    if (i > 0u) {
+      int c = mf_record_cmp(&records[i - 1u], &records[i]);
+      if (c >= 0)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+    }
+  }
+  return SUTS_SLDF_OK;
+}
