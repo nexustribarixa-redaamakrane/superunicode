@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- German Gregorian display names and patterns. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="de">
+    <months>
+      <month number="1" wide="Januar" abbreviated="Jan." narrow="J"/>
+      <month number="2" wide="Februar" abbreviated="Feb." narrow="F"/>
+      <month number="3" wide="März" abbreviated="März" narrow="M"/>
+      <month number="4" wide="April" abbreviated="Apr." narrow="A"/>
+      <month number="5" wide="Mai" abbreviated="Mai" narrow="M"/>
+      <month number="6" wide="Juni" abbreviated="Juni" narrow="J"/>
+      <month number="7" wide="Juli" abbreviated="Juli" narrow="J"/>
+      <month number="8" wide="August" abbreviated="Aug." narrow="A"/>
+      <month number="9" wide="September" abbreviated="Sept." narrow="S"/>
+      <month number="10" wide="Oktober" abbreviated="Okt." narrow="O"/>
+      <month number="11" wide="November" abbreviated="Nov." narrow="N"/>
+      <month number="12" wide="Dezember" abbreviated="Dez." narrow="D"/>
+    </months>
+    <weekdays>
+      <weekday number="0" wide="Sonntag" abbreviated="So." narrow="S"/>
+      <weekday number="1" wide="Montag" abbreviated="Mo." narrow="M"/>
+      <weekday number="2" wide="Dienstag" abbreviated="Di." narrow="D"/>
+      <weekday number="3" wide="Mittwoch" abbreviated="Mi." narrow="M"/>
+      <weekday number="4" wide="Donnerstag" abbreviated="Do." narrow="D"/>
+      <weekday number="5" wide="Freitag" abbreviated="Fr." narrow="F"/>
+      <weekday number="6" wide="Samstag" abbreviated="Sa." narrow="S"/>
+    </weekdays>
+    <am-pm am="AM" pm="PM"/>
+    <eras bce="v. Chr." ce="n. Chr."/>
+    <patterns
+      date-full="EEEE, d. MMMM y"
+      date-long="d. MMMM y"
+      date-medium="dd.MM.y"
+      date-short="dd.MM.yy"
+      time-full="HH:mm:ss" time-long="HH:mm:ss"
+      time-medium="HH:mm:ss" time-short="HH:mm"/>
+  </locale>
+</sldf-dataset>

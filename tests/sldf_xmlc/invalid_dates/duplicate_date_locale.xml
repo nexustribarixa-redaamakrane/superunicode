@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative: duplicate canonical Dates locale. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
+              schema-version="1.0" data-version="1.0">
+  <locale id="en"/><locale id="EN"><patterns date-full="y"/></locale>
+</sldf-dataset>

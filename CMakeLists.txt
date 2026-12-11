@@ -257,6 +257,8 @@ add_library(suts_static STATIC
     src/suts/generated/suts_sldf_general_data.c
     src/suts/suts_sldf_numbers.c
     src/suts/generated/suts_sldf_numbers_data.c
+    src/suts/suts_sldf_dates.c
+    src/suts/generated/suts_sldf_dates_data.c
     src/suts/suts_sivd.c
     src/suts/suts_scss.c
     src/suts/suts_sidn.c
@@ -349,6 +351,18 @@ foreach(_case unknown_numbers_locale duplicate_number_system bad_digits
         PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
+# Phase 4 Dates rejection fixtures.
+foreach(_case unknown_dates_locale duplicate_date_locale bad_date_pattern
+               bad_month_number duplicate_month)
+    add_test(NAME test_sldf_xmlc_reject_${_case}
+        COMMAND sldf-xmlc
+            -o ${CMAKE_CURRENT_BINARY_DIR}/sldf_xmlc_reject/${_case}
+            ${CMAKE_CURRENT_SOURCE_DIR}/data/sldf/core
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/sldf_xmlc/invalid_dates/${_case}.xml)
+    set_tests_properties(test_sldf_xmlc_reject_${_case}
+        PROPERTIES WILL_FAIL TRUE)
+endforeach()
+
 add_executable(test_suts_sldf_core tests/test_suts_sldf_core.c)
 target_link_libraries(test_suts_sldf_core PRIVATE suts_static)
 add_test(NAME test_suts_sldf_core COMMAND test_suts_sldf_core)
@@ -360,6 +374,10 @@ add_test(NAME test_suts_sldf_general COMMAND test_suts_sldf_general)
 add_executable(test_suts_sldf_numbers tests/test_suts_sldf_numbers.c)
 target_link_libraries(test_suts_sldf_numbers PRIVATE suts_static)
 add_test(NAME test_suts_sldf_numbers COMMAND test_suts_sldf_numbers)
+
+add_executable(test_suts_sldf_dates tests/test_suts_sldf_dates.c)
+target_link_libraries(test_suts_sldf_dates PRIVATE suts_static)
+add_test(NAME test_suts_sldf_dates COMMAND test_suts_sldf_dates)
 
 add_executable(test_suts_sivd tests/test_suts_sivd.c)
 target_link_libraries(test_suts_sivd PRIVATE suts_static)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sparse English record; inherits root Gregorian names and patterns. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="en"/>
+  <locale id="en-US">
+    <patterns date-full="EEEE, MMMM d, y" date-medium="MMM d, y"/>
+  </locale>
+  <locale id="en-GB">
+    <patterns date-short="dd/MM/yy" date-medium="d MMM y"/>
+  </locale>
+</sldf-dataset>

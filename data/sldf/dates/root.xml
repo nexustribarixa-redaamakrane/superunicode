@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Dates root: inherited English/Gregorian defaults. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="root">
+    <months>
+      <month number="1" wide="January" abbreviated="Jan" narrow="J"/>
+      <month number="2" wide="February" abbreviated="Feb" narrow="F"/>
+      <month number="3" wide="March" abbreviated="Mar" narrow="M"/>
+      <month number="4" wide="April" abbreviated="Apr" narrow="A"/>
+      <month number="5" wide="May" abbreviated="May" narrow="M"/>
+      <month number="6" wide="June" abbreviated="Jun" narrow="J"/>
+      <month number="7" wide="July" abbreviated="Jul" narrow="J"/>
+      <month number="8" wide="August" abbreviated="Aug" narrow="A"/>
+      <month number="9" wide="September" abbreviated="Sep" narrow="S"/>
+      <month number="10" wide="October" abbreviated="Oct" narrow="O"/>
+      <month number="11" wide="November" abbreviated="Nov" narrow="N"/>
+      <month number="12" wide="December" abbreviated="Dec" narrow="D"/>
+    </months>
+    <weekdays>
+      <weekday number="0" wide="Sunday" abbreviated="Sun" narrow="S"/>
+      <weekday number="1" wide="Monday" abbreviated="Mon" narrow="M"/>
+      <weekday number="2" wide="Tuesday" abbreviated="Tue" narrow="T"/>
+      <weekday number="3" wide="Wednesday" abbreviated="Wed" narrow="W"/>
+      <weekday number="4" wide="Thursday" abbreviated="Thu" narrow="T"/>
+      <weekday number="5" wide="Friday" abbreviated="Fri" narrow="F"/>
+      <weekday number="6" wide="Saturday" abbreviated="Sat" narrow="S"/>
+    </weekdays>
+    <am-pm am="AM" pm="PM"/>
+    <eras bce="BC" ce="AD"/>
+    <day-periods midnight="midnight" noon="noon" morning="morning"
+                 afternoon="afternoon" evening="evening" night="night"/>
+    <patterns
+      date-full="EEEE, MMMM d, y"
+      date-long="MMMM d, y"
+      date-medium="MMM d, y"
+      date-short="M/d/yy"
+      time-full="h:mm:ss a"
+      time-long="h:mm:ss a"
+      time-medium="h:mm:ss a"
+      time-short="h:mm a"/>
+  </locale>
+</sldf-dataset>

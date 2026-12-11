@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Chinese Gregorian display names and patterns. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="zh">
+    <months>
+      <month number="1" wide="一月" abbreviated="1月" narrow="1"/>
+      <month number="2" wide="二月" abbreviated="2月" narrow="2"/>
+      <month number="3" wide="三月" abbreviated="3月" narrow="3"/>
+      <month number="4" wide="四月" abbreviated="4月" narrow="4"/>
+      <month number="5" wide="五月" abbreviated="5月" narrow="5"/>
+      <month number="6" wide="六月" abbreviated="6月" narrow="6"/>
+      <month number="7" wide="七月" abbreviated="7月" narrow="7"/>
+      <month number="8" wide="八月" abbreviated="8月" narrow="8"/>
+      <month number="9" wide="九月" abbreviated="9月" narrow="9"/>
+      <month number="10" wide="十月" abbreviated="10月" narrow="10"/>
+      <month number="11" wide="十一月" abbreviated="11月" narrow="11"/>
+      <month number="12" wide="十二月" abbreviated="12月" narrow="12"/>
+    </months>
+    <weekdays>
+      <weekday number="0" wide="星期日" abbreviated="周日" narrow="日"/>
+      <weekday number="1" wide="星期一" abbreviated="周一" narrow="一"/>
+      <weekday number="2" wide="星期二" abbreviated="周二" narrow="二"/>
+      <weekday number="3" wide="星期三" abbreviated="周三" narrow="三"/>
+      <weekday number="4" wide="星期四" abbreviated="周四" narrow="四"/>
+      <weekday number="5" wide="星期五" abbreviated="周五" narrow="五"/>
+      <weekday number="6" wide="星期六" abbreviated="周六" narrow="六"/>
+    </weekdays>
+    <am-pm am="上午" pm="下午"/>
+    <eras bce="公元前" ce="公元"/>
+    <patterns
+      date-full="y年M月d日EEEE" date-long="y年M月d日"
+      date-medium="y年M月d日" date-short="y/M/d"
+      time-full="HH:mm:ss" time-long="HH:mm:ss"
+      time-medium="HH:mm:ss" time-short="HH:mm"/>
+  </locale>
+</sldf-dataset>

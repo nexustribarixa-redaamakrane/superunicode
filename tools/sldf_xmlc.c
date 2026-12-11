@@ -40,11 +40,13 @@
 #include "suts/suts_sldf_core.h"
 #include "suts/suts_sldf_general.h"
 #include "suts/suts_sldf_numbers.h"
+#include "suts/suts_sldf_dates.h"
 
 #define SLDF_XMLC_VERSION "1.0.0"
 #define SLDF_CORE_NS      "urn:superunicode:sldf:core:1.0"
 #define SLDF_GENERAL_NS   "urn:superunicode:sldf:general:1.0"
 #define SLDF_NUMBERS_NS   "urn:superunicode:sldf:numbers:1.0"
+#define SLDF_DATES_NS     "urn:superunicode:sldf:dates:1.0"
 
 /* ══════════════════════════════════════════════════════════════════════
  * Allocation and growable buffers
@@ -2150,6 +2152,259 @@ static void parse_numbers_dataset(xml_node_t* root)
     }
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+ * SLDF Dates (Phase 4) data model
+ * ══════════════════════════════════════════════════════════════════════ */
+
+typedef struct { char* wide; char* abbreviated; char* narrow; } dt_name_t;
+
+typedef struct {
+    char* tag;
+    int   line; char* file;
+    int   has_months;   dt_name_t months[12];
+    int   has_weekdays; dt_name_t weekdays[7];
+    int   has_am_pm;    char* am; char* pm;
+    int   has_eras;     char* era_bce; char* era_ce;
+    int   has_day_periods;
+    char* day_midnight; char* day_noon; char* day_morning;
+    char* day_afternoon; char* day_evening; char* day_night;
+    char* date_full;   char* date_long;
+    char* date_medium; char* date_short;
+    char* time_full;   char* time_long;
+    char* time_medium; char* time_short;
+} dt_t;
+
+static dt_t* g_dates = NULL;
+static size_t g_date_count = 0u, g_date_cap = 0u;
+static char* g_date_schema_version = NULL;
+static char* g_date_data_version = NULL;
+
+static dt_t* add_dt(void)
+{
+    if (g_date_count == g_date_cap) {
+        size_t cap = g_date_cap ? g_date_cap * 2u : 16u;
+        g_dates = (dt_t*)xrealloc(g_dates, cap * sizeof(*g_dates));
+        g_date_cap = cap;
+    }
+    memset(&g_dates[g_date_count], 0, sizeof(g_dates[g_date_count]));
+    g_dates[g_date_count].file = xstrdup(g_file);
+    g_dates[g_date_count].line = g_line;
+    return &g_dates[g_date_count++];
+}
+
+static size_t dt_parse_index(const char* s, size_t min, size_t max,
+                             int line, const char* name)
+{
+    size_t v = 0u;
+    const char* p = s;
+    if (!p || !*p) fail_at(line, "empty %s", name);
+    while (*p) {
+        if (!is_digit((unsigned char)*p))
+            fail_at(line, "invalid %s '%s'", name, s);
+        v = v * 10u + (size_t)(*p - '0');
+        p++;
+    }
+    if (v < min || v > max)
+        fail_at(line, "%s '%s' out of range", name, s);
+    return v;
+}
+
+static char* dt_opt_attr(const xml_node_t* node, const char* name)
+{
+    const xml_attr_t* a = p_find_attr(node, name);
+    if (!a || !a->value[0]) return NULL;
+    return xstrdup(a->value);
+}
+
+static void dt_set_pattern(char** slot, const char* attr_name,
+                           const xml_node_t* node)
+{
+    const xml_attr_t* a = p_find_attr(node, attr_name);
+    if (!a) return;
+    if (!a->value[0])
+        fail_at(node->line, "%s pattern must not be empty", attr_name);
+    if (*slot) fail_at(node->line, "duplicate %s pattern", attr_name);
+    *slot = xstrdup(a->value);
+}
+
+static void parse_dt_months(dt_t* dt, const xml_node_t* node)
+{
+    static const char* const allowed[] = {
+        "number", "wide", "abbreviated", "narrow", NULL
+    };
+    const xml_node_t* item;
+    if (dt->has_months) fail_at(node->line, "duplicate <months>");
+    for (item = node->first; item; item = item->next) {
+        size_t idx;
+        dt_name_t* name;
+        if (strcmp(item->name, "month") != 0)
+            fail_at(item->line, "unexpected element <%s> in <months>",
+                    item->name);
+        check_attrs(item, allowed);
+        idx = dt_parse_index(req_attr(item, "number"), 1u, 12u, item->line,
+                             "month number") - 1u;
+        name = &dt->months[idx];
+        if (name->wide) fail_at(item->line, "duplicate month %lu", (unsigned long)(idx + 1u));
+        name->wide = xstrdup(req_attr(item, "wide"));
+        name->abbreviated = dt_opt_attr(item, "abbreviated");
+        name->narrow = dt_opt_attr(item, "narrow");
+    }
+    dt->has_months = 1;
+}
+
+static void parse_dt_weekdays(dt_t* dt, const xml_node_t* node)
+{
+    static const char* const allowed[] = {
+        "number", "wide", "abbreviated", "narrow", NULL
+    };
+    const xml_node_t* item;
+    if (dt->has_weekdays) fail_at(node->line, "duplicate <weekdays>");
+    for (item = node->first; item; item = item->next) {
+        size_t idx;
+        dt_name_t* name;
+        if (strcmp(item->name, "weekday") != 0)
+            fail_at(item->line, "unexpected element <%s> in <weekdays>",
+                    item->name);
+        check_attrs(item, allowed);
+        idx = dt_parse_index(req_attr(item, "number"), 0u, 6u, item->line,
+                             "weekday number");
+        name = &dt->weekdays[idx];
+        if (name->wide) fail_at(item->line, "duplicate weekday %lu", (unsigned long)idx);
+        name->wide = xstrdup(req_attr(item, "wide"));
+        name->abbreviated = dt_opt_attr(item, "abbreviated");
+        name->narrow = dt_opt_attr(item, "narrow");
+    }
+    dt->has_weekdays = 1;
+}
+
+static void parse_dt_patterns(dt_t* dt, const xml_node_t* node)
+{
+    static const char* const allowed[] = {
+        "date-full", "date-long", "date-medium", "date-short",
+        "time-full", "time-long", "time-medium", "time-short", NULL
+    };
+    check_attrs(node, allowed);
+    dt_set_pattern(&dt->date_full, "date-full", node);
+    dt_set_pattern(&dt->date_long, "date-long", node);
+    dt_set_pattern(&dt->date_medium, "date-medium", node);
+    dt_set_pattern(&dt->date_short, "date-short", node);
+    dt_set_pattern(&dt->time_full, "time-full", node);
+    dt_set_pattern(&dt->time_long, "time-long", node);
+    dt_set_pattern(&dt->time_medium, "time-medium", node);
+    dt_set_pattern(&dt->time_short, "time-short", node);
+}
+
+static int dt_alpha(char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+static int dt_pattern_letter_supported(char c)
+{
+    static const char supported[] =
+        "GyuYMLdDEacQqwaWFBbhHkKmsSAzZXxOvVg";
+    size_t i;
+    for (i = 0u; supported[i]; i++) if (supported[i] == c) return 1;
+    return 0;
+}
+
+static void dt_validate_pattern(const char* pattern, int line,
+                                const char* which)
+{
+    const char* p = pattern;
+    if (!pattern) return;
+    while (*p) {
+        if (*p == '\'') {
+            p++;
+            if (*p == '\'') { p++; continue; } /* quoted quote */
+            for (;;) {
+                if (!*p)
+                    fail_at(line, "%s pattern has unterminated quote", which);
+                if (*p == '\'') {
+                    if (p[1] == '\'') { p += 2; continue; }
+                    p++; break;
+                }
+                p++;
+            }
+            continue;
+        }
+        if (dt_alpha(*p) && !dt_pattern_letter_supported(*p))
+            fail_at(line, "%s pattern uses unsupported letter '%c'", which, *p);
+        p++;
+    }
+}
+
+static void parse_dates_dataset(xml_node_t* root)
+{
+    const char* schema_version;
+    const char* data_version;
+    const xml_node_t* child;
+
+    check_attrs(root, (const char* const[]){
+        "schema-version", "data-version", "generator", NULL
+    });
+    schema_version = req_attr(root, "schema-version");
+    data_version = req_attr(root, "data-version");
+    if (strncmp(schema_version, "1.", 2u) != 0)
+        fail_at(root->line, "unsupported Dates schema-version '%s'", schema_version);
+    if (!g_date_schema_version) {
+        g_date_schema_version = xstrdup(schema_version);
+        g_date_data_version = xstrdup(data_version);
+    } else if (strcmp(g_date_schema_version, schema_version) != 0 ||
+               strcmp(g_date_data_version, data_version) != 0)
+        fail_at(root->line, "Dates dataset version mismatch");
+
+    for (child = root->first; child; child = child->next) {
+        dt_t* dt;
+        const xml_node_t* item;
+        sldf_locale_id_t id;
+        char* tag;
+        size_t i;
+        if (strcmp(child->name, "locale") != 0)
+            fail_at(child->line, "unexpected element <%s> in <sldf-dataset>", child->name);
+        check_attrs(child, (const char* const[]){ "id", NULL });
+        g_line = child->line;
+        tag = canonical_tag(req_attr(child, "id"), &id);
+        (void)id;
+        for (i = 0u; i < g_date_count; i++)
+            if (strcmp(g_dates[i].tag, tag) == 0)
+                fail_at(child->line, "duplicate Dates locale '%s'", tag);
+        dt = add_dt(); dt->tag = tag; dt->line = child->line;
+        for (item = child->first; item; item = item->next) {
+            if (strcmp(item->name, "months") == 0) parse_dt_months(dt, item);
+            else if (strcmp(item->name, "weekdays") == 0) parse_dt_weekdays(dt, item);
+            else if (strcmp(item->name, "am-pm") == 0) {
+                check_attrs(item, (const char* const[]){ "am", "pm", NULL });
+                if (dt->has_am_pm) fail_at(item->line, "duplicate <am-pm>");
+                dt->am = xstrdup(req_attr(item, "am"));
+                dt->pm = xstrdup(req_attr(item, "pm"));
+                dt->has_am_pm = 1;
+            } else if (strcmp(item->name, "eras") == 0) {
+                check_attrs(item, (const char* const[]){ "bce", "ce", NULL });
+                if (dt->has_eras) fail_at(item->line, "duplicate <eras>");
+                dt->era_bce = xstrdup(req_attr(item, "bce"));
+                dt->era_ce = xstrdup(req_attr(item, "ce"));
+                dt->has_eras = 1;
+            } else if (strcmp(item->name, "patterns") == 0) parse_dt_patterns(dt, item);
+            else if (strcmp(item->name, "day-periods") == 0) {
+                static const char* const allowed[] = {
+                    "midnight", "noon", "morning", "afternoon",
+                    "evening", "night", NULL
+                };
+                check_attrs(item, allowed);
+                if (dt->has_day_periods) fail_at(item->line, "duplicate <day-periods>");
+                dt->day_midnight = dt_opt_attr(item, "midnight");
+                dt->day_noon = dt_opt_attr(item, "noon");
+                dt->day_morning = dt_opt_attr(item, "morning");
+                dt->day_afternoon = dt_opt_attr(item, "afternoon");
+                dt->day_evening = dt_opt_attr(item, "evening");
+                dt->day_night = dt_opt_attr(item, "night");
+                dt->has_day_periods = 1;
+            } else fail_at(item->line, "unexpected element <%s> in <locale>", item->name);
+        }
+    }
+}
+
 /* ── Dataset parsing ────────────────────────────────────────────────── */
 
 static void parse_dataset(const char* path)
@@ -2172,6 +2427,10 @@ static void parse_dataset(const char* path)
     }
     if (ns && strcmp(ns->value, SLDF_NUMBERS_NS) == 0) {
         parse_numbers_dataset(root);
+        return;
+    }
+    if (ns && strcmp(ns->value, SLDF_DATES_NS) == 0) {
+        parse_dates_dataset(root);
         return;
     }
     if (!ns || strcmp(ns->value, SLDF_CORE_NS) != 0)
@@ -3546,6 +3805,171 @@ static void build_numbers_index(uint16_t** out_index, size_t* out_size)
     *out_size = size;
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+ * Dates resolution, validation, code generation
+ * ══════════════════════════════════════════════════════════════════════ */
+
+static int dt_cmp(const void* a, const void* b)
+{
+    const dt_t* da = (const dt_t*)a;
+    const dt_t* db = (const dt_t*)b;
+    return strcmp(da->tag, db->tag);
+}
+
+static void sort_dates(void)
+{
+    if (g_date_count) qsort(g_dates, g_date_count, sizeof(dt_t), dt_cmp);
+}
+
+static void validate_dates(void)
+{
+    size_t i;
+    sort_dates();
+    for (i = 0u; i < g_date_count; i++) {
+        dt_t* d = &g_dates[i];
+        if (i > 0u && strcmp(g_dates[i - 1u].tag, d->tag) == 0)
+            fail_at(d->line, "duplicate Dates locale '%s'", d->tag);
+        if (find_locale_index(d->tag) < 0)
+            fail_at(d->line, "Dates locale '%s' is not a Phase 1 Core locale", d->tag);
+        dt_validate_pattern(d->date_full, d->line, "date-full");
+        dt_validate_pattern(d->date_long, d->line, "date-long");
+        dt_validate_pattern(d->date_medium, d->line, "date-medium");
+        dt_validate_pattern(d->date_short, d->line, "date-short");
+        dt_validate_pattern(d->time_full, d->line, "time-full");
+        dt_validate_pattern(d->time_long, d->line, "time-long");
+        dt_validate_pattern(d->time_medium, d->line, "time-medium");
+        dt_validate_pattern(d->time_short, d->line, "time-short");
+    }
+}
+
+/* Emit `sldf_date_name_set_t`, or NULL. Uses a caller-provided `sbuf_t`. */
+static void emit_dt_name_set(sbuf_t* out, const dt_name_t* name)
+{
+    if (!name || !name->wide) { sb_puts(out, "{ NULL, NULL, NULL }"); return; }
+    sb_puts(out, "{ ");
+    emit_c_string(out, name->wide); sb_puts(out, ", ");
+    if (name->abbreviated) emit_c_string(out, name->abbreviated);
+    else sb_puts(out, "NULL");
+    sb_puts(out, ", ");
+    if (name->narrow) emit_c_string(out, name->narrow);
+    else sb_puts(out, "NULL");
+    sb_puts(out, " }");
+}
+
+static void emit_dt_name_array(sbuf_t* out, size_t ri, const char* kind,
+                               const dt_name_t* items, size_t count)
+{
+    size_t i;
+    sb_printf(out, "static const sldf_date_name_set_t dt_%s_%lu[] = {\n",
+              kind, (unsigned long)ri);
+    for (i = 0u; i < count; i++) {
+        sb_puts(out, "    ");
+        emit_dt_name_set(out, &items[i]);
+        sb_puts(out, i + 1u < count ? ",\n" : "\n");
+    }
+    sb_puts(out, "};\n\n");
+}
+
+static void emit_dates_header(sbuf_t* out)
+{
+    sb_printf(out,
+        "/* Generated by sldf-xmlc %s from data/sldf/dates — DO NOT EDIT. */\n"
+        "#ifndef SUTS_SLDF_DATES_DATA_GENERATED_H\n"
+        "#define SUTS_SLDF_DATES_DATA_GENERATED_H\n"
+        "\n#include <stddef.h>\n#include <stdint.h>\n"
+        "#include \"suts/suts_sldf_dates.h\"\n"
+        "\n"
+        "typedef struct {\n"
+        "    const sldf_date_record_t* records; size_t record_count;\n"
+        "    const uint16_t* index; size_t index_size;\n"
+        "    const char* schema_version; const char* data_version;\n"
+        "} sldf_dates_generated_t;\n"
+        "\nextern const sldf_dates_generated_t suts_sldf_dates_generated;\n"
+        "\n#endif\n", SLDF_XMLC_VERSION);
+}
+
+static void emit_dates_source(sbuf_t* out, const uint16_t* index,
+                              size_t index_size)
+{
+    size_t i;
+    sb_printf(out,
+        "/* Generated by sldf-xmlc %s from data/sldf/dates — DO NOT EDIT. */\n"
+        "#include \"suts/suts_sldf_dates.h\"\n"
+        "#include \"suts_sldf_dates_data.h\"\n\n", SLDF_XMLC_VERSION);
+
+    for (i = 0u; i < g_date_count; i++) {
+        const dt_t* d = &g_dates[i];
+        if (d->has_months) emit_dt_name_array(out, i, "months", d->months, 12u);
+        if (d->has_weekdays) emit_dt_name_array(out, i, "weekdays", d->weekdays, 7u);
+    }
+
+    sb_puts(out, "static const sldf_date_record_t sldf_date_records[] = {\n");
+    for (i = 0u; i < g_date_count; i++) {
+        const dt_t* d = &g_dates[i];
+        sb_puts(out, "    {\n        .tag = "); emit_c_string(out, d->tag);
+        sb_puts(out, ",\n        .months = ");
+        if (d->has_months) sb_printf(out, "dt_months_%lu", (unsigned long)i); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .weekdays = ");
+        if (d->has_weekdays) sb_printf(out, "dt_weekdays_%lu", (unsigned long)i); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .am = "); if (d->am) emit_c_string(out, d->am); else sb_puts(out, "NULL");
+        sb_puts(out, ", .pm = "); if (d->pm) emit_c_string(out, d->pm); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .era_bce = "); if (d->era_bce) emit_c_string(out, d->era_bce); else sb_puts(out, "NULL");
+        sb_puts(out, ", .era_ce = "); if (d->era_ce) emit_c_string(out, d->era_ce); else sb_puts(out, "NULL");
+#define EMIT_PAT(field, member) do {                                          \
+            sb_puts(out, ",\n        ." member " = ");                         \
+            if (d->field) emit_c_string(out, d->field); else sb_puts(out, "NULL"); \
+        } while (0)
+        EMIT_PAT(day_midnight, "day_midnight"); EMIT_PAT(day_noon, "day_noon");
+        EMIT_PAT(day_morning, "day_morning"); EMIT_PAT(day_afternoon, "day_afternoon");
+        EMIT_PAT(day_evening, "day_evening"); EMIT_PAT(day_night, "day_night");
+        EMIT_PAT(date_full, "date_full"); EMIT_PAT(date_long, "date_long");
+        EMIT_PAT(date_medium, "date_medium"); EMIT_PAT(date_short, "date_short");
+        EMIT_PAT(time_full, "time_full"); EMIT_PAT(time_long, "time_long");
+        EMIT_PAT(time_medium, "time_medium"); EMIT_PAT(time_short, "time_short");
+#undef EMIT_PAT
+        sb_puts(out, "\n    }"); sb_puts(out, i + 1u < g_date_count ? ",\n" : "\n");
+    }
+    sb_puts(out, "};\n\n");
+
+    sb_printf(out, "static const uint16_t sldf_dates_index[%lu] = {\n",
+              (unsigned long)index_size);
+    for (i = 0u; i < index_size; i++) {
+        if (i % 12u == 0u) sb_puts(out, "    ");
+        if (index[i] == 0xFFFFu) sb_puts(out, "0xFFFFu");
+        else sb_printf(out, "%uu", (unsigned)index[i]);
+        if (i + 1u < index_size) sb_puts(out, ",");
+        if (i % 12u == 11u || i + 1u == index_size) sb_puts(out, "\n");
+        else sb_puts(out, " ");
+    }
+    sb_puts(out, "};\n\n");
+    sb_puts(out,
+        "const sldf_dates_generated_t suts_sldf_dates_generated = {\n"
+        "    sldf_date_records,\n"
+        "    sizeof(sldf_date_records) / sizeof(sldf_date_records[0]),\n"
+        "    sldf_dates_index,\n"
+        "    sizeof(sldf_dates_index) / sizeof(sldf_dates_index[0]),\n    ");
+    emit_c_string(out, g_date_schema_version); sb_puts(out, ",\n    ");
+    emit_c_string(out, g_date_data_version); sb_puts(out, "\n};\n");
+}
+
+static void build_dates_index(uint16_t** out_index, size_t* out_size)
+{
+    size_t keys = g_date_count, size = 16u, i;
+    uint16_t* index;
+    while (size < keys * 2u) size <<= 1u;
+    if (keys >= 0xFFFFu) fail("too many Dates records");
+    index = (uint16_t*)xmalloc(size * sizeof(uint16_t));
+    for (i = 0u; i < size; i++) index[i] = 0xFFFFu;
+#define INSERT_DKEY(key,value) do {                                          \
+        uint32_t _h = fnv1a(key) & (uint32_t)(size - 1u);                     \
+        while (index[_h] != 0xFFFFu) _h = (_h + 1u) & (uint32_t)(size - 1u);  \
+        index[_h] = (uint16_t)(value);                                        \
+    } while (0)
+    for (i = 0u; i < keys; i++) INSERT_DKEY(g_dates[i].tag, i);
+#undef INSERT_DKEY
+    *out_index = index; *out_size = size;
+}
+
 static void build_index(uint16_t** out_index, size_t* out_size)
 {
     size_t keys = 0u;
@@ -3773,7 +4197,7 @@ static int check_file(const char* path, const sbuf_t* expected, const char* what
 static void usage(FILE* f)
 {
     fprintf(f,
-        "sldf-xmlc %s — SUTS-003 SLDF Core XML compiler\n"
+        "sldf-xmlc %s — SUTS-003 SLDF XML compiler\n"
         "usage: sldf-xmlc [options] INPUT...\n"
         "  -o DIR        output directory (default: src/suts/generated)\n"
         "  --check       validate and verify checked-in generated data\n"
@@ -3796,18 +4220,24 @@ int main(int argc, char** argv)
     size_t gindex_size = 0u;
     uint16_t* nindex = NULL;
     size_t nindex_size = 0u;
+    uint16_t* dindex = NULL;
+    size_t dindex_size = 0u;
     sbuf_t header;
     sbuf_t source;
     sbuf_t gheader;
     sbuf_t gsource;
     sbuf_t nheader;
     sbuf_t nsource;
+    sbuf_t dheader;
+    sbuf_t dsource;
     char* header_path;
     char* source_path;
     char* gheader_path;
     char* gsource_path;
     char* nheader_path;
     char* nsource_path;
+    char* dheader_path;
+    char* dsource_path;
 
     memset(&inputs, 0, sizeof(inputs));
 
@@ -3873,6 +4303,11 @@ int main(int argc, char** argv)
         build_numbers_index(&nindex, &nindex_size);
     }
 
+    if (g_date_count) {
+        validate_dates();
+        build_dates_index(&dindex, &dindex_size);
+    }
+
     sb_init(&header);
     sb_init(&source);
     emit_header(&header);
@@ -3905,6 +4340,18 @@ int main(int argc, char** argv)
         nsource_path = NULL;
     }
 
+    if (g_date_count) {
+        sb_init(&dheader);
+        sb_init(&dsource);
+        emit_dates_header(&dheader);
+        emit_dates_source(&dsource, dindex, dindex_size);
+        dheader_path = path_join(outdir, "suts_sldf_dates_data.h");
+        dsource_path = path_join(outdir, "suts_sldf_dates_data.c");
+    } else {
+        dheader_path = NULL;
+        dsource_path = NULL;
+    }
+
     if (check) {
         int ok = 1;
         ok &= check_file(header_path, &header, "header");
@@ -3917,13 +4364,18 @@ int main(int argc, char** argv)
             ok &= check_file(nheader_path, &nheader, "Numbers header");
             ok &= check_file(nsource_path, &nsource, "Numbers source");
         }
+        if (g_date_count) {
+            ok &= check_file(dheader_path, &dheader, "Dates header");
+            ok &= check_file(dsource_path, &dsource, "Dates source");
+        }
         if (!ok)
             return 1;
         if (verbose) {
-            printf("sldf-xmlc: %lu Core, %lu General, and %lu Numbers records verified; generated data is up to date\n",
+            printf("sldf-xmlc: %lu Core, %lu General, %lu Numbers, and %lu Dates records verified; generated data is up to date\n",
                    (unsigned long)g_locale_count,
                    (unsigned long)g_general_count,
-                   (unsigned long)g_num_count);
+                   (unsigned long)g_num_count,
+                   (unsigned long)g_date_count);
         }
         return 0;
     }
@@ -3939,11 +4391,16 @@ int main(int argc, char** argv)
         write_file(nheader_path, &nheader);
         write_file(nsource_path, &nsource);
     }
+    if (g_date_count) {
+        write_file(dheader_path, &dheader);
+        write_file(dsource_path, &dsource);
+    }
 
     if (verbose) {
-        printf("sldf-xmlc: wrote %lu Core locales (%lu index slots) and %lu General records (%lu index slots) to %s\n",
+        printf("sldf-xmlc: wrote %lu Core locales (%lu index slots), %lu General records (%lu index slots), %lu Numbers records, and %lu Dates records to %s\n",
                (unsigned long)g_locale_count, (unsigned long)index_size,
-               (unsigned long)g_general_count, (unsigned long)gindex_size, outdir);
+               (unsigned long)g_general_count, (unsigned long)gindex_size,
+               (unsigned long)g_num_count, (unsigned long)g_date_count, outdir);
         for (i = 0u; i < g_locale_count; i++) {
             printf("  %-12s parent=%-12s depth=%u status=%s source=%s%s%s\n",
                    g_locales[i].tag,
@@ -3957,6 +4414,10 @@ int main(int argc, char** argv)
         for (i = 0u; i < g_general_count; i++) {
             printf("  general %-12s\n", g_general[i].tag);
         }
+        for (i = 0u; i < g_num_count; i++)
+            printf("  numbers %-12s\n", g_nums[i].tag);
+        for (i = 0u; i < g_date_count; i++)
+            printf("  dates   %-12s\n", g_dates[i].tag);
     }
     return 0;
 }

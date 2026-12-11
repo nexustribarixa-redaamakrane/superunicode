@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Negative: month number outside 1..12. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
+              schema-version="1.0" data-version="1.0">
+  <locale id="en"><months><month number="13" wide="Nope"/></months></locale>
+</sldf-dataset>

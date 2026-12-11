@@ -92,6 +92,13 @@ per-locale numbering-system symbols, digits, inherited patterns, grouping,
 currency display data, basic formatting, plural categories, and validation.
 Full CLDR Part 3 conformance is **not** claimed; see §12.5.
 
+Phase 4 (Dates, §13) adds complete **Gregorian** calendar rendering — sparse
+localized month/weekday names, eras, day periods, inherited full/long/medium/
+short date/time patterns, extended CLDR Gregorian pattern fields, calendar
+math, timezone-offset rendering, combined date-time, compact/cross-day
+intervals, generated data, and validation. Non-Gregorian calendars and
+CLDR-wide supplemental data are outside this module.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -880,7 +887,7 @@ NULL means no inherited entry.
   emitted value must still fit `cap`. Unknown `display_locale` yields
   `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8
   read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
-- Phase 4+ (Dates, Collation, Supplemental, Keyboards, Person Names,
+- Phase 4+ (Collation, Supplemental, Keyboards, Person Names,
   MessageFormat) are not started; no directories are created.
 
 ### 11.6 Negative tests
@@ -1075,6 +1082,135 @@ Positive coverage `tests/test_suts_sldf_numbers.c`; rejection coverage listed
 above; `unified/test_unified.c` includes `suts/suts_sldf_numbers.h`. Verify
 full build + `ctest`, `verify-docs`, `sldf-xmlc --check`, strict C99
 freestanding compilation, regression with Core + General + Numbers.
+
+---
+
+## 13. Phase 4 — Gregorian Dates
+
+Phase 4 adds **complete Gregorian-calendar** locale data and rendering in a
+separate `suts_sldf_dates` module. It does not alter Core, General, Numbers,
+legacy temporal fields, generated earlier-phase data, or public ABI. Output is
+caller-buffered `sucs_ex_char_t`; generated strings remain read-only UTF-8.
+No XML, files, heap, hidden data, runtime loading, or non-freestanding runtime
+calls are introduced.
+
+### 13.1 XML schema/data and generated C
+
+- Namespace `urn:superunicode:sldf:dates:1.0`.
+- Schema `data/sldf/schema/sldf-dates-1.0.xsd`.
+- Sparse XML `data/sldf/dates/`: root + English (+`en-US`,`en-GB`) + German +
+  French + Japanese + Chinese. Every locale key names a compiled Core tag.
+- `<locale id="...">`, then optional `<months>`, `<weekdays>`, `<am-pm>`,
+  `<eras>`, `<patterns>`.
+- `<months><month number="1..12" wide="..." abbreviated="..."
+  narrow="..."/></months>`. Partial slots inherit independently. Weekday
+  `number="0..6"` is Sunday..Saturday; `wide`, `abbreviated`, `narrow`.
+- `<am-pm am="AM" pm="PM"/>`. `<eras bce="BC" ce="AD"/>`. BCE/CE aliases
+  map to the same inherited fields.
+- `<patterns date-full date-long date-medium date-short time-full time-long
+  time-medium time-short>`. `format`/`stand-alone` duplicates are not required
+  because one shipped name form is shared; context distinction is not silently
+  invented. (CLDR name-form separation is outside this Gregorian dataset.)
+- `sldf-xmlc` dispatch; strict attributes/shape; duplicate locale/month/
+  weekday checks; month/day range checks; pattern letter + quote validation;
+  schema/data version agreement; Core key checks; deterministic records,
+  arrays, index; `--check`. Generated `suts_sldf_dates_data.{c,h}` checked in.
+
+```c
+typedef struct { /* sldf_dates_generated_t */
+    const sldf_date_record_t* records; size_t record_count;
+    const uint16_t* index; size_t index_size;
+    const char* schema_version; const char* data_version;
+} sldf_dates_generated_t;
+extern const sldf_dates_generated_t suts_sldf_dates_generated;
+```
+
+### 13.2 Runtime API
+
+Registry `sldf_dates_record`, `sldf_dates_record_at`, `sldf_dates_registry_count`,
+`sldf_dates_version_string`, `sldf_dates_data_version`,
+`sldf_dates_schema_version`. Alias, truncation, Core-parent + root inheritance;
+per-slot and per-facet inheritance. Unknown names/patterns are not invented.
+
+Names `sldf_dates_month_name`, `sldf_dates_weekday_name`, `sldf_dates_am`,
+`sldf_dates_pm`, `sldf_dates_era_bce`, `sldf_dates_era_ce`, `sldf_dates_era_bc`,
+`sldf_dates_era_ad`. Patterns `sldf_dates_date_pattern`,
+`sldf_dates_time_pattern`.
+
+Calendar `sldf_dates_is_leap_year`, `sldf_dates_days_in_month`, `sldf_dates_valid`,
+`sldf_dates_weekday`. `sldf_datetime_t`: year/month/day + hour/minute/second +
+nanosecond + `timezone_offset_minutes`. Proleptic Gregorian; years including
+BCE; 24-hour time; no leap seconds; timezone offset range `-1439..1439`; no
+named zones. Month/day, time, nanosecond checks.
+
+`sldf_dates_format_pattern`, `sldf_dates_format_date`,
+`sldf_dates_format_time`, `sldf_dates_format_datetime`, `sldf_dates_format_interval`.
+`sldf_dates_format_interval` uses compact same-day `date start - end`, and full
+`start - end` across days. `format_datetime` inserts a space.
+
+**Pattern fields** (CLDR-shaped): `G` era; `y` era-year, `yy` two-digit, `Y`
+ISO-week-year, `u` astronomical year; `M` format month, `L` stand-alone month
+(shared generated names), numeric `M/MM`, `MMM/MMMM/MMMMM`, `L...`; `d`,`dd`
+day; `D` day-of-year; `E`,`EE`,`EEE`,`EEEE`,`EEEEE`; `e`,`ee`,`eee`,`eeee`,
+`eeeee`,`c`,`cc`,`ccc`,`cccc`,`ccccc` weekday; `Q`,`QQ`,`QQQ`,`QQQQ`,`q`,`qq`,
+`qqq`,`qqqq` quarter (`Q1`, `1st quarter`, etc.; locale quarter names are not
+extra generated fields); `a` AM/PM; `b` midnight/noon/AM/PM; `B` extended
+midnight/noon/morning/afternoon/evening/night (shipped generated names for
+`midnight`,`noon`,`morning`,`afternoon`,`evening`,`night` are inherited when
+present; built-in English labels are used only if no generated value exists);
+`h`,`hh`; `H`,`HH`; `k`,`kk`; `K`,`KK`; `m`,`mm`; `s`,`ss`; `S...` fraction;
+`A` ms in day; `w`,`ww`,`W`,`F`,`g`; `z`,`zz`,`zzz`,`zzzz`, `Z`,`ZZ`,`ZZZ`,
+`ZZZZ`,`ZZZZZ`, `X`,`XX`,`XXX`,`XXXX`,`XXXXX`, `x`,`xx`,`xxx`,`xxxx`,`xxxxx`,
+`O`,`V`,`v`. Timezone `X`/`x` ISO offset; `Z` RFC; `z` `UTC±HH:MM`; `O`/`V`/
+`v` `GMT±HH:MM` / `UTC`; no named zone or DST.
+
+Quoted literals `'` / `''`; `''` inside quotes; unterminated quotes and
+unsupported letters rejected. All repetitions handled; `S` renders/pads actual
+nanosecond digits. `format_*` returns `OK`, `INVALID_ARG`, `BAD_TAG`,
+`NOT_FOUND`, `OVERFLOW`.
+
+### 13.3 What “full” means; scope boundaries
+
+**Complete for this Phase 4 Gregorian module:** every feature listed above has
+XML or generated root data where locale-specific content exists, compiler
+emission/validation, runtime implementation, tests, and this documentation.
+No Gregorian feature listed here is stubbed. Root supplies complete calendar
+names and patterns; other locales are sparse. Context-form and locale-data
+completeness is per shipped locale, not a claim every language is shipped.
+
+**Boundaries (not claims of unfinished Gregorian fields):** no non-Gregorian
+calendar (Buddhist, Chinese lunisolar, Coptic, Dangi, Ethiopic, Hebrew,
+Indian, Islamic, Japanese imperial, Persian, ROC, ...); no algorithmic or
+CLDR calendar aliases; no named time-zone database, zone aliases, exemplar
+cities, metazones, DST rules, local-to-UTC conversion, timezone transition,
+offset seconds, leap seconds, or UTC-offset scheduling; no CLDR supplemental
+territory→zone/calendar/currency inference; no CLDR `distinguishing`,
+`alt`, `menu`, `contextTransforms`, `relative`, `relativeTime`, `future`,
+`past`, `displayName`, `appendItems`, `appendItem`, `intervalFormatFallback`,
+`intervalFormatItem`, named interval ids, CLDR `dateTimeFormat`, `available`
+formats, `stock`, `formatLength`, `pattern` count, plural keyword, ordinal,
+rounding, `firstDay`, `minDays`, `weekend`, or `weekOfYear` supplemental
+extensions; no arbitrary unlisted pattern letters. Full CLDR conformance,
+CLDR XML import, other locales, and later phases are **not** claimed. These
+are module boundaries, not placeholders inside completed Gregorian features.
+
+**Known operational limits:** output `OVERFLOW`; no synthesis for missing
+localized names; `root` data is complete English; per-locale coverage is
+smaller than CLDR; interval ordering/calendar legality of `end` vs `start`
+is caller responsibility; no allocation and no reentrancy mutation (all data
+read-only; no global mutable state).
+
+### 13.4 Negative tests + verification
+
+`tests/sldf_xmlc/invalid_dates/` rejects `unknown_dates_locale`,
+`duplicate_date_locale`, `bad_date_pattern`, `bad_month_number`,
+`duplicate_month`. `tests/test_suts_sldf_dates.c` covers leap years, Gregorian
+weekdays, names, inherited patterns, styles, fields, quarters, eras, day
+periods, hour cycles, fractional seconds, day-of-year/week, timezone offsets,
+combined output, intervals, registry validation, invalid values/patterns,
+overflow, locale errors. `unified/test_unified.c`. Verify full build + `ctest`,
+`verify-docs`, `sldf-xmlc --check`, strict C99 `-nostdlib -ffreestanding`
+`-pedantic -Wall -Wextra -Werror`, generated deterministic `sldf-generate`.
 
 ---
 

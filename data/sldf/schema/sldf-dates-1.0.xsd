@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SUTS-003 SLDF — Phase 4 Dates schema, version 1.0. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:dates:1.0"
+           xmlns="urn:superunicode:sldf:dates:1.0"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:simpleType name="coreTagType">
+    <xs:restriction base="xs:string"><xs:maxLength value="63"/></xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="sldf-dataset">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="locale" minOccurs="1" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="schema-version" use="required">
+        <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="1\.[0-9]+"/></xs:restriction></xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="data-version" use="required">
+        <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[0-9]+\.[0-9]+(\.[0-9]+)?"/></xs:restriction></xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="generator" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="locale">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="months" minOccurs="0"/>
+        <xs:element ref="weekdays" minOccurs="0"/>
+        <xs:element ref="am-pm" minOccurs="0"/>
+        <xs:element ref="eras" minOccurs="0"/>
+        <xs:element ref="day-periods" minOccurs="0"/>
+        <xs:element ref="patterns" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="id" type="coreTagType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="months">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="month" minOccurs="1" maxOccurs="12"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="month">
+    <xs:complexType>
+      <xs:attribute name="number" type="xs:positiveInteger" use="required"/>
+      <xs:attribute name="wide" type="xs:string" use="required"/>
+      <xs:attribute name="abbreviated" type="xs:string" use="optional"/>
+      <xs:attribute name="narrow" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="weekdays">
+    <xs:complexType>
+      <xs:sequence><xs:element ref="weekday" minOccurs="1" maxOccurs="7"/></xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="weekday">
+    <xs:complexType>
+      <xs:attribute name="number" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="wide" type="xs:string" use="required"/>
+      <xs:attribute name="abbreviated" type="xs:string" use="optional"/>
+      <xs:attribute name="narrow" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="am-pm">
+    <xs:complexType>
+      <xs:attribute name="am" type="xs:string" use="required"/>
+      <xs:attribute name="pm" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="eras">
+    <xs:complexType>
+      <xs:attribute name="bce" type="xs:string" use="required"/>
+      <xs:attribute name="ce" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="day-periods">
+    <xs:complexType>
+      <xs:attribute name="midnight" type="xs:string" use="optional"/>
+      <xs:attribute name="noon" type="xs:string" use="optional"/>
+      <xs:attribute name="morning" type="xs:string" use="optional"/>
+      <xs:attribute name="afternoon" type="xs:string" use="optional"/>
+      <xs:attribute name="evening" type="xs:string" use="optional"/>
+      <xs:attribute name="night" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="patterns">
+    <xs:complexType>
+      <xs:attribute name="date-full" type="xs:string" use="optional"/>
+      <xs:attribute name="date-long" type="xs:string" use="optional"/>
+      <xs:attribute name="date-medium" type="xs:string" use="optional"/>
+      <xs:attribute name="date-short" type="xs:string" use="optional"/>
+      <xs:attribute name="time-full" type="xs:string" use="optional"/>
+      <xs:attribute name="time-long" type="xs:string" use="optional"/>
+      <xs:attribute name="time-medium" type="xs:string" use="optional"/>
+      <xs:attribute name="time-short" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
