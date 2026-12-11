@@ -1306,11 +1306,17 @@ metadata, `sldf_collation_key`, `sldf_collation_compare`, validation.
 `sldf_collation_key` uses caller `suts_suca_weight_t` scratch +
 `suts_suca_key_t`; `sldf_collation_compare` uses inherited SUCA options:
 strength; backward secondary; normalization; case-first; alternate/variable.
-Input/output `sucs_ex_char_t`. Shipped data root + French backwards + German
-phonebook shell.
+When inherited `numeric=true`, `sldf_collation_compare` additionally orders
+embedded ASCII integer runs numerically (leading zeros ignored; integer value
+then SUCA tie-break); `sldf_collation_key` emits only ordinary SUCA keys, not
+numeric expanded keys. No SUCA `numeric` knob or decimal/fraction numeric runs
+are added. Input `sucs_ex_char_t`; `result` ordering integer. Shipped data root + `en`
+numeric + French backwards + German phonebook shell.
 
 **CLDR boundary:** raw CLDR `<rules>` are recorded but **not evaluated**;
-`reorder` recorded but not applied; `numeric` recorded but no SUCA numeric
+`reorder` recorded but not applied; `numeric` implemented only for embedded
+integer runs in `sldf_collation_compare`, not full CLDR numeric ordering +
+`sldf_collation_key`, decimal/fraction runs, non-ASCII digits, or SUCA numeric
 extension; no CLDR collation syntax conversion (`&`, `<`, `<<`, `<<<`, `=`,
 `<<<<`, `=<<`, contractions, expansions, context-before, `x`, `extend`,
 `prefix`, `reset`, `p/c/s/t/i`, `pc/sc/tc/ic`, `suppressContractions`,

@@ -184,11 +184,101 @@ static void col_options(const char *locale, const char *type,
     o->normalization = v != 0u;
   if (col_uint(locale, type, 3, &v))
     o->case_order = v ? SUTS_SUCA_CASE_UPPER_FIRST : SUTS_SUCA_CASE_LOWER_FIRST;
-  if (col_uint(locale, type, 4,
-               &v)) { /* recorded only; SUCA has no numeric knob */
+  if (col_uint(locale, type, 4, &v)) {
+    /* numeric integer runs are applied by `sldf_collation_compare`; no SUCA
+     * knob */
   }
   if (col_uint(locale, type, 5, &v))
     o->variable = (suts_suca_variable_t)v;
+}
+
+static int col_digit(sucs_ex_char_t c) {
+  return c >= (sucs_ex_char_t)'0' && c <= (sucs_ex_char_t)'9';
+}
+static size_t col_digit_at(const sucs_ex_char_t *s, size_t n, size_t from) {
+  size_t i;
+  for (i = from; i < n; i++)
+    if (col_digit(s[i]))
+      return i;
+  return n;
+}
+static int col_suca_span(const sucs_ex_char_t *a, size_t an,
+                         const sucs_ex_char_t *b, size_t bn,
+                         const suts_suca_options_t *o, int *result) {
+  int st = suts_suca_compare(a, an, b, bn, o, result);
+  if (st != SUTS_SUCA_OK)
+    return st;
+  return SUTS_SUCA_OK;
+}
+static int col_digit_run_cmp(const sucs_ex_char_t *a, size_t an,
+                             const sucs_ex_char_t *b, size_t bn) {
+  size_t az = 0u, bz = 0u, al, bl, k = 0u;
+  while (az < an && a[az] == (sucs_ex_char_t)'0')
+    az++;
+  while (bz < bn && b[bz] == (sucs_ex_char_t)'0')
+    bz++;
+  al = an - az;
+  bl = bn - bz;
+  if (al != bl)
+    return al < bl ? -1 : 1;
+  if (al == 0u && bl == 0u)
+    return 0;
+  while (k < al) {
+    if (a[az + k] != b[bz + k])
+      return a[az + k] < b[bz + k] ? -1 : 1;
+    k++;
+  }
+  return 0;
+}
+static int col_numeric_compare(const sucs_ex_char_t *a, size_t an,
+                               const sucs_ex_char_t *b, size_t bn,
+                               const suts_suca_options_t *o, int *result) {
+  size_t i = 0u, j = 0u;
+  int st;
+  while (i < an && j < bn) {
+    if (col_digit(a[i]) && col_digit(b[j])) {
+      size_t ai = i, bj = j;
+      int c;
+      while (ai < an && col_digit(a[ai]))
+        ai++;
+      while (bj < bn && col_digit(b[bj]))
+        bj++;
+      c = col_digit_run_cmp(a + i, ai - i, b + j, bj - j);
+      if (c) {
+        *result = c;
+        return SUTS_SUCA_OK;
+      }
+      i = ai;
+      j = bj;
+      continue;
+    } else {
+      size_t ai = col_digit_at(a, an, i), bj = col_digit_at(b, bn, j),
+             aspan = ai == an ? an - i : ai - i,
+             bspan = bj == bn ? bn - j : bj - j;
+      int c = 0;
+      st = col_suca_span(a + i, aspan, b + j, bspan, o, &c);
+      if (st != SUTS_SUCA_OK)
+        return st;
+      if (c) {
+        *result = c;
+        return SUTS_SUCA_OK;
+      }
+      i += aspan;
+      j += bspan;
+    }
+  }
+  if (i < an || j < bn) {
+    int c = 0;
+    st = col_suca_span(a + i, an - i, b + j, bn - j, o, &c);
+    if (st != SUTS_SUCA_OK)
+      return st;
+    if (c) {
+      *result = c;
+      return SUTS_SUCA_OK;
+    }
+  }
+  st = col_suca_span(a, an, b, bn, o, result);
+  return st;
 }
 
 suts_sldf_status_t sldf_collation_key(const char *locale, const char *type,
@@ -222,7 +312,14 @@ suts_sldf_status_t sldf_collation_compare(const char *locale, const char *type,
   if (!type || !type[0])
     type = "standard";
   col_options(locale, type, &options);
-  st = suts_suca_compare(a, an, b, bn, &options, result);
+  {
+    uint8_t numeric = 0u;
+    if (col_uint(locale, type, 4, &numeric) && numeric) {
+      st = col_numeric_compare(a, an, b, bn, &options, result);
+    } else {
+      st = suts_suca_compare(a, an, b, bn, &options, result);
+    }
+  }
   return col_status(st);
 }
 

@@ -19,7 +19,7 @@ int main(void) {
   assert(strcmp(sldf_collation_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_collation_data_version(), "1.0") == 0);
   assert(strcmp(sldf_collation_schema_version(), "1.0") == 0);
-  assert(sldf_collation_registry_count() == 3u);
+  assert(sldf_collation_registry_count() == 4u);
   assert(sldf_collation_record_at(0) != NULL);
   assert(sldf_collation_record_at(99) == NULL);
   assert(sldf_collation_registry_validate() == SUTS_SLDF_OK);
@@ -69,6 +69,32 @@ int main(void) {
   assert(sldf_collation_compare("en", "standard", a, 1u, b, 1u, NULL) ==
          SUTS_SLDF_ERR_INVALID_ARG);
 
+  { /* Phase 5 expansion: generated `numeric=true`; embedded integers order
+       numerically. */
+    sucs_ex_char_t num1[2], num2[3];
+    num1[0] = (sucs_ex_char_t)'a';
+    num1[1] = (sucs_ex_char_t)'2';
+    num2[0] = (sucs_ex_char_t)'a';
+    num2[1] = (sucs_ex_char_t)'1';
+    num2[2] = (sucs_ex_char_t)'0';
+    rec = sldf_collation_record_exact("en", "standard");
+    assert(rec != NULL);
+    assert(rec->numeric == 1u);
+    assert(rec->has_numeric == 1u);
+    assert(sldf_collation_compare("en", "standard", num1, 2u, num2, 3u,
+                                  &result) == SUTS_SLDF_OK);
+    assert(result < 0); /* a2 < a10 */
+    num2[1] = (sucs_ex_char_t)'1';
+    num2[2] = (sucs_ex_char_t)'1'; /* a11 */
+    assert(sldf_collation_compare("en", "standard", num1, 2u, num2, 3u,
+                                  &result) == SUTS_SLDF_OK);
+    assert(result < 0); /* a2 < a11 */
+    num1[1] = (sucs_ex_char_t)'1';
+    num1[0] = (sucs_ex_char_t)'a'; /* a1 */
+    assert(sldf_collation_compare("en", "standard", num1, 2u, num2, 3u,
+                                  &result) == SUTS_SLDF_OK);
+    assert(result < 0); /* a1 < a11 */
+  }
   memset(&key, 0, sizeof(key));
   assert(sldf_collation_key("en", "standard", a, 1u, scratch, 256u, &key) ==
          SUTS_SLDF_OK);
