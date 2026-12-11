@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Phase 6 Supplemental: likelySubtags subset/full CLDR conversion. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:supplemental:1.0"
+           xmlns="urn:superunicode:sldf:supplemental:1.0"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+ <xs:element name="sldf-dataset"><xs:complexType><xs:sequence>
+   <xs:element ref="likely-subtag" minOccurs="0" maxOccurs="unbounded"/>
+ </xs:sequence>
+   <xs:attribute name="schema-version" use="required"/>
+   <xs:attribute name="data-version" use="required"/>
+   <xs:attribute name="generator" type="xs:string" use="optional"/>
+ </xs:complexType></xs:element>
+ <xs:element name="likely-subtag"><xs:complexType>
+   <xs:attribute name="from" type="xs:string" use="required"/>
+   <xs:attribute name="to" type="xs:string" use="required"/>
+ </xs:complexType></xs:element>
+</xs:schema>

@@ -1,0 +1,294 @@
+/* SUTS-003 Phase 6 — CLDR likelySubtags generated registry + matching.
+ * Freestanding C99; immutable generated data; no XML, files, or heap. */
+#include "suts/suts_sldf_supplemental.h"
+#include "generated/suts_sldf_supplemental_data.h"
+#include "suts/suts_sldf_core.h"
+
+#define SUP_TAG_BUF ((size_t)SUTS_SLDF_SUPPLEMENTAL_MAX_TAG_LEN + 1u)
+#define SUP_SCHEMA_VERSION "1.0"
+
+static size_t sup_len(const char *s) {
+  size_t n = 0u;
+  if (!s)
+    return 0u;
+  while (s[n])
+    n++;
+  return n;
+}
+static int sup_streq(const char *a, const char *b) {
+  size_t i = 0u;
+  if (!a || !b)
+    return 0;
+  while (a[i] && b[i]) {
+    if (a[i] != b[i])
+      return 0;
+    i++;
+  }
+  return a[i] == b[i];
+}
+static char sup_lower(char c) {
+  return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+}
+static int sup_cmp(const char *a, const char *b) {
+  size_t i = 0u;
+  while (a[i] && b[i] && a[i] == b[i])
+    i++;
+  return (int)(unsigned char)a[i] - (int)(unsigned char)b[i];
+}
+
+static void sup_copy(char *out, size_t cap, const char *s) {
+  size_t i = 0u;
+  if (cap == 0u)
+    return;
+  while (s[i] && i + 1u < cap) {
+    out[i] = s[i];
+    i++;
+  }
+  out[i] = '\0';
+}
+
+static const sldf_likely_subtag_t *sup_find(const char *key) {
+  const sldf_likely_subtag_t *records =
+      suts_sldf_supplemental_generated.likely_subtags;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.likely_subtag_count;
+  if (!key || !records)
+    return NULL;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].from, key);
+    if (c == 0)
+      return &records[mid];
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return NULL;
+}
+
+static int sup_query(char *out, size_t cap, const sldf_locale_id_t *id,
+                     int want_script, int want_territory, int variant_count,
+                     const sldf_likely_subtag_t **match) {
+  size_t pos = 0u, i;
+  int have_script = want_script && id->script[0];
+  int have_territory = want_territory && id->territory[0];
+  (void)cap; /* local callers always provide SUP_TAG_BUF */
+  out[0] = '\0';
+  if (!id->language[0])
+    return 0;
+  /* append language */
+  {
+    size_t n = sup_len(id->language);
+    if (n + 1u > cap)
+      return 0;
+    for (i = 0u; i < n; i++)
+      out[pos++] = sup_lower(id->language[i]);
+    out[pos] = '\0';
+  }
+  if (have_script) {
+    size_t n = sup_len(id->script);
+    if (pos + 1u + n + 1u > cap)
+      return 0;
+    out[pos++] = '-';
+    for (i = 0u; i < n; i++)
+      out[pos++] = sup_lower(id->script[i]);
+    out[pos] = '\0';
+  }
+  if (have_territory) {
+    size_t n = sup_len(id->territory);
+    if (pos + 1u + n + 1u > cap)
+      return 0;
+    out[pos++] = '-';
+    for (i = 0u; i < n; i++)
+      out[pos++] = sup_lower(id->territory[i]);
+    out[pos] = '\0';
+  }
+  {
+    int v;
+    int vc = variant_count;
+    if (vc < 0)
+      vc = 0;
+    if (vc > (int)id->variant_count)
+      vc = (int)id->variant_count;
+    for (v = 0; v < vc; v++) {
+      const char *src = id->variants[v];
+      size_t n = sup_len(src);
+      if (pos + 1u + n + 1u > cap)
+        return 0;
+      out[pos++] = '-';
+      for (i = 0u; i < n; i++)
+        out[pos++] = sup_lower(src[i]);
+      out[pos] = '\0';
+    }
+  }
+  *match = sup_find(out);
+  return *match != NULL;
+}
+
+static int sup_try(const sldf_locale_id_t *id, int want_script,
+                   int want_territory, int variant_count,
+                   const sldf_likely_subtag_t **match) {
+  char key[SUP_TAG_BUF];
+  return sup_query(key, sizeof(key), id, want_script, want_territory,
+                   variant_count, match);
+}
+
+static int sup_normalize_key(const char *tag, char *out, size_t cap) {
+  size_t i = 0u, n;
+  if (!tag || !out || cap == 0u)
+    return 0;
+  n = sup_len(tag);
+  if (n == 0u || n >= cap)
+    return 0;
+  for (i = 0u; i < n; i++) {
+    char c = tag[i];
+    if (c == '_')
+      c = '-';
+    out[i] = sup_lower(c);
+  }
+  out[n] = '\0';
+  return 1;
+}
+
+static int sup_emit(char *out, size_t cap, const sldf_likely_subtag_t *rec) {
+  size_t n;
+  if (!rec || !rec->to)
+    return -1;
+  n = sup_len(rec->to);
+  if (n + 1u > cap)
+    return -1;
+  sup_copy(out, cap, rec->to);
+  return 0;
+}
+
+const char *sldf_supplemental_version_string(void) { return "1.0.0"; }
+const char *sldf_supplemental_data_version(void) {
+  return suts_sldf_supplemental_generated.data_version;
+}
+const char *sldf_supplemental_schema_version(void) {
+  return suts_sldf_supplemental_generated.schema_version;
+}
+size_t sldf_supplemental_likely_subtag_count(void) {
+  return suts_sldf_supplemental_generated.likely_subtag_count;
+}
+const sldf_likely_subtag_t *sldf_supplemental_likely_subtag_at(size_t index) {
+  return index < suts_sldf_supplemental_generated.likely_subtag_count
+             ? &suts_sldf_supplemental_generated.likely_subtags[index]
+             : NULL;
+}
+
+const sldf_likely_subtag_t *
+sldf_supplemental_likely_subtag_exact(const char *from) {
+  char key[SUP_TAG_BUF];
+  if (!sup_normalize_key(from, key, sizeof(key)))
+    return NULL;
+  return sup_find(key);
+}
+
+suts_sldf_status_t sldf_supplemental_likely_subtags(const char *tag, char *out,
+                                                    size_t cap) {
+  char normalized[SUP_TAG_BUF];
+  sldf_locale_id_t id;
+  const sldf_likely_subtag_t *rec = NULL;
+  sldf_locale_id_t tmp;
+  suts_sldf_status_t st;
+  if (!tag || !out)
+    return SUTS_SLDF_ERR_INVALID_ARG;
+  if (cap == 0u)
+    return SUTS_SLDF_ERR_OVERFLOW;
+  if (!tag[0])
+    return SUTS_SLDF_ERR_BAD_TAG;
+  if (!sup_normalize_key(tag, normalized, sizeof(normalized)))
+    return SUTS_SLDF_ERR_BAD_TAG;
+  if (sup_streq(normalized, "root"))
+    return SUTS_SLDF_NOT_FOUND;
+  if (normalized[0] == 'r' && normalized[1] == 'o' && normalized[2] == 'o' &&
+      normalized[3] == 't' && normalized[4] == '-')
+    return SUTS_SLDF_ERR_BAD_TAG;
+  rec = sup_find(normalized);
+  if (rec) {
+    if (sup_emit(out, cap, rec) != 0)
+      return SUTS_SLDF_ERR_OVERFLOW;
+    return SUTS_SLDF_OK;
+  }
+
+  st = sldf_locale_id_parse(normalized, &id);
+  if (st != SUTS_SLDF_OK)
+    return st;
+  if (id.is_root)
+    return SUTS_SLDF_NOT_FOUND;
+  /* Reconstruct canonical key with variants; reduction proceeds in CLDR
+   * order: variants first, then script/territory, language+script,
+   * language+territory, language, `und`. */
+  tmp = id;
+  /* Variant truncation retains script + territory; each successful query
+   * returns immediately in the required component-reduction order. */
+  {
+    int v;
+    int original_variants = (int)tmp.variant_count;
+    for (v = original_variants; v >= 0; v--) {
+      if (sup_try(&tmp, 1, 1, v, &rec)) {
+        if (sup_emit(out, cap, rec) != 0)
+          return SUTS_SLDF_ERR_OVERFLOW;
+        return SUTS_SLDF_OK;
+      }
+    }
+  }
+  if (tmp.script[0] && sup_try(&tmp, 1, 0, 0, &rec)) {
+    if (sup_emit(out, cap, rec) != 0)
+      return SUTS_SLDF_ERR_OVERFLOW;
+    return SUTS_SLDF_OK;
+  }
+  if (tmp.territory[0] && sup_try(&tmp, 0, 1, 0, &rec)) {
+    if (sup_emit(out, cap, rec) != 0)
+      return SUTS_SLDF_ERR_OVERFLOW;
+    return SUTS_SLDF_OK;
+  }
+  if (sup_try(&tmp, 0, 0, 0, &rec)) {
+    if (sup_emit(out, cap, rec) != 0)
+      return SUTS_SLDF_ERR_OVERFLOW;
+    return SUTS_SLDF_OK;
+  }
+  /* Final `und` fallback. */
+  rec = sup_find("und");
+  if (rec) {
+    if (sup_emit(out, cap, rec) != 0)
+      return SUTS_SLDF_ERR_OVERFLOW;
+    return SUTS_SLDF_OK;
+  }
+  return SUTS_SLDF_NOT_FOUND;
+}
+
+suts_sldf_status_t sldf_supplemental_registry_validate(void) {
+  const sldf_likely_subtag_t *records =
+      suts_sldf_supplemental_generated.likely_subtags;
+  size_t i, count = suts_sldf_supplemental_generated.likely_subtag_count;
+  if (!suts_sldf_supplemental_generated.schema_version ||
+      !sup_streq(suts_sldf_supplemental_generated.schema_version,
+                 SUP_SCHEMA_VERSION))
+    return SUTS_SLDF_ERR_INVALID_DATA;
+  if (!suts_sldf_supplemental_generated.data_version ||
+      !suts_sldf_supplemental_generated.data_version[0])
+    return SUTS_SLDF_ERR_INVALID_DATA;
+  if (count == 0u || !records)
+    return SUTS_SLDF_ERR_INVALID_DATA;
+  for (i = 0u; i < count; i++) {
+    size_t j;
+    if (!records[i].from || !records[i].from[0] || !records[i].to ||
+        !records[i].to[0])
+      return SUTS_SLDF_ERR_INVALID_DATA;
+    for (j = 0u; records[i].from[j]; j++) {
+      char c = records[i].from[j];
+      if (c == '_' || (c >= 'A' && c <= 'Z'))
+        return SUTS_SLDF_ERR_INVALID_DATA;
+    }
+    for (j = 0u; records[i].to[j]; j++)
+      if (records[i].to[j] == '_')
+        return SUTS_SLDF_ERR_INVALID_DATA;
+    if (i > 0u && sup_cmp(records[i - 1u].from, records[i].from) >= 0)
+      return SUTS_SLDF_ERR_INVALID_DATA;
+  }
+  return SUTS_SLDF_OK;
+}
+
+/* Runtime ends with immutable generated data; no hosted facilities. */

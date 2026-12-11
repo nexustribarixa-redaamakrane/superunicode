@@ -103,6 +103,11 @@ Phase 5 (Collation, §14) adds generated locale + collation-type registration,
 sparse inherited SUCA options, locale/type selection, deterministic sort keys,
 and collation comparison. Full CLDR collation-rule tailoring is not claimed.
 
+Phase 6 (Supplemental, §15) adds generated CLDR `likelySubtags` data,
+canonical normalization, exact lookup, component truncation + inheritance
+matching, registry validation, and deterministic C emission. Other CLDR
+supplemental facets are not implied.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -891,8 +896,9 @@ NULL means no inherited entry.
   emitted value must still fit `cap`. Unknown `display_locale` yields
   `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8
   read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
-- Phase 4+ (Supplemental, Keyboards, Person Names, MessageFormat) are not
-  started; no directories are created.
+- Later phases do not add Phase 2 facets. Keyboards (Phase 7), Person Names
+  (Phase 8), and MessageFormat (Phase 9) are not started; Supplemental (Phase 6)
+  currently covers only generated CLDR `likelySubtags`.
 
 ### 11.6 Negative tests
 
@@ -1080,7 +1086,7 @@ formatting output shown by tests, not CLDR conformance. No hidden dynamic
 loading. `format_decimal` does not round/truncate source fractional precision;
 pattern maximum-fraction constraints are incomplete. `format_scientific` is a
 basic renderer, not full CLDR scientific rounding. `format_locale`, etc. in
-Phase 2 are unaffected. No Phase 4+ directories.
+Phase 2 are unaffected; no further directories are created.
 
 Positive coverage `tests/test_suts_sldf_numbers.c`; rejection coverage listed
 above; `unified/test_unified.c` includes `suts/suts_sldf_numbers.h`. Verify
@@ -1284,6 +1290,96 @@ unknown components not invented. Remaining implementation requires converting
 CLDR collation rules into SUCA `suts_suca_rule_t` while preserving contractions,
 expansions, context, reordering, case/accent tailoring, generated overlays,
 and proving differential + CLDR conformance.
+
+---
+
+## 15. Phase 6 — Supplemental
+
+Phase 6 adds a separate **Supplemental** module (`suts_sldf_supplemental`) in
+`include/suts/suts_sldf_supplemental.h`, `src/suts/suts_sldf_supplemental.c`,
+generated `src/suts/generated/suts_sldf_supplemental_data.{c,h}`, XML schema
+`data/sldf/schema/sldf-supplemental-1.0.xsd`, and data in
+`data/sldf/supplemental/`. Namespace `urn:superunicode:sldf:supplemental:1.0`.
+Runtime is immutable generated C99; no XML, files, allocation, or dynamic
+loading. Offline converter `tools/cldr_supplemental_import.py` converts upstream
+Unicode CLDR `likelySubtags.xml`; CLDR XML is not shipped as runtime data. The
+Unicode CLDR license is retained in `data/sldf/dates/CLDR-UNICODE-LICENSE.txt`.
+
+### 15.1 Implemented CLDR slice: `likelySubtags`
+
+Document element `sldf-dataset`, `schema-version="1.0"`, required `data-version`,
+optional `generator`. `<likely-subtag from="..." to="...">`; `from`,`to`
+nonempty. `from` is lowercased; `_`→`-`; `to` retains CLDR case + components
+with `_`→`-`. Duplicate normalized `from`, duplicate + sorted generated records,
+malformed/missing fields, bad namespace, version mismatch, unknown attributes,
+and unknown elements are rejected by `sldf-xmlc`; XSD expresses the XML shape. `sldf-xmlc` validates + deterministically emits;
+`--check` verifies checked-in C. Regenerate `sldf-xmlc -o src/suts/generated
+data/sldf`; verify `sldf-xmlc --check -o src/suts/generated data/sldf`. The
+shipped table contains **7868** records converted from current upstream CLDR
+`likelySubtags`. Generated `.from` keys sorted + lowercased. No `↑↑↑`, `root`,
+or inheritance placeholder output; unspecified components are not synthesized.
+
+Runtime `sldf_supplemental_version_string`, `sldf_supplemental_data_version`,
+`sldf_supplemental_schema_version`, `sldf_supplemental_likely_subtag_count`,
+`sldf_supplemental_likely_subtag_at`, `sldf_supplemental_likely_subtag_exact`,
+`sldf_supplemental_likely_subtags`, `sldf_supplemental_registry_validate`.
+Source records use `sldf_likely_subtag_t`;
+`SUTS_SLDF_SUPPLEMENTAL_MAX_TAG_LEN` bounds canonical matching keys.
+Sorted generated table + binary search. `_`→`-`, ASCII case normalization.
+Input `root` (only `root`, not `root-*`) returns `SUTS_SLDF_NOT_FOUND`; invalid
+tags return `SUTS_SLDF_ERR_BAD_TAG`; `NULL` returns `SUTS_SLDF_ERR_INVALID_ARG`;
+too-small `cap`, including zero, returns `SUTS_SLDF_ERR_OVERFLOW`; no match
+returns `SUTS_SLDF_NOT_FOUND`. Output requires `len(to)+1`. `out` receives
+generated `to`; `out` is unchanged on error. On success `out` is NUL-terminated.
+No output truncation is performed. `sldf_supplemental_likely_subtag_exact`
+applies `_`→`-`, case normalization. It returns `NULL` for absent + invalid keys.
+
+**Matching order** for a valid non-root tag, after exact normalized key:
+1. reduce variants (one at a time; retain script + territory) while querying
+   language + script + territory + remaining variants;
+2. language + script (if script present);
+3. language + territory (if territory present);
+4. language;
+5. `und`. Wording in the component-reduction list also reduces script +
+   territory combinations: query `lang_script_territory`→`lang_script`→
+   `lang_territory`→`lang`. Script titlecase + territory case are canonicalized
+   by SLDF Core parser; matching keys emitted by this module are lowercase.
+   CLDR `und-*`, `und`, `und-Latn-*`, `und-419`, `zh-*`, `en-*`, `sr-*`, etc.
+   are consulted only when generated `from` keys match; no key invented.
+   `language + script` means generated `lang-script`, `language + territory`
+   generated `lang-territory`. `root` is not maximized. Variants are canonical
+   (lexicographic) after SLDF Core parsing. Exact matching still accepts
+   normalized original ordering only if generated `from` contains it. Failed
+   exact matching attempts continue through truncation. **No private-use,
+   extension, grandfathered, non-RCCR, or arbitrary BCP47 extension matching
+   is claimed.** `UND` + `und` case variants normalize. `he`, `iw`, `in`, `ji`,
+   `jw`, `mo`, `tl`, etc. are not rewritten here unless generated `from`
+   contains them.
+
+### 15.2 Boundaries
+
+Completed: generated full converted `likelySubtags`, schema, validation,
+sorted emission, registry, normalization, exact + component truncation +
+`und` matching, `root`, `NOT_FOUND`, `OVERFLOW`, invalid data checks, negative
+fixtures `tests/sldf_xmlc/invalid_supplemental/` (`duplicate_from`,
+`bad_namespace`, `missing_from`, `missing_to`), `tests/test_suts_sldf_supplemental.c`,
+`unified/test_unified.c`. Partial: Phase 6 Supplemental currently implements
+**only** `likelySubtags`. Unsupported/deferred: `parentLocale`, `aliases`,
+`territoryInfo`, `territories`, `territoryContainment`, `calendar` + calendar
+preference + calendar aliases, `currency` + `currencyData`, `weekData`,
+`dayPeriod`, `measurementData`, `unitPreferences`, `numberingSystems`,
+`ordinals`, `plurals`, `pluralRanges`, `rbnf`, `transforms`, `metadata`,
+`supplementalMetadata`, `timeZone`, `zone`, `metaZones`, `windowsZones`,
+`primaryZones`, `references`, `draft`, `alt`, inheritance marker evaluation,
+CLDR `validSubLocales`, likely-subtag overrides, CLDR full Supplemental + full
+CLDR conformance. No additional supplemental directory slices are placeholders.
+
+**Known limitations:** generated output targets are preserved + `_`→`-`, not
+re-canonicalized; matching uses only components accepted by SLDF Core's RCCR
+parser; variant order is canonicalized; no alias resolution is applied before
+likely-subtag matching; output `OVERFLOW`; no dynamic data; no CLDR conformance
+claim. Regeneration reproducibility depends on deterministic `sldf-xmlc`
+emission; upstream CLDR conversion is build-host only.
 
 ---
 

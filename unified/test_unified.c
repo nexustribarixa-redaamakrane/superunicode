@@ -69,6 +69,7 @@
 #include "suts/suts_sldf_numbers.h"     // IWYU pragma: keep
 #include "suts/suts_sldf_dates.h"       // IWYU pragma: keep
 #include "suts/suts_sldf_collation.h"   // IWYU pragma: keep
+#include "suts/suts_sldf_supplemental.h" // IWYU pragma: keep
 #include "suts/suts_sivd.h"             // IWYU pragma: keep
 #include "suts/suts_scss.h"             // IWYU pragma: keep
 #include "suts/suts_sidn.h"             // IWYU pragma: keep
