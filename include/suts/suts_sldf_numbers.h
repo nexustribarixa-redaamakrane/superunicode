@@ -224,6 +224,18 @@ suts_sldf_status_t sldf_numbers_format_scientific(
     const char* locale, const char* number_system, const char* value,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);
 
+/* Special numeric output; NUL-terminated `sucs_ex_char_t`, `cap` includes
+ * terminator. `out_len`, when non-NULL, excludes terminator. No output or
+ * `out_len` is modified on error. Returns INVALID_ARG/BAD_TAG/NOT_FOUND/
+ * OVERFLOW. `sldf_numbers_format_decimal` remains restricted to plain decimal
+ * literals; these are separate explicit APIs. */
+suts_sldf_status_t sldf_numbers_format_infinity(
+    const char* locale, const char* number_system,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+suts_sldf_status_t sldf_numbers_format_nan(
+    const char* locale, const char* number_system,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+
 /* Integer convenience form; uses `format_decimal`. */
 suts_sldf_status_t sldf_numbers_format_integer(
     const char* locale, const char* number_system, long long value,

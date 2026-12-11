@@ -441,6 +441,19 @@ int sldf_dates_weekday(int32_t year,uint8_t month,uint8_t day)
     long long r=(d+4)%7; if(r<0)r+=7; return (int)r;
 }
 
+uint16_t sldf_dates_days_in_year(int32_t year)
+{
+    return sldf_dates_is_leap_year(year) ? 366u : 365u;
+}
+
+int sldf_dates_day_of_year(int32_t year,uint8_t month,uint8_t day)
+{
+    uint8_t dim=sldf_dates_days_in_month(year,month);
+    if (dim==0u || day<1u || day>dim) return -1;
+    return (int)(dt_days_from_civil(year,month,day) -
+                 dt_days_from_civil(year,1u,1u) + 1);
+}
+
 static size_t dt_day_of_year(const sldf_datetime_t* v)
 {
     return (size_t)(dt_days_from_civil(v->year,v->month,v->day) -
@@ -458,6 +471,20 @@ static int dt_iso_week(const sldf_datetime_t* v,int32_t* week_year,int* week)
     jan4=dt_days_from_civil(wy,1u,4u); jan4wd=sldf_dates_weekday(wy,1u,4u);
     monday=jan4-((jan4wd+6)%7);
     *week_year=wy; *week=(int)((thursday-monday)/7)+1; return 1;
+}
+
+bool sldf_dates_iso_week(int32_t year,uint8_t month,uint8_t day,
+                         int32_t* week_year,int* week)
+{
+    sldf_datetime_t v;
+    uint8_t dim;
+    if (!week_year || !week) return false;
+    dim=sldf_dates_days_in_month(year,month);
+    if (dim==0u || day<1u || day>dim) return false;
+    v.year=year; v.month=month; v.day=day;
+    v.hour=0u; v.minute=0u; v.second=0u; v.nanosecond=0u;
+    v.timezone_offset_minutes=0;
+    return dt_iso_week(&v,week_year,week)!=0;
 }
 
 /* ── pattern scanner and field rendering ───────────────────────────── */

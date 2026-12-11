@@ -875,6 +875,52 @@ suts_sldf_status_t sldf_numbers_format_currency_accounting(
                                    currency_code, out, cap, out_len);
 }
 
+static int num_special_common(const char* locale, const char* number_system,
+                              sucs_ex_char_t* out, size_t cap,
+                              suts_sldf_status_t* status)
+{
+    if (!locale || !out) { *status=SUTS_SLDF_ERR_INVALID_ARG;return 0; }
+    if (cap == 0u) { *status=SUTS_SLDF_ERR_OVERFLOW;return 0; }
+    if (!sldf_locale_id_valid(locale)) { *status=SUTS_SLDF_ERR_BAD_TAG;return 0; }
+    if (!num_core_anchor(locale)) { *status=SUTS_SLDF_NOT_FOUND;return 0; }
+    if (!num_find_system_with(locale,number_system,pred_digits,NULL)) { *status=SUTS_SLDF_NOT_FOUND;return 0; }
+    *status=SUTS_SLDF_OK;return 1;
+}
+
+suts_sldf_status_t sldf_numbers_format_infinity(
+    const char* locale, const char* number_system,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    suts_sldf_status_t st;
+    field_ctx_t ctx;
+    if(!num_special_common(locale,number_system,out,cap,&st))return st;
+    ctx.field=FIELD_INFINITY;
+    if(!num_find_system_with(locale,number_system,pred_field,&ctx))return SUTS_SLDF_NOT_FOUND;
+    if(cap<2u)return SUTS_SLDF_ERR_OVERFLOW;
+    out[0]=sldf_numbers_infinity(locale,number_system);out[1]=0u;
+    if(out_len)*out_len=1u;
+    return SUTS_SLDF_OK;
+}
+
+static size_t num_utf8_codepoint_count(const char* s)
+{
+    size_t i=0u,n=0u,used=0u;sucs_ex_char_t cp;if(!s)return 0u;
+    while(s[i]){if(!num_utf8_get(s+i,&used,&cp))return 0u;i+=used;n++;}return n;
+}
+
+suts_sldf_status_t sldf_numbers_format_nan(
+    const char* locale, const char* number_system,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    suts_sldf_status_t st;const char* nan;size_t n,pos=0u;
+    if(!num_special_common(locale,number_system,out,cap,&st))return st;
+    nan=sldf_numbers_nan(locale,number_system);if(!nan||!nan[0])return SUTS_SLDF_NOT_FOUND;
+    n=num_utf8_codepoint_count(nan);if(!n)return SUTS_SLDF_ERR_INVALID_DATA;
+    if(cap<n+1u)return SUTS_SLDF_ERR_OVERFLOW;
+    if(!num_emit_utf8(out,cap,&pos,nan))return SUTS_SLDF_ERR_OVERFLOW;
+    out[pos]=0u;if(out_len)*out_len=pos;return SUTS_SLDF_OK;
+}
+
 suts_sldf_status_t sldf_numbers_format_integer(
     const char* locale, const char* number_system, long long value,
     sucs_ex_char_t* out, size_t cap, size_t* out_len)

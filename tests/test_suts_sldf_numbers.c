@@ -270,6 +270,48 @@ static void test_errors(void)
     printf("[PASS] test_errors\n");
 }
 
+static void test_special(void)
+{
+    sucs_ex_char_t buf[32];
+    sucs_ex_char_t sentinel[4];
+    size_t n = 77u;
+    assert(sldf_numbers_format_infinity("en", NULL, buf, 32u, &n) == SUTS_SLDF_OK);
+    assert(n == 1u);
+    assert(buf[0] == (sucs_ex_char_t)0x221Eu);
+    assert(buf[1] == 0u);
+    n = 77u;
+    assert(sldf_numbers_format_nan("en", NULL, buf, 32u, &n) == SUTS_SLDF_OK);
+    assert(n == 3u);
+    assert(buf[0] == (sucs_ex_char_t)'N' && buf[1] == (sucs_ex_char_t)'a' &&
+           buf[2] == (sucs_ex_char_t)'N');
+    assert(buf[n] == 0u);
+    /* Exact-fit NaN: generated "NaN" needs 3 codepoints + NUL. */
+    assert(sldf_numbers_format_nan("en", NULL, buf, 4u, &n) == SUTS_SLDF_OK);
+    assert(n == 3u);
+    sentinel[0] = sentinel[1] = sentinel[2] = sentinel[3] = (sucs_ex_char_t)'X';
+    n = 123u;
+    assert(sldf_numbers_format_nan("en", NULL, sentinel, 3u, &n) == SUTS_SLDF_ERR_OVERFLOW);
+    assert(n == 123u);
+    assert(sentinel[0] == (sucs_ex_char_t)'X');
+    assert(sldf_numbers_format_infinity("en", NULL, sentinel, 1u, &n) ==
+           SUTS_SLDF_ERR_OVERFLOW); /* needs 1 + NUL */
+    assert(n == 123u);
+    assert(sentinel[0] == (sucs_ex_char_t)'X');
+    assert(sldf_numbers_format_infinity("en", NULL, buf, 0u, &n) ==
+           SUTS_SLDF_ERR_OVERFLOW);
+    assert(sldf_numbers_format_infinity(NULL, NULL, buf, 32u, &n) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_infinity("en", NULL, NULL, 32u, &n) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_numbers_format_infinity("not a tag", NULL, buf, 32u, &n) ==
+           SUTS_SLDF_ERR_BAD_TAG);
+    assert(sldf_numbers_format_infinity("en", "bogus", buf, 32u, &n) ==
+           SUTS_SLDF_NOT_FOUND);
+    assert(sldf_numbers_format_nan("en", "bogus", buf, 32u, &n) ==
+           SUTS_SLDF_NOT_FOUND);
+    printf("[PASS] test_special\n");
+}
+
 int main(void)
 {
     test_versions_and_registry();
@@ -280,6 +322,7 @@ int main(void)
     test_currency_formatting();
     test_numbered_system_formatting();
     test_plural();
+    test_special();
     test_errors();
     printf("All SUTS-003 Phase 3 Numbers tests passed.\n");
     return 0;

@@ -50,6 +50,35 @@ static void test_calendar(void)
     assert(sldf_dates_weekday(2023,1u,1u)==0);
     assert(sldf_dates_weekday(2023,12u,31u)==0);
     assert(sldf_dates_weekday(1600,1u,1u)==6);
+    assert(sldf_dates_days_in_year(2024)==366u);
+    assert(sldf_dates_days_in_year(2023)==365u);
+    assert(sldf_dates_days_in_year(1900)==365u);
+    assert(sldf_dates_day_of_year(2024,1u,1u)==1);
+    assert(sldf_dates_day_of_year(2024,2u,29u)==60);
+    assert(sldf_dates_day_of_year(2024,3u,1u)==61);
+    assert(sldf_dates_day_of_year(2023,3u,1u)==60);
+    assert(sldf_dates_day_of_year(2024,12u,31u)==366);
+    assert(sldf_dates_day_of_year(2023,12u,31u)==365);
+    assert(sldf_dates_day_of_year(2023,2u,29u)==-1);
+    assert(sldf_dates_day_of_year(2023,13u,1u)==-1);
+    assert(sldf_dates_day_of_year(2023,1u,0u)==-1);
+    {
+        int32_t wy = 12345;
+        int wk = 99;
+        assert(sldf_dates_iso_week(2023,1u,1u,&wy,&wk));
+        assert(wy == 2022 && wk == 52);
+        assert(sldf_dates_iso_week(2020,12u,31u,&wy,&wk));
+        assert(wy == 2020 && wk == 53);
+        assert(sldf_dates_iso_week(2021,1u,1u,&wy,&wk));
+        assert(wy == 2020 && wk == 53);
+        assert(sldf_dates_iso_week(2026,12u,11u,&wy,&wk));
+        assert(wy == 2026 && wk == 50);
+        wy = 12345; wk = 99;
+        assert(!sldf_dates_iso_week(2023,2u,29u,&wy,&wk));
+        assert(wy == 12345 && wk == 99);
+        assert(!sldf_dates_iso_week(2023,1u,1u,NULL,&wk));
+        assert(!sldf_dates_iso_week(2023,1u,1u,&wy,NULL));
+    }
     (void)y;
     printf("[PASS] test_calendar\n");
 }

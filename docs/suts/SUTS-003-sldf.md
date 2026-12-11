@@ -1065,6 +1065,11 @@ non-NULL, receives output codepoints excluding NUL. Status `OK`, `INVALID_ARG`,
   scientific output (`1E3`, `1E-3`; `E0` / `0.###E0`-style family; exponent
   plus/minus; **no full CLDR rounding**).
 - `sldf_numbers_format_integer` — `long long` convenience through decimal.
+- `sldf_numbers_format_infinity` — inherited `infinity` symbol (positive
+  infinity only; no sign parameter) as NUL-terminated `sucs_ex_char_t`.
+- `sldf_numbers_format_nan` — inherited `nan` string decoded to
+  `sucs_ex_char_t` + NUL. Separate APIs; decimal/percent/currency/scientific
+  numeric inputs still reject `NaN` / infinity literals.
 - `sldf_numbers_plural(locale, value)` — canonical integer cardinal category
   `ZERO`, `ONE`, `TWO`, `FEW`, `MANY`, `OTHER`. Shipped integer rules:
   default + English-like `ONE`, French `0/1`, Arabic `ZERO/ONE/TWO/FEW/MANY`,
@@ -1078,7 +1083,8 @@ non-NULL, receives output codepoints excluding NUL. Status `OK`, `INVALID_ARG`,
 
 **Completed.** Numeric `latn`, `arab`, `arabext`, `deva`, `fullwide`; output
 tested for `latn`, `arab`, `deva`; ten `sucs_ex_char_t` digits; localized
-decimal/group/plus/minus/percent/per-mille/infinity symbol data; `nan` string; format patterns; positive/negative; integer and
+decimal/group/plus/minus/percent/per-mille/infinity symbol data; `nan` string;
+positive-infinity + NaN special output via dedicated APIs; format patterns; positive/negative; integer and
 fractional minimums; `#`/`0`; grouping; `max_frac` is parsed but **not used
 for rounding**; `min_int`, `min_frac`, `grouping` applied. Locale/system fields
 sparse + inherited. Basic decimal, integer, percent, currency, accounting,
@@ -1090,7 +1096,8 @@ reserves numeric. XML schema/data/compiler/generated C/runtime/tests/docs.
 **Partial.** Number systems implemented are numeric only; shipped coverage is
 small. Symbols subset excludes `list`, `currencyDecimal`, `currencyGroup`,
 `timeSeparator`, `approximately`, `superscriptingExponent`, `patternDigit`,
-`zeroDigit`, separate `exponential`, and alternate NaN/Infinity output forms.
+`zeroDigit`, separate `exponential`, negative-infinity rendering, and alternate
+NaN/Infinity output forms.
 Patterns implement basic CLDR-shaped rendering; `max_frac` **rounding**,
 `min_int` padding exists but full CLDR pattern grammar, quoted literals,
 prefix/suffix scientific literals, affix spacing, `formatLength`, `pattern`
@@ -1107,7 +1114,7 @@ smaller than full CLDR.
 **Unsupported / deferred.** Algorithmic numbering systems (`rules`, `latn`-
 alternative traditional Chinese/Roman/Ethiopic/Coptic etc.); `type="algorithmic"`;
 `numberSystem` alias `native`, `traditional`, `finance`, `nu=...`; UnicodeSet
-digits; digit substitution; bidi rendering; Unicode NaN output formatting;
+digits; digit substitution; bidi rendering; negative-infinity formatting;
 rounding modes (`halfEven`, `halfUp`, ...), `roundingIncrement`, significant
 digits (`@`), `*`, `+`, `!`, `'` quoting, `E+`, exponent padding nuance,
 `superscriptingExponent`, plural-selected patterns; arbitrary input exponent /
@@ -1199,8 +1206,10 @@ Names `sldf_dates_month_name`, `sldf_dates_weekday_name`, `sldf_dates_am`,
 `sldf_dates_era_ad`. Patterns `sldf_dates_date_pattern`,
 `sldf_dates_time_pattern`.
 
-Calendar `sldf_dates_is_leap_year`, `sldf_dates_days_in_month`, `sldf_dates_valid`,
-`sldf_dates_weekday`. `sldf_datetime_t`: year/month/day + hour/minute/second +
+Calendar `sldf_dates_is_leap_year`, `sldf_dates_days_in_month`,
+`sldf_dates_days_in_year`, `sldf_dates_day_of_year` (1..366 or `-1` invalid),
+`sldf_dates_valid`, `sldf_dates_weekday`, `sldf_dates_iso_week` (ISO
+week-year/week; false + unchanged outputs for invalid dates/NULL). `sldf_datetime_t`: year/month/day + hour/minute/second +
 nanosecond + `timezone_offset_minutes`. Proleptic Gregorian; years including
 BCE; 24-hour time; no leap seconds; timezone offset range `-1439..1439`; no
 named zones. Month/day, time, nanosecond checks.

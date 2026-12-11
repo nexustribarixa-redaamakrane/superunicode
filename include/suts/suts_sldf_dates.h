@@ -147,6 +147,13 @@ const char* sldf_dates_datetime_pattern(const char* locale, sldf_date_style_t st
 /* Calendar helpers (proleptic Gregorian). */
 bool sldf_dates_is_leap_year(int32_t year);
 uint8_t sldf_dates_days_in_month(int32_t year, uint8_t month);
+uint16_t sldf_dates_days_in_year(int32_t year); /* 365 or 366 */
+/* Returns 1..366, or -1 when month/day is not a valid Gregorian date. */
+int sldf_dates_day_of_year(int32_t year, uint8_t month, uint8_t day);
+/* ISO-8601 week date for a valid Gregorian date. Returns false and leaves
+ * outputs unchanged for invalid dates or NULL outputs. */
+bool sldf_dates_iso_week(int32_t year, uint8_t month, uint8_t day,
+                         int32_t* week_year, int* week);
 bool sldf_dates_valid(const sldf_datetime_t* value);
 int  sldf_dates_weekday(int32_t year, uint8_t month, uint8_t day); /* 0=Sun */
 
