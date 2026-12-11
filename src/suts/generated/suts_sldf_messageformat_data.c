@@ -6,6 +6,7 @@ static const sldf_messageformat_record_t sldf_messageformat_records[] = {
     { .tag="en", .id="escaped", .pattern="\\{not a placeholder\\} \\\\ \\{ \\}" },
     { .tag="en", .id="greeting", .pattern=".match $formality\012formal {{Good day, {$name}.}}\012informal {{Hi, {$name}.}}\012* {{Hello, {$name}.}}" },
     { .tag="en", .id="os", .pattern=".match $os\012windows {{Settings}}\012* {{Preferences}}" },
+    { .tag="en", .id="quoted", .pattern="{{Hello, {$name}!}}" },
     { .tag="en", .id="user", .pattern="Hello, {$name}!" },
     { .tag="en", .id="welcome", .pattern="Welcome!" },
     { .tag="root", .id="user", .pattern="Hello {$name}" },

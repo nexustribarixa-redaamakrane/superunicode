@@ -6,6 +6,7 @@
     <message id="welcome" value="Welcome!"/>
     <message id="user" value="Hello, {$name}!"/>
     <message id="escaped" value="\{not a placeholder\} \\ \{ \}"/>
+    <message id="quoted" value="{{Hello, {$name}!}}"/>
     <message id="os" value=".match $os
 windows {{Settings}}
 * {{Preferences}}"/>

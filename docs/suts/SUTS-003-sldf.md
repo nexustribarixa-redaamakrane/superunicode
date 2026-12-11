@@ -1640,9 +1640,11 @@ root `schema-version`,`data-version`, optional `generator`. Nonempty `id` + `val
 namespace + version mismatch rejected. Unknown elements + attrs rejected. Empty
 CLDR MessageFormat messages are **not** accepted by this `sldf-xmlc`. Shipped
 `root` + `en`. `en` `welcome`,
-`user`, `escaped`, `os`, `greeting`; root fallback `welcome`,`user`.
+`user`, `escaped`, `quoted`, `os`, `greeting`; root fallback `welcome`,`user`.
 
-**Simple patterns.** Literal text + `{$name}` named arguments. Argument `name`
+**Simple patterns.** Literal text + `{$name}` named arguments. A whole message
+`{{...}}` is a quoted pattern: only the inner span renders (inner `{$name}` +
+escapes still apply). Argument `name`
 ASCII alnum + `_` + `-` + `.`; `name` case-sensitive; no duplicate args;
 `value` `sucs_ex_char_t*`, `value_length`, `value=NULL`,`value_length=0` empty;
 value need not be NUL terminated. `value_length!=0`,`value=NULL` invalid.

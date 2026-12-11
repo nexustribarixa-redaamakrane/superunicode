@@ -2711,7 +2711,10 @@ static int mf_take_key(const char**ps,const char*end,char*key,size_t cap)
 static void mf_validate_pattern(mf_t*m)
 {
     const char*s=m->pattern;const char*end;int match=0;int saw_fallback=0;char varname[64];if(!s[0]){g_file=m->file;fail_at(m->line,"empty MessageFormat pattern");}end=s+strlen(s);if(!strncmp(s,".match",6u)&&(s[6u]=='\0'||mf_space_char(s[6u])))match=1;
-    if(!match){mf_validate_simple_span(m,s,end);return;}
+    if(!match){
+        if(end-s>=4&&s[0]=='{'&&s[1]=='{'&&end[-2]=='}'&&end[-1]=='}'){mf_validate_simple_span(m,s+2,end-2);return;}
+        mf_validate_simple_span(m,s,end);return;
+    }
     s=mf_skip_space(s+6u,end);if(s>=end||*s!='$'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `$name`");}s++;if(!mf_take_word(&s,end,varname,sizeof(varname))||!mf_name_ok(varname)){g_file=m->file;fail_at(m->line,"invalid `.match` argument name");}
     while(s<end){char key[64];const char*body;const char*close;s=mf_skip_space(s,end);if(s>=end)break;if(!mf_take_key(&s,end,key,sizeof(key))||!key[0]){g_file=m->file;fail_at(m->line,"invalid `.match` key");}if(!strcmp(key,"*"))saw_fallback=1;s=mf_skip_space(s,end);if(s+1>=end||s[0]!='{'||s[1]!='{'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` variant requires `{{pattern}}`");}s+=2;body=s;close=s;while(close+1<end&&!(close[0]=='}'&&close[1]=='}'))close++;if(close+1>=end){g_file=m->file;fail_at(m->line,"unterminated `.match` quoted pattern");}mf_validate_simple_span(m,body,close);s=close+2;}
     if(!saw_fallback){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `*` fallback");}

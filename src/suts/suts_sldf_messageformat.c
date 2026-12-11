@@ -500,13 +500,23 @@ suts_sldf_status_t sldf_messageformat_format(
     }
     return SUTS_SLDF_OK;
   }
-  required = 0u;
-  mf_render_span(rec->pattern, rec->pattern + mf_len(rec->pattern), args,
-                 arg_count, &cursor, 0u, &required, 0);
-  if (required > cap)
-    return SUTS_SLDF_ERR_OVERFLOW;
-  mf_render_span(rec->pattern, rec->pattern + mf_len(rec->pattern), args,
-                 arg_count, &p, cap, &emitted, 1);
+  {
+    const char *span_start = rec->pattern;
+    const char *span_end = rec->pattern + mf_len(rec->pattern);
+    /* MF2 whole-message quoted pattern: {{...}} renders only the inner span. */
+    if (span_end - span_start >= 4 && span_start[0] == '{' &&
+        span_start[1] == '{' && span_end[-2] == '}' && span_end[-1] == '}') {
+      span_start += 2;
+      span_end -= 2;
+    }
+    required = 0u;
+    mf_render_span(span_start, span_end, args, arg_count, &cursor, 0u,
+                   &required, 0);
+    if (required > cap)
+      return SUTS_SLDF_ERR_OVERFLOW;
+    mf_render_span(span_start, span_end, args, arg_count, &p, cap, &emitted,
+                   1);
+  }
   *out_len = emitted;
   return SUTS_SLDF_OK;
 }

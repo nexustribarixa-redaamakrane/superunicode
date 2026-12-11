@@ -63,7 +63,7 @@ int main(void) {
   assert(strcmp(sldf_messageformat_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_messageformat_schema_version(), "1.0") == 0);
   assert(sldf_messageformat_data_version()[0]);
-  assert(sldf_messageformat_registry_count() == 7u);
+  assert(sldf_messageformat_registry_count() == 8u);
   assert(sldf_messageformat_record_at(0) != NULL);
   assert(sldf_messageformat_record_at(sldf_messageformat_registry_count()) ==
          NULL);
@@ -109,6 +109,8 @@ int main(void) {
     expect("en", "greeting", choice, 2u, "Hello, Robert.");
   }
   expect("en", "escaped", NULL, 0u, "{not a placeholder} \\ { }");
+  expect("en", "quoted", args, 3u, "Hello, Robert!");
+  expect("en", "quoted", NULL, 0u, "Hello, !");
   assert(sldf_messageformat_format(NULL, "welcome", NULL, 0u, out, 32u, &n) ==
          SUTS_SLDF_ERR_INVALID_ARG);
   assert(sldf_messageformat_format("en", NULL, NULL, 0u, out, 32u, &n) ==
