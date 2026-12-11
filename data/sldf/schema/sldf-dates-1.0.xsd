@@ -28,8 +28,11 @@
   <xs:element name="locale">
     <xs:complexType>
       <xs:sequence>
-        <xs:element ref="months" minOccurs="0"/>
-        <xs:element ref="weekdays" minOccurs="0"/>
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+          <xs:element ref="months"/>
+          <xs:element ref="weekdays"/>
+          <xs:element ref="quarters"/>
+        </xs:choice>
         <xs:element ref="am-pm" minOccurs="0"/>
         <xs:element ref="eras" minOccurs="0"/>
         <xs:element ref="day-periods" minOccurs="0"/>
@@ -41,9 +44,8 @@
 
   <xs:element name="months">
     <xs:complexType>
-      <xs:sequence>
-        <xs:element ref="month" minOccurs="1" maxOccurs="12"/>
-      </xs:sequence>
+      <xs:sequence><xs:element ref="month" minOccurs="1" maxOccurs="12"/></xs:sequence>
+      <xs:attribute name="context"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="format"/><xs:enumeration value="stand-alone"/></xs:restriction></xs:simpleType></xs:attribute>
     </xs:complexType>
   </xs:element>
 
@@ -59,12 +61,29 @@
   <xs:element name="weekdays">
     <xs:complexType>
       <xs:sequence><xs:element ref="weekday" minOccurs="1" maxOccurs="7"/></xs:sequence>
+      <xs:attribute name="context"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="format"/><xs:enumeration value="stand-alone"/></xs:restriction></xs:simpleType></xs:attribute>
     </xs:complexType>
   </xs:element>
 
   <xs:element name="weekday">
     <xs:complexType>
       <xs:attribute name="number" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="wide" type="xs:string" use="required"/>
+      <xs:attribute name="abbreviated" type="xs:string" use="optional"/>
+      <xs:attribute name="narrow" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="quarters">
+    <xs:complexType>
+      <xs:sequence><xs:element ref="quarter" minOccurs="1" maxOccurs="4"/></xs:sequence>
+      <xs:attribute name="context"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="format"/><xs:enumeration value="stand-alone"/></xs:restriction></xs:simpleType></xs:attribute>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="quarter">
+    <xs:complexType>
+      <xs:attribute name="number" type="xs:positiveInteger" use="required"/>
       <xs:attribute name="wide" type="xs:string" use="required"/>
       <xs:attribute name="abbreviated" type="xs:string" use="optional"/>
       <xs:attribute name="narrow" type="xs:string" use="optional"/>
@@ -80,8 +99,14 @@
 
   <xs:element name="eras">
     <xs:complexType>
-      <xs:attribute name="bce" type="xs:string" use="required"/>
-      <xs:attribute name="ce" type="xs:string" use="required"/>
+      <xs:attribute name="bce" type="xs:string" use="optional"/>
+      <xs:attribute name="ce" type="xs:string" use="optional"/>
+      <xs:attribute name="bce-abbreviated" type="xs:string" use="optional"/>
+      <xs:attribute name="ce-abbreviated" type="xs:string" use="optional"/>
+      <xs:attribute name="bce-wide" type="xs:string" use="optional"/>
+      <xs:attribute name="ce-wide" type="xs:string" use="optional"/>
+      <xs:attribute name="bce-narrow" type="xs:string" use="optional"/>
+      <xs:attribute name="ce-narrow" type="xs:string" use="optional"/>
     </xs:complexType>
   </xs:element>
 

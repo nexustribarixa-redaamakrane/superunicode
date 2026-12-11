@@ -79,9 +79,15 @@ typedef sldf_datetime_t sldf_date_time_t; /* convenience alias */
 typedef struct {
     const char* tag;
     const sldf_date_name_set_t* months;    /* 12 or NULL */
+    const sldf_date_name_set_t* months_standalone; /* 12 or NULL */
     const sldf_date_name_set_t* weekdays;  /* 7 or NULL  */
+    const sldf_date_name_set_t* weekdays_standalone; /* 7 or NULL */
+    const sldf_date_name_set_t* quarters;  /* 4 or NULL */
+    const sldf_date_name_set_t* quarters_standalone; /* 4 or NULL */
     const char* am; const char* pm;
-    const char* era_bce; const char* era_ce;
+    const char* era_bce; const char* era_ce; /* abbreviated */
+    const char* era_bce_wide; const char* era_ce_wide;
+    const char* era_bce_narrow; const char* era_ce_narrow;
     const char* day_midnight; const char* day_noon; const char* day_morning;
     const char* day_afternoon; const char* day_evening; const char* day_night;
     const char* date_full;    const char* date_long;
@@ -107,14 +113,31 @@ const sldf_date_record_t* sldf_dates_record(const char* tag);
  * English string is invented when inheritance has no value. */
 const char* sldf_dates_month_name(const char* locale, size_t month_index,
                                   sldf_date_name_width_t width);
+/* Independent CLDR `stand-alone` forms; `format` names remain
+ * `sldf_dates_month_name`. Falls back through CLDR-style `stand-alone` ->
+ * `format` inheritance when no separate stand-alone value is shipped. */
+const char* sldf_dates_month_name_standalone(const char* locale, size_t month_index,
+                                             sldf_date_name_width_t width);
 const char* sldf_dates_weekday_name(const char* locale, size_t weekday,
                                     sldf_date_name_width_t width);
+const char* sldf_dates_weekday_name_standalone(const char* locale, size_t weekday,
+                                               sldf_date_name_width_t width);
+const char* sldf_dates_quarter_name(const char* locale, size_t quarter_index,
+                                    sldf_date_name_width_t width); /* 0..3 */
+const char* sldf_dates_quarter_name_standalone(const char* locale, size_t quarter_index,
+                                               sldf_date_name_width_t width);
 const char* sldf_dates_am(const char* locale);
 const char* sldf_dates_pm(const char* locale);
 const char* sldf_dates_era_bce(const char* locale); /* Before Common Era */
 const char* sldf_dates_era_ce(const char* locale);  /* Common Era */
 const char* sldf_dates_era_ad(const char* locale);  /* alias for era_ce */
 const char* sldf_dates_era_bc(const char* locale);  /* alias for era_bce */
+const char* sldf_dates_era_bce_wide(const char* locale);
+const char* sldf_dates_era_ce_wide(const char* locale);
+const char* sldf_dates_era_bce_narrow(const char* locale);
+const char* sldf_dates_era_ce_narrow(const char* locale);
+const char* sldf_dates_era_bce_abbreviated(const char* locale); /* alias era_bce */
+const char* sldf_dates_era_ce_abbreviated(const char* locale);  /* alias era_ce */
 const char* sldf_dates_day_period(const char* locale,const char* period); /* midnight/noon/morning/... */
 
 const char* sldf_dates_date_pattern(const char* locale, sldf_date_style_t style);

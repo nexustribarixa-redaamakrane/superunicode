@@ -8,33 +8,39 @@
 <sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
               schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
   <locale id="zh">
-    <months>
-      <month number="1" wide="一月" abbreviated="1月" narrow="↑↑↑"/>
-      <month number="2" wide="二月" abbreviated="2月" narrow="↑↑↑"/>
-      <month number="3" wide="三月" abbreviated="3月" narrow="↑↑↑"/>
-      <month number="4" wide="四月" abbreviated="4月" narrow="↑↑↑"/>
-      <month number="5" wide="五月" abbreviated="5月" narrow="↑↑↑"/>
-      <month number="6" wide="六月" abbreviated="6月" narrow="↑↑↑"/>
-      <month number="7" wide="七月" abbreviated="7月" narrow="↑↑↑"/>
-      <month number="8" wide="八月" abbreviated="8月" narrow="↑↑↑"/>
-      <month number="9" wide="九月" abbreviated="9月" narrow="↑↑↑"/>
-      <month number="10" wide="十月" abbreviated="10月" narrow="↑↑↑"/>
-      <month number="11" wide="十一月" abbreviated="11月" narrow="↑↑↑"/>
-      <month number="12" wide="十二月" abbreviated="12月" narrow="↑↑↑"/>
+    <months context="format">
+      <month number="1" wide="一月" abbreviated="1月"/>
+      <month number="2" wide="二月" abbreviated="2月"/>
+      <month number="3" wide="三月" abbreviated="3月"/>
+      <month number="4" wide="四月" abbreviated="4月"/>
+      <month number="5" wide="五月" abbreviated="5月"/>
+      <month number="6" wide="六月" abbreviated="6月"/>
+      <month number="7" wide="七月" abbreviated="7月"/>
+      <month number="8" wide="八月" abbreviated="8月"/>
+      <month number="9" wide="九月" abbreviated="9月"/>
+      <month number="10" wide="十月" abbreviated="10月"/>
+      <month number="11" wide="十一月" abbreviated="11月"/>
+      <month number="12" wide="十二月" abbreviated="12月"/>
     </months>
-    <weekdays>
-      <weekday number="0" wide="星期日" abbreviated="周日" narrow="↑↑↑"/>
-      <weekday number="1" wide="星期一" abbreviated="周一" narrow="↑↑↑"/>
-      <weekday number="2" wide="星期二" abbreviated="周二" narrow="↑↑↑"/>
-      <weekday number="3" wide="星期三" abbreviated="周三" narrow="↑↑↑"/>
-      <weekday number="4" wide="星期四" abbreviated="周四" narrow="↑↑↑"/>
-      <weekday number="5" wide="星期五" abbreviated="周五" narrow="↑↑↑"/>
-      <weekday number="6" wide="星期六" abbreviated="周六" narrow="↑↑↑"/>
+    <weekdays context="format">
+      <weekday number="0" wide="星期日" abbreviated="周日"/>
+      <weekday number="1" wide="星期一" abbreviated="周一"/>
+      <weekday number="2" wide="星期二" abbreviated="周二"/>
+      <weekday number="3" wide="星期三" abbreviated="周三"/>
+      <weekday number="4" wide="星期四" abbreviated="周四"/>
+      <weekday number="5" wide="星期五" abbreviated="周五"/>
+      <weekday number="6" wide="星期六" abbreviated="周六"/>
     </weekdays>
+    <quarters context="format">
+      <quarter number="1" wide="第一季度" abbreviated="1季度"/>
+      <quarter number="2" wide="第二季度" abbreviated="2季度"/>
+      <quarter number="3" wide="第三季度" abbreviated="3季度"/>
+      <quarter number="4" wide="第四季度" abbreviated="4季度"/>
+    </quarters>
     <am-pm am="上午" pm="下午"/>
     <eras bce="公元前" ce="公元"/>
     <day-periods midnight="midnight" noon="noon" morning="早上" afternoon="中午" evening="晚上" night="凌晨"/>
     <patterns
-      date-full="y年M月d日EEEE" date-long="y年M月d日" date-medium="y年M月d日" date-short="y/M/d" time-full="zzzz HH:mm:ss" time-long="z HH:mm:ss" time-medium="↑↑↑" time-short="↑↑↑" datetime-full="↑↑↑" datetime-long="↑↑↑" datetime-medium="↑↑↑" datetime-short="↑↑↑"/>
+      date-full="y年M月d日EEEE" date-long="y年M月d日" date-medium="y年M月d日" date-short="y/M/d" time-full="zzzz HH:mm:ss" time-long="z HH:mm:ss"/>
   </locale>
 </sldf-dataset>

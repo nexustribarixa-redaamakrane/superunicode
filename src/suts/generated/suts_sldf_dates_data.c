@@ -3,31 +3,53 @@
 #include "suts_sldf_dates_data.h"
 
 static const sldf_date_name_set_t dt_months_0[] = {
-    { "Januar", "Jan.", "\342\206\221\342\206\221\342\206\221" },
-    { "Februar", "Feb.", "\342\206\221\342\206\221\342\206\221" },
-    { "M\303\244rz", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "April", "Apr.", "\342\206\221\342\206\221\342\206\221" },
-    { "Mai", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "Juni", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "Juli", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "August", "Aug.", "\342\206\221\342\206\221\342\206\221" },
-    { "September", "Sept.", "\342\206\221\342\206\221\342\206\221" },
-    { "Oktober", "Okt.", "\342\206\221\342\206\221\342\206\221" },
-    { "November", "Nov.", "\342\206\221\342\206\221\342\206\221" },
-    { "Dezember", "Dez.", "\342\206\221\342\206\221\342\206\221" }
+    { "Januar", "Jan.", NULL },
+    { "Februar", "Feb.", NULL },
+    { "M\303\244rz", NULL, NULL },
+    { "April", "Apr.", NULL },
+    { "Mai", NULL, NULL },
+    { "Juni", NULL, NULL },
+    { "Juli", NULL, NULL },
+    { "August", "Aug.", NULL },
+    { "September", "Sept.", NULL },
+    { "Oktober", "Okt.", NULL },
+    { "November", "Nov.", NULL },
+    { "Dezember", "Dez.", NULL }
 };
 
 static const sldf_date_name_set_t dt_weekdays_0[] = {
-    { "Sonntag", "So.", "\342\206\221\342\206\221\342\206\221" },
-    { "Montag", "Mo.", "\342\206\221\342\206\221\342\206\221" },
-    { "Dienstag", "Di.", "\342\206\221\342\206\221\342\206\221" },
-    { "Mittwoch", "Mi.", "\342\206\221\342\206\221\342\206\221" },
-    { "Donnerstag", "Do.", "\342\206\221\342\206\221\342\206\221" },
-    { "Freitag", "Fr.", "\342\206\221\342\206\221\342\206\221" },
-    { "Samstag", "Sa.", "\342\206\221\342\206\221\342\206\221" }
+    { "Sonntag", "So.", NULL },
+    { "Montag", "Mo.", NULL },
+    { "Dienstag", "Di.", NULL },
+    { "Mittwoch", "Mi.", NULL },
+    { "Donnerstag", "Do.", NULL },
+    { "Freitag", "Fr.", NULL },
+    { "Samstag", "Sa.", NULL }
+};
+
+static const sldf_date_name_set_t dt_quarters_0[] = {
+    { "1. Quartal", "Q1", NULL },
+    { "2. Quartal", "Q2", NULL },
+    { "3. Quartal", "Q3", NULL },
+    { "4. Quartal", "Q4", NULL }
 };
 
 static const sldf_date_name_set_t dt_months_1[] = {
+    { "January", "Jan", "J" },
+    { "February", "Feb", "F" },
+    { "March", "Mar", "M" },
+    { "April", "Apr", "A" },
+    { "May", "May", "M" },
+    { "June", "Jun", "J" },
+    { "July", "Jul", "J" },
+    { "August", "Aug", "A" },
+    { "September", "Sep", "S" },
+    { "October", "Oct", "O" },
+    { "November", "Nov", "N" },
+    { "December", "Dec", "D" }
+};
+
+static const sldf_date_name_set_t dt_months_standalone_1[] = {
     { "January", "Jan", "J" },
     { "February", "Feb", "F" },
     { "March", "Mar", "M" },
@@ -52,54 +74,92 @@ static const sldf_date_name_set_t dt_weekdays_1[] = {
     { "Saturday", "Sat", "S" }
 };
 
+static const sldf_date_name_set_t dt_weekdays_standalone_1[] = {
+    { "Sunday", "Sun", "S" },
+    { "Monday", "Mon", "M" },
+    { "Tuesday", "Tue", "T" },
+    { "Wednesday", "Wed", "W" },
+    { "Thursday", "Thu", "T" },
+    { "Friday", "Fri", "F" },
+    { "Saturday", "Sat", "S" }
+};
+
+static const sldf_date_name_set_t dt_quarters_1[] = {
+    { "1st quarter", "Q1", "1" },
+    { "2nd quarter", "Q2", "2" },
+    { "3rd quarter", "Q3", "3" },
+    { "4th quarter", "Q4", "4" }
+};
+
+static const sldf_date_name_set_t dt_quarters_standalone_1[] = {
+    { "1st quarter", "Q1", "1" },
+    { "2nd quarter", "Q2", "2" },
+    { "3rd quarter", "Q3", "3" },
+    { "4th quarter", "Q4", "4" }
+};
+
 static const sldf_date_name_set_t dt_months_4[] = {
-    { "janvier", "janv.", "\342\206\221\342\206\221\342\206\221" },
-    { "f\303\251vrier", "f\303\251vr.", "\342\206\221\342\206\221\342\206\221" },
-    { "mars", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "avril", "avr.", "\342\206\221\342\206\221\342\206\221" },
-    { "mai", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "juin", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "juillet", "juil.", "\342\206\221\342\206\221\342\206\221" },
-    { "ao\303\273t", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "septembre", "sept.", "\342\206\221\342\206\221\342\206\221" },
-    { "octobre", "oct.", "\342\206\221\342\206\221\342\206\221" },
-    { "novembre", "nov.", "\342\206\221\342\206\221\342\206\221" },
-    { "d\303\251cembre", "d\303\251c.", "\342\206\221\342\206\221\342\206\221" }
+    { "janvier", "janv.", NULL },
+    { "f\303\251vrier", "f\303\251vr.", NULL },
+    { "mars", NULL, NULL },
+    { "avril", "avr.", NULL },
+    { "mai", NULL, NULL },
+    { "juin", NULL, NULL },
+    { "juillet", "juil.", NULL },
+    { "ao\303\273t", NULL, NULL },
+    { "septembre", "sept.", NULL },
+    { "octobre", "oct.", NULL },
+    { "novembre", "nov.", NULL },
+    { "d\303\251cembre", "d\303\251c.", NULL }
 };
 
 static const sldf_date_name_set_t dt_weekdays_4[] = {
-    { "dimanche", "dim.", "\342\206\221\342\206\221\342\206\221" },
-    { "lundi", "lun.", "\342\206\221\342\206\221\342\206\221" },
-    { "mardi", "mar.", "\342\206\221\342\206\221\342\206\221" },
-    { "mercredi", "mer.", "\342\206\221\342\206\221\342\206\221" },
-    { "jeudi", "jeu.", "\342\206\221\342\206\221\342\206\221" },
-    { "vendredi", "ven.", "\342\206\221\342\206\221\342\206\221" },
-    { "samedi", "sam.", "\342\206\221\342\206\221\342\206\221" }
+    { "dimanche", "dim.", NULL },
+    { "lundi", "lun.", NULL },
+    { "mardi", "mar.", NULL },
+    { "mercredi", "mer.", NULL },
+    { "jeudi", "jeu.", NULL },
+    { "vendredi", "ven.", NULL },
+    { "samedi", "sam.", NULL }
+};
+
+static const sldf_date_name_set_t dt_quarters_4[] = {
+    { "1er trimestre", "T1", NULL },
+    { "2e trimestre", "T2", NULL },
+    { "3e trimestre", "T3", NULL },
+    { "4e trimestre", "T4", NULL }
 };
 
 static const sldf_date_name_set_t dt_months_5[] = {
-    { "1\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "2\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "3\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "4\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "5\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "6\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "7\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "8\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "9\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "10\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "11\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" },
-    { "12\346\234\210", "\342\206\221\342\206\221\342\206\221", "\342\206\221\342\206\221\342\206\221" }
+    { "1\346\234\210", NULL, NULL },
+    { "2\346\234\210", NULL, NULL },
+    { "3\346\234\210", NULL, NULL },
+    { "4\346\234\210", NULL, NULL },
+    { "5\346\234\210", NULL, NULL },
+    { "6\346\234\210", NULL, NULL },
+    { "7\346\234\210", NULL, NULL },
+    { "8\346\234\210", NULL, NULL },
+    { "9\346\234\210", NULL, NULL },
+    { "10\346\234\210", NULL, NULL },
+    { "11\346\234\210", NULL, NULL },
+    { "12\346\234\210", NULL, NULL }
 };
 
 static const sldf_date_name_set_t dt_weekdays_5[] = {
-    { "\346\227\245\346\233\234\346\227\245", "\346\227\245", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\234\210\346\233\234\346\227\245", "\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\347\201\253\346\233\234\346\227\245", "\347\201\253", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\260\264\346\233\234\346\227\245", "\346\260\264", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\234\250\346\233\234\346\227\245", "\346\234\250", "\342\206\221\342\206\221\342\206\221" },
-    { "\351\207\221\346\233\234\346\227\245", "\351\207\221", "\342\206\221\342\206\221\342\206\221" },
-    { "\345\234\237\346\233\234\346\227\245", "\345\234\237", "\342\206\221\342\206\221\342\206\221" }
+    { "\346\227\245\346\233\234\346\227\245", "\346\227\245", NULL },
+    { "\346\234\210\346\233\234\346\227\245", "\346\234\210", NULL },
+    { "\347\201\253\346\233\234\346\227\245", "\347\201\253", NULL },
+    { "\346\260\264\346\233\234\346\227\245", "\346\260\264", NULL },
+    { "\346\234\250\346\233\234\346\227\245", "\346\234\250", NULL },
+    { "\351\207\221\346\233\234\346\227\245", "\351\207\221", NULL },
+    { "\345\234\237\346\233\234\346\227\245", "\345\234\237", NULL }
+};
+
+static const sldf_date_name_set_t dt_quarters_5[] = {
+    { "\347\254\2541\345\233\233\345\215\212\346\234\237", "Q1", NULL },
+    { "\347\254\2542\345\233\233\345\215\212\346\234\237", "Q2", NULL },
+    { "\347\254\2543\345\233\233\345\215\212\346\234\237", "Q3", NULL },
+    { "\347\254\2544\345\233\233\345\215\212\346\234\237", "Q4", NULL }
 };
 
 static const sldf_date_name_set_t dt_months_6[] = {
@@ -127,38 +187,58 @@ static const sldf_date_name_set_t dt_weekdays_6[] = {
     { "Saturday", "Sat", "S" }
 };
 
+static const sldf_date_name_set_t dt_quarters_6[] = {
+    { "1st quarter", "Q1", "1" },
+    { "2nd quarter", "Q2", "2" },
+    { "3rd quarter", "Q3", "3" },
+    { "4th quarter", "Q4", "4" }
+};
+
 static const sldf_date_name_set_t dt_months_7[] = {
-    { "\344\270\200\346\234\210", "1\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\344\272\214\346\234\210", "2\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\344\270\211\346\234\210", "3\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\345\233\233\346\234\210", "4\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\344\272\224\346\234\210", "5\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\345\205\255\346\234\210", "6\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\344\270\203\346\234\210", "7\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\345\205\253\346\234\210", "8\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\344\271\235\346\234\210", "9\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\345\215\201\346\234\210", "10\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\345\215\201\344\270\200\346\234\210", "11\346\234\210", "\342\206\221\342\206\221\342\206\221" },
-    { "\345\215\201\344\272\214\346\234\210", "12\346\234\210", "\342\206\221\342\206\221\342\206\221" }
+    { "\344\270\200\346\234\210", "1\346\234\210", NULL },
+    { "\344\272\214\346\234\210", "2\346\234\210", NULL },
+    { "\344\270\211\346\234\210", "3\346\234\210", NULL },
+    { "\345\233\233\346\234\210", "4\346\234\210", NULL },
+    { "\344\272\224\346\234\210", "5\346\234\210", NULL },
+    { "\345\205\255\346\234\210", "6\346\234\210", NULL },
+    { "\344\270\203\346\234\210", "7\346\234\210", NULL },
+    { "\345\205\253\346\234\210", "8\346\234\210", NULL },
+    { "\344\271\235\346\234\210", "9\346\234\210", NULL },
+    { "\345\215\201\346\234\210", "10\346\234\210", NULL },
+    { "\345\215\201\344\270\200\346\234\210", "11\346\234\210", NULL },
+    { "\345\215\201\344\272\214\346\234\210", "12\346\234\210", NULL }
 };
 
 static const sldf_date_name_set_t dt_weekdays_7[] = {
-    { "\346\230\237\346\234\237\346\227\245", "\345\221\250\346\227\245", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\230\237\346\234\237\344\270\200", "\345\221\250\344\270\200", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\230\237\346\234\237\344\272\214", "\345\221\250\344\272\214", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\230\237\346\234\237\344\270\211", "\345\221\250\344\270\211", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\230\237\346\234\237\345\233\233", "\345\221\250\345\233\233", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\230\237\346\234\237\344\272\224", "\345\221\250\344\272\224", "\342\206\221\342\206\221\342\206\221" },
-    { "\346\230\237\346\234\237\345\205\255", "\345\221\250\345\205\255", "\342\206\221\342\206\221\342\206\221" }
+    { "\346\230\237\346\234\237\346\227\245", "\345\221\250\346\227\245", NULL },
+    { "\346\230\237\346\234\237\344\270\200", "\345\221\250\344\270\200", NULL },
+    { "\346\230\237\346\234\237\344\272\214", "\345\221\250\344\272\214", NULL },
+    { "\346\230\237\346\234\237\344\270\211", "\345\221\250\344\270\211", NULL },
+    { "\346\230\237\346\234\237\345\233\233", "\345\221\250\345\233\233", NULL },
+    { "\346\230\237\346\234\237\344\272\224", "\345\221\250\344\272\224", NULL },
+    { "\346\230\237\346\234\237\345\205\255", "\345\221\250\345\205\255", NULL }
+};
+
+static const sldf_date_name_set_t dt_quarters_7[] = {
+    { "\347\254\254\344\270\200\345\255\243\345\272\246", "1\345\255\243\345\272\246", NULL },
+    { "\347\254\254\344\272\214\345\255\243\345\272\246", "2\345\255\243\345\272\246", NULL },
+    { "\347\254\254\344\270\211\345\255\243\345\272\246", "3\345\255\243\345\272\246", NULL },
+    { "\347\254\254\345\233\233\345\255\243\345\272\246", "4\345\255\243\345\272\246", NULL }
 };
 
 static const sldf_date_record_t sldf_date_records[] = {
     {
         .tag = "de",
         .months = dt_months_0,
+        .months_standalone = NULL,
         .weekdays = dt_weekdays_0,
-        .am = "\342\206\221\342\206\221\342\206\221", .pm = "\342\206\221\342\206\221\342\206\221",
+        .weekdays_standalone = NULL,
+        .quarters = dt_quarters_0,
+        .quarters_standalone = NULL,
+        .am = NULL, .pm = NULL,
         .era_bce = "v. Chr.", .era_ce = "n. Chr.",
+        .era_bce_wide = NULL, .era_ce_wide = NULL,
+        .era_bce_narrow = NULL, .era_ce_narrow = NULL,
         .day_midnight = "midnight",
         .day_noon = "noon",
         .day_morning = "morgens",
@@ -169,10 +249,10 @@ static const sldf_date_record_t sldf_date_records[] = {
         .date_long = "d. MMMM y",
         .date_medium = "dd.MM.y",
         .date_short = "dd.MM.yy",
-        .time_full = "\342\206\221\342\206\221\342\206\221",
-        .time_long = "\342\206\221\342\206\221\342\206\221",
-        .time_medium = "\342\206\221\342\206\221\342\206\221",
-        .time_short = "\342\206\221\342\206\221\342\206\221",
+        .time_full = NULL,
+        .time_long = NULL,
+        .time_medium = NULL,
+        .time_short = NULL,
         .datetime_full = "{1}, {0}",
         .datetime_long = "{1}, {0}",
         .datetime_medium = "{1}, {0}",
@@ -181,9 +261,15 @@ static const sldf_date_record_t sldf_date_records[] = {
     {
         .tag = "en",
         .months = dt_months_1,
+        .months_standalone = dt_months_standalone_1,
         .weekdays = dt_weekdays_1,
+        .weekdays_standalone = dt_weekdays_standalone_1,
+        .quarters = dt_quarters_1,
+        .quarters_standalone = dt_quarters_standalone_1,
         .am = "AM", .pm = "PM",
         .era_bce = "BC", .era_ce = "AD",
+        .era_bce_wide = "Before Christ", .era_ce_wide = "Anno Domini",
+        .era_bce_narrow = "B", .era_ce_narrow = "A",
         .day_midnight = "midnight",
         .day_noon = "noon",
         .day_morning = "in the morning",
@@ -206,34 +292,46 @@ static const sldf_date_record_t sldf_date_records[] = {
     {
         .tag = "en-GB",
         .months = NULL,
+        .months_standalone = NULL,
         .weekdays = NULL,
+        .weekdays_standalone = NULL,
+        .quarters = NULL,
+        .quarters_standalone = NULL,
         .am = NULL, .pm = NULL,
         .era_bce = NULL, .era_ce = NULL,
+        .era_bce_wide = NULL, .era_ce_wide = NULL,
+        .era_bce_narrow = NULL, .era_ce_narrow = NULL,
         .day_midnight = NULL,
         .day_noon = NULL,
         .day_morning = NULL,
         .day_afternoon = NULL,
         .day_evening = NULL,
         .day_night = NULL,
-        .date_full = "\342\206\221\342\206\221\342\206\221",
-        .date_long = "\342\206\221\342\206\221\342\206\221",
-        .date_medium = "\342\206\221\342\206\221\342\206\221",
-        .date_short = "\342\206\221\342\206\221\342\206\221",
+        .date_full = NULL,
+        .date_long = NULL,
+        .date_medium = NULL,
+        .date_short = NULL,
         .time_full = "HH:mm:ss zzzz",
         .time_long = "HH:mm:ss z",
         .time_medium = "HH:mm:ss",
         .time_short = "HH:mm",
-        .datetime_full = "\342\206\221\342\206\221\342\206\221",
-        .datetime_long = "\342\206\221\342\206\221\342\206\221",
-        .datetime_medium = "\342\206\221\342\206\221\342\206\221",
-        .datetime_short = "\342\206\221\342\206\221\342\206\221"
+        .datetime_full = NULL,
+        .datetime_long = NULL,
+        .datetime_medium = NULL,
+        .datetime_short = NULL
     },
     {
         .tag = "en-US",
         .months = NULL,
+        .months_standalone = NULL,
         .weekdays = NULL,
+        .weekdays_standalone = NULL,
+        .quarters = NULL,
+        .quarters_standalone = NULL,
         .am = NULL, .pm = NULL,
         .era_bce = NULL, .era_ce = NULL,
+        .era_bce_wide = NULL, .era_ce_wide = NULL,
+        .era_bce_narrow = NULL, .era_ce_narrow = NULL,
         .day_midnight = NULL,
         .day_noon = NULL,
         .day_morning = NULL,
@@ -256,9 +354,15 @@ static const sldf_date_record_t sldf_date_records[] = {
     {
         .tag = "fr",
         .months = dt_months_4,
+        .months_standalone = NULL,
         .weekdays = dt_weekdays_4,
-        .am = "\342\206\221\342\206\221\342\206\221", .pm = "\342\206\221\342\206\221\342\206\221",
+        .weekdays_standalone = NULL,
+        .quarters = dt_quarters_4,
+        .quarters_standalone = NULL,
+        .am = NULL, .pm = NULL,
         .era_bce = "av. J.-C.", .era_ce = "ap. J.-C.",
+        .era_bce_wide = "avant J\303\251sus-Christ", .era_ce_wide = "apr\303\250s J\303\251sus-Christ",
+        .era_bce_narrow = NULL, .era_ce_narrow = NULL,
         .day_midnight = "midnight",
         .day_noon = "noon",
         .day_morning = "matin",
@@ -269,21 +373,27 @@ static const sldf_date_record_t sldf_date_records[] = {
         .date_long = "d MMMM y",
         .date_medium = "d MMM y",
         .date_short = "dd/MM/y",
-        .time_full = "\342\206\221\342\206\221\342\206\221",
-        .time_long = "\342\206\221\342\206\221\342\206\221",
-        .time_medium = "\342\206\221\342\206\221\342\206\221",
-        .time_short = "\342\206\221\342\206\221\342\206\221",
+        .time_full = NULL,
+        .time_long = NULL,
+        .time_medium = NULL,
+        .time_short = NULL,
         .datetime_full = "{1}, {0}",
         .datetime_long = "{1}, {0}",
         .datetime_medium = "{1}, {0}",
-        .datetime_short = "\342\206\221\342\206\221\342\206\221"
+        .datetime_short = NULL
     },
     {
         .tag = "ja",
         .months = dt_months_5,
+        .months_standalone = NULL,
         .weekdays = dt_weekdays_5,
+        .weekdays_standalone = NULL,
+        .quarters = dt_quarters_5,
+        .quarters_standalone = NULL,
         .am = "\345\215\210\345\211\215", .pm = "\345\215\210\345\276\214",
         .era_bce = "\347\264\200\345\205\203\345\211\215", .era_ce = "\350\245\277\346\232\246",
+        .era_bce_wide = NULL, .era_ce_wide = NULL,
+        .era_bce_narrow = "BC", .era_ce_narrow = "AD",
         .day_midnight = "midnight",
         .day_noon = "noon",
         .day_morning = "\346\234\235",
@@ -298,17 +408,23 @@ static const sldf_date_record_t sldf_date_records[] = {
         .time_long = "H:mm:ss z",
         .time_medium = "H:mm:ss",
         .time_short = "H:mm",
-        .datetime_full = "\342\206\221\342\206\221\342\206\221",
-        .datetime_long = "\342\206\221\342\206\221\342\206\221",
-        .datetime_medium = "\342\206\221\342\206\221\342\206\221",
-        .datetime_short = "\342\206\221\342\206\221\342\206\221"
+        .datetime_full = NULL,
+        .datetime_long = NULL,
+        .datetime_medium = NULL,
+        .datetime_short = NULL
     },
     {
         .tag = "root",
         .months = dt_months_6,
+        .months_standalone = NULL,
         .weekdays = dt_weekdays_6,
+        .weekdays_standalone = NULL,
+        .quarters = dt_quarters_6,
+        .quarters_standalone = NULL,
         .am = "AM", .pm = "PM",
         .era_bce = "BC", .era_ce = "AD",
+        .era_bce_wide = "Before Christ", .era_ce_wide = "Anno Domini",
+        .era_bce_narrow = "B", .era_ce_narrow = "A",
         .day_midnight = "midnight",
         .day_noon = "noon",
         .day_morning = "in the morning",
@@ -331,9 +447,15 @@ static const sldf_date_record_t sldf_date_records[] = {
     {
         .tag = "zh",
         .months = dt_months_7,
+        .months_standalone = NULL,
         .weekdays = dt_weekdays_7,
+        .weekdays_standalone = NULL,
+        .quarters = dt_quarters_7,
+        .quarters_standalone = NULL,
         .am = "\344\270\212\345\215\210", .pm = "\344\270\213\345\215\210",
         .era_bce = "\345\205\254\345\205\203\345\211\215", .era_ce = "\345\205\254\345\205\203",
+        .era_bce_wide = NULL, .era_ce_wide = NULL,
+        .era_bce_narrow = NULL, .era_ce_narrow = NULL,
         .day_midnight = "midnight",
         .day_noon = "noon",
         .day_morning = "\346\227\251\344\270\212",
@@ -346,12 +468,12 @@ static const sldf_date_record_t sldf_date_records[] = {
         .date_short = "y/M/d",
         .time_full = "zzzz HH:mm:ss",
         .time_long = "z HH:mm:ss",
-        .time_medium = "\342\206\221\342\206\221\342\206\221",
-        .time_short = "\342\206\221\342\206\221\342\206\221",
-        .datetime_full = "\342\206\221\342\206\221\342\206\221",
-        .datetime_long = "\342\206\221\342\206\221\342\206\221",
-        .datetime_medium = "\342\206\221\342\206\221\342\206\221",
-        .datetime_short = "\342\206\221\342\206\221\342\206\221"
+        .time_medium = NULL,
+        .time_short = NULL,
+        .datetime_full = NULL,
+        .datetime_long = NULL,
+        .datetime_medium = NULL,
+        .datetime_short = NULL
     }
 };
 

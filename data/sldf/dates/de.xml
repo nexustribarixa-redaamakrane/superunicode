@@ -8,33 +8,38 @@
 <sldf-dataset xmlns="urn:superunicode:sldf:dates:1.0"
               schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
   <locale id="de">
-    <months>
-      <month number="1" wide="Januar" abbreviated="Jan." narrow="↑↑↑"/>
-      <month number="2" wide="Februar" abbreviated="Feb." narrow="↑↑↑"/>
-      <month number="3" wide="März" abbreviated="↑↑↑" narrow="↑↑↑"/>
-      <month number="4" wide="April" abbreviated="Apr." narrow="↑↑↑"/>
-      <month number="5" wide="Mai" abbreviated="↑↑↑" narrow="↑↑↑"/>
-      <month number="6" wide="Juni" abbreviated="↑↑↑" narrow="↑↑↑"/>
-      <month number="7" wide="Juli" abbreviated="↑↑↑" narrow="↑↑↑"/>
-      <month number="8" wide="August" abbreviated="Aug." narrow="↑↑↑"/>
-      <month number="9" wide="September" abbreviated="Sept." narrow="↑↑↑"/>
-      <month number="10" wide="Oktober" abbreviated="Okt." narrow="↑↑↑"/>
-      <month number="11" wide="November" abbreviated="Nov." narrow="↑↑↑"/>
-      <month number="12" wide="Dezember" abbreviated="Dez." narrow="↑↑↑"/>
+    <months context="format">
+      <month number="1" wide="Januar" abbreviated="Jan."/>
+      <month number="2" wide="Februar" abbreviated="Feb."/>
+      <month number="3" wide="März"/>
+      <month number="4" wide="April" abbreviated="Apr."/>
+      <month number="5" wide="Mai"/>
+      <month number="6" wide="Juni"/>
+      <month number="7" wide="Juli"/>
+      <month number="8" wide="August" abbreviated="Aug."/>
+      <month number="9" wide="September" abbreviated="Sept."/>
+      <month number="10" wide="Oktober" abbreviated="Okt."/>
+      <month number="11" wide="November" abbreviated="Nov."/>
+      <month number="12" wide="Dezember" abbreviated="Dez."/>
     </months>
-    <weekdays>
-      <weekday number="0" wide="Sonntag" abbreviated="So." narrow="↑↑↑"/>
-      <weekday number="1" wide="Montag" abbreviated="Mo." narrow="↑↑↑"/>
-      <weekday number="2" wide="Dienstag" abbreviated="Di." narrow="↑↑↑"/>
-      <weekday number="3" wide="Mittwoch" abbreviated="Mi." narrow="↑↑↑"/>
-      <weekday number="4" wide="Donnerstag" abbreviated="Do." narrow="↑↑↑"/>
-      <weekday number="5" wide="Freitag" abbreviated="Fr." narrow="↑↑↑"/>
-      <weekday number="6" wide="Samstag" abbreviated="Sa." narrow="↑↑↑"/>
+    <weekdays context="format">
+      <weekday number="0" wide="Sonntag" abbreviated="So."/>
+      <weekday number="1" wide="Montag" abbreviated="Mo."/>
+      <weekday number="2" wide="Dienstag" abbreviated="Di."/>
+      <weekday number="3" wide="Mittwoch" abbreviated="Mi."/>
+      <weekday number="4" wide="Donnerstag" abbreviated="Do."/>
+      <weekday number="5" wide="Freitag" abbreviated="Fr."/>
+      <weekday number="6" wide="Samstag" abbreviated="Sa."/>
     </weekdays>
-    <am-pm am="↑↑↑" pm="↑↑↑"/>
+    <quarters context="format">
+      <quarter number="1" wide="1. Quartal" abbreviated="Q1"/>
+      <quarter number="2" wide="2. Quartal" abbreviated="Q2"/>
+      <quarter number="3" wide="3. Quartal" abbreviated="Q3"/>
+      <quarter number="4" wide="4. Quartal" abbreviated="Q4"/>
+    </quarters>
     <eras bce="v. Chr." ce="n. Chr."/>
     <day-periods midnight="midnight" noon="noon" morning="morgens" afternoon="mittags" evening="abends" night="nachts"/>
     <patterns
-      date-full="EEEE, d. MMMM y" date-long="d. MMMM y" date-medium="dd.MM.y" date-short="dd.MM.yy" time-full="↑↑↑" time-long="↑↑↑" time-medium="↑↑↑" time-short="↑↑↑" datetime-full="{1}, {0}" datetime-long="{1}, {0}" datetime-medium="{1}, {0}" datetime-short="{1}, {0}"/>
+      date-full="EEEE, d. MMMM y" date-long="d. MMMM y" date-medium="dd.MM.y" date-short="dd.MM.yy" datetime-full="{1}, {0}" datetime-long="{1}, {0}" datetime-medium="{1}, {0}" datetime-short="{1}, {0}"/>
   </locale>
 </sldf-dataset>

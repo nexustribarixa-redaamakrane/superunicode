@@ -2162,9 +2162,15 @@ typedef struct {
     char* tag;
     int   line; char* file;
     int   has_months;   dt_name_t months[12];
+    int   has_months_standalone; dt_name_t months_standalone[12];
     int   has_weekdays; dt_name_t weekdays[7];
+    int   has_weekdays_standalone; dt_name_t weekdays_standalone[7];
+    int   has_quarters; dt_name_t quarters[4];
+    int   has_quarters_standalone; dt_name_t quarters_standalone[4];
     int   has_am_pm;    char* am; char* pm;
     int   has_eras;     char* era_bce; char* era_ce;
+    char* era_bce_wide; char* era_ce_wide;
+    char* era_bce_narrow; char* era_ce_narrow;
     int   has_day_periods;
     char* day_midnight; char* day_noon; char* day_morning;
     char* day_afternoon; char* day_evening; char* day_night;
@@ -2229,29 +2235,44 @@ static void dt_set_pattern(char** slot, const char* attr_name,
     *slot = xstrdup(a->value);
 }
 
+static int dt_name_context(const xml_node_t* node,int* standalone)
+{
+    static const char* const allowed[] = { "context", NULL };
+    const xml_attr_t* context;
+    check_attrs(node, allowed);
+    *standalone = 0;
+    context = p_find_attr(node, "context");
+    if (!context || !context->value[0] || strcmp(context->value, "format") == 0)
+        return 1;
+    if (strcmp(context->value, "stand-alone") == 0) { *standalone = 1; return 1; }
+    return 0;
+}
+
 static void parse_dt_months(dt_t* dt, const xml_node_t* node)
 {
     static const char* const allowed[] = {
         "number", "wide", "abbreviated", "narrow", NULL
     };
-    const xml_node_t* item;
-    if (dt->has_months) fail_at(node->line, "duplicate <months>");
+    const xml_node_t* item; int standalone;
+    dt_name_t* names = dt->months; int* has = &dt->has_months;
+    if (!dt_name_context(node,&standalone))
+        fail_at(node->line,"unknown months context");
+    if (standalone) { names = dt->months_standalone; has = &dt->has_months_standalone; }
+    if (*has) fail_at(node->line, "duplicate <months>");
     for (item = node->first; item; item = item->next) {
-        size_t idx;
-        dt_name_t* name;
+        size_t idx; dt_name_t* name;
         if (strcmp(item->name, "month") != 0)
-            fail_at(item->line, "unexpected element <%s> in <months>",
-                    item->name);
+            fail_at(item->line, "unexpected element <%s> in <months>", item->name);
         check_attrs(item, allowed);
         idx = dt_parse_index(req_attr(item, "number"), 1u, 12u, item->line,
                              "month number") - 1u;
-        name = &dt->months[idx];
+        name = &names[idx];
         if (name->wide) fail_at(item->line, "duplicate month %lu", (unsigned long)(idx + 1u));
         name->wide = xstrdup(req_attr(item, "wide"));
         name->abbreviated = dt_opt_attr(item, "abbreviated");
         name->narrow = dt_opt_attr(item, "narrow");
     }
-    dt->has_months = 1;
+    *has = 1;
 }
 
 static void parse_dt_weekdays(dt_t* dt, const xml_node_t* node)
@@ -2259,24 +2280,53 @@ static void parse_dt_weekdays(dt_t* dt, const xml_node_t* node)
     static const char* const allowed[] = {
         "number", "wide", "abbreviated", "narrow", NULL
     };
-    const xml_node_t* item;
-    if (dt->has_weekdays) fail_at(node->line, "duplicate <weekdays>");
+    const xml_node_t* item; int standalone;
+    dt_name_t* names = dt->weekdays; int* has = &dt->has_weekdays;
+    if (!dt_name_context(node,&standalone))
+        fail_at(node->line,"unknown weekdays context");
+    if (standalone) { names = dt->weekdays_standalone; has = &dt->has_weekdays_standalone; }
+    if (*has) fail_at(node->line, "duplicate <weekdays>");
     for (item = node->first; item; item = item->next) {
-        size_t idx;
-        dt_name_t* name;
+        size_t idx; dt_name_t* name;
         if (strcmp(item->name, "weekday") != 0)
-            fail_at(item->line, "unexpected element <%s> in <weekdays>",
-                    item->name);
+            fail_at(item->line, "unexpected element <%s> in <weekdays>", item->name);
         check_attrs(item, allowed);
         idx = dt_parse_index(req_attr(item, "number"), 0u, 6u, item->line,
                              "weekday number");
-        name = &dt->weekdays[idx];
+        name = &names[idx];
         if (name->wide) fail_at(item->line, "duplicate weekday %lu", (unsigned long)idx);
         name->wide = xstrdup(req_attr(item, "wide"));
         name->abbreviated = dt_opt_attr(item, "abbreviated");
         name->narrow = dt_opt_attr(item, "narrow");
     }
-    dt->has_weekdays = 1;
+    *has = 1;
+}
+
+static void parse_dt_quarters(dt_t* dt, const xml_node_t* node)
+{
+    static const char* const allowed[] = {
+        "number", "wide", "abbreviated", "narrow", NULL
+    };
+    const xml_node_t* item; int standalone;
+    dt_name_t* names = dt->quarters; int* has = &dt->has_quarters;
+    if (!dt_name_context(node,&standalone))
+        fail_at(node->line,"unknown quarters context");
+    if (standalone) { names = dt->quarters_standalone; has = &dt->has_quarters_standalone; }
+    if (*has) fail_at(node->line, "duplicate <quarters>");
+    for (item = node->first; item; item = item->next) {
+        size_t idx; dt_name_t* name;
+        if (strcmp(item->name, "quarter") != 0)
+            fail_at(item->line, "unexpected element <%s> in <quarters>", item->name);
+        check_attrs(item, allowed);
+        idx = dt_parse_index(req_attr(item, "number"), 1u, 4u, item->line,
+                             "quarter number") -1u;
+        name = &names[idx];
+        if (name->wide) fail_at(item->line, "duplicate quarter %lu", (unsigned long)(idx+1u));
+        name->wide = xstrdup(req_attr(item, "wide"));
+        name->abbreviated = dt_opt_attr(item, "abbreviated");
+        name->narrow = dt_opt_attr(item, "narrow");
+    }
+    *has = 1;
 }
 
 static void parse_dt_patterns(dt_t* dt, const xml_node_t* node)
@@ -2380,6 +2430,7 @@ static void parse_dates_dataset(xml_node_t* root)
         for (item = child->first; item; item = item->next) {
             if (strcmp(item->name, "months") == 0) parse_dt_months(dt, item);
             else if (strcmp(item->name, "weekdays") == 0) parse_dt_weekdays(dt, item);
+            else if (strcmp(item->name, "quarters") == 0) parse_dt_quarters(dt, item);
             else if (strcmp(item->name, "am-pm") == 0) {
                 check_attrs(item, (const char* const[]){ "am", "pm", NULL });
                 if (dt->has_am_pm) fail_at(item->line, "duplicate <am-pm>");
@@ -2387,10 +2438,26 @@ static void parse_dates_dataset(xml_node_t* root)
                 dt->pm = xstrdup(req_attr(item, "pm"));
                 dt->has_am_pm = 1;
             } else if (strcmp(item->name, "eras") == 0) {
-                check_attrs(item, (const char* const[]){ "bce", "ce", NULL });
+                static const char* const allowed[] = {
+                    "bce", "ce", "bce-wide", "ce-wide",
+                    "bce-narrow", "ce-narrow", "bce-abbreviated",
+                    "ce-abbreviated", NULL
+                };
+                const xml_attr_t* a;
+                check_attrs(item, allowed);
                 if (dt->has_eras) fail_at(item->line, "duplicate <eras>");
-                dt->era_bce = xstrdup(req_attr(item, "bce"));
-                dt->era_ce = xstrdup(req_attr(item, "ce"));
+                a=p_find_attr(item,"bce");
+                if(!a||!a->value[0])a=p_find_attr(item,"bce-abbreviated");
+                if(!a||!a->value[0])fail_at(item->line,"<eras> requires bce or bce-abbreviated");
+                dt->era_bce=xstrdup(a->value);
+                a=p_find_attr(item,"ce");
+                if(!a||!a->value[0])a=p_find_attr(item,"ce-abbreviated");
+                if(!a||!a->value[0])fail_at(item->line,"<eras> requires ce or ce-abbreviated");
+                dt->era_ce=xstrdup(a->value);
+                dt->era_bce_wide = dt_opt_attr(item, "bce-wide");
+                dt->era_ce_wide = dt_opt_attr(item, "ce-wide");
+                dt->era_bce_narrow = dt_opt_attr(item, "bce-narrow");
+                dt->era_ce_narrow = dt_opt_attr(item, "ce-narrow");
                 dt->has_eras = 1;
             } else if (strcmp(item->name, "patterns") == 0) parse_dt_patterns(dt, item);
             else if (strcmp(item->name, "day-periods") == 0) {
@@ -3911,7 +3978,11 @@ static void emit_dates_source(sbuf_t* out, const uint16_t* index,
     for (i = 0u; i < g_date_count; i++) {
         const dt_t* d = &g_dates[i];
         if (d->has_months) emit_dt_name_array(out, i, "months", d->months, 12u);
+        if (d->has_months_standalone) emit_dt_name_array(out, i, "months_standalone", d->months_standalone, 12u);
         if (d->has_weekdays) emit_dt_name_array(out, i, "weekdays", d->weekdays, 7u);
+        if (d->has_weekdays_standalone) emit_dt_name_array(out, i, "weekdays_standalone", d->weekdays_standalone, 7u);
+        if (d->has_quarters) emit_dt_name_array(out, i, "quarters", d->quarters, 4u);
+        if (d->has_quarters_standalone) emit_dt_name_array(out, i, "quarters_standalone", d->quarters_standalone, 4u);
     }
 
     sb_puts(out, "static const sldf_date_record_t sldf_date_records[] = {\n");
@@ -3920,12 +3991,24 @@ static void emit_dates_source(sbuf_t* out, const uint16_t* index,
         sb_puts(out, "    {\n        .tag = "); emit_c_string(out, d->tag);
         sb_puts(out, ",\n        .months = ");
         if (d->has_months) sb_printf(out, "dt_months_%lu", (unsigned long)i); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .months_standalone = ");
+        if (d->has_months_standalone) sb_printf(out, "dt_months_standalone_%lu", (unsigned long)i); else sb_puts(out, "NULL");
         sb_puts(out, ",\n        .weekdays = ");
         if (d->has_weekdays) sb_printf(out, "dt_weekdays_%lu", (unsigned long)i); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .weekdays_standalone = ");
+        if (d->has_weekdays_standalone) sb_printf(out, "dt_weekdays_standalone_%lu", (unsigned long)i); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .quarters = ");
+        if (d->has_quarters) sb_printf(out, "dt_quarters_%lu", (unsigned long)i); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .quarters_standalone = ");
+        if (d->has_quarters_standalone) sb_printf(out, "dt_quarters_standalone_%lu", (unsigned long)i); else sb_puts(out, "NULL");
         sb_puts(out, ",\n        .am = "); if (d->am) emit_c_string(out, d->am); else sb_puts(out, "NULL");
         sb_puts(out, ", .pm = "); if (d->pm) emit_c_string(out, d->pm); else sb_puts(out, "NULL");
         sb_puts(out, ",\n        .era_bce = "); if (d->era_bce) emit_c_string(out, d->era_bce); else sb_puts(out, "NULL");
         sb_puts(out, ", .era_ce = "); if (d->era_ce) emit_c_string(out, d->era_ce); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .era_bce_wide = "); if (d->era_bce_wide) emit_c_string(out, d->era_bce_wide); else sb_puts(out, "NULL");
+        sb_puts(out, ", .era_ce_wide = "); if (d->era_ce_wide) emit_c_string(out, d->era_ce_wide); else sb_puts(out, "NULL");
+        sb_puts(out, ",\n        .era_bce_narrow = "); if (d->era_bce_narrow) emit_c_string(out, d->era_bce_narrow); else sb_puts(out, "NULL");
+        sb_puts(out, ", .era_ce_narrow = "); if (d->era_ce_narrow) emit_c_string(out, d->era_ce_narrow); else sb_puts(out, "NULL");
 #define EMIT_PAT(field, member) do {                                          \
             sb_puts(out, ",\n        ." member " = ");                         \
             if (d->field) emit_c_string(out, d->field); else sb_puts(out, "NULL"); \

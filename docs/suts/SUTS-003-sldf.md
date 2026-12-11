@@ -1100,17 +1100,27 @@ calls are introduced.
 - Schema `data/sldf/schema/sldf-dates-1.0.xsd`.
 - Sparse XML `data/sldf/dates/`: root + English (+`en-US`,`en-GB`) + German +
   French + Japanese + Chinese. Every locale key names a compiled Core tag.
-- `<locale id="...">`, then optional `<months>`, `<weekdays>`, `<am-pm>`,
-  `<eras>`, `<patterns>`.
+- `<locale id="...">`, then optional `<months context="format">` or
+  `<months context="stand-alone">`, `<weekdays context="format">` or
+  `<weekdays context="stand-alone">`, `<quarters context="format">` or
+  `<quarters context="stand-alone">`, `<am-pm>`, `<eras>`, `<patterns>`.
+  Repeated independently inherited name forms are allowed. `<months>` defaults
+  `context="format"`.
 - `<months><month number="1..12" wide="..." abbreviated="..."
   narrow="..."/></months>`. Partial slots inherit independently. Weekday
   `number="0..6"` is Sunday..Saturday; `wide`, `abbreviated`, `narrow`.
-- `<am-pm am="AM" pm="PM"/>`. `<eras bce="BC" ce="AD"/>`. BCE/CE aliases
-  map to the same inherited fields.
+  `<quarters><quarter number="1..4" wide="..." abbreviated="..."
+  narrow="..."/></quarters>`. Quarter numbers are 1=first through 4=fourth.
+- `<am-pm am="AM" pm="PM"/>`. `<eras bce="BC" ce="AD" bce-wide="Before
+  Christ" ce-wide="Anno Domini" bce-narrow="B" ce-narrow="A"
+  bce-abbreviated="BC" ce-abbreviated="AD"/>`. `bce`/`ce` are abbreviated;
+  `bce-abbreviated`/`ce-abbreviated` are aliases; BCE/CE aliases map to era
+  fields. Wide/narrow forms inherit back to abbreviated when absent.
 - `<patterns date-full date-long date-medium date-short time-full time-long
-  time-medium time-short>`. `format`/`stand-alone` duplicates are not required
-  because one shipped name form is shared; context distinction is not silently
-  invented. (CLDR name-form separation is outside this Gregorian dataset.)
+  time-medium time-short datetime-full datetime-long datetime-medium
+  datetime-short>`. Format vs. stand-alone **names** are separate; context
+  forms are not silently invented beyond CLDR `stand-alone`→`format` alias
+  fallback.
 - `sldf-xmlc` dispatch; strict attributes/shape; duplicate locale/month/
   weekday checks; month/day range checks; pattern letter + quote validation;
   schema/data version agreement; Core key checks; deterministic records,
@@ -1149,13 +1159,16 @@ named zones. Month/day, time, nanosecond checks.
 `start - end` across days. `format_datetime` uses inherited `datetime_*` patterns
 (`{0}` time + `{1}` date, order/separator locale-specific).
 
-**Pattern fields** (CLDR-shaped): `G` era; `y` era-year, `yy` two-digit, `Y`
+**Pattern fields** (CLDR-shaped): `G`,`GG`,`GGG`,`GGGG`,`GGGGG` era
+(abbreviated/wide/narrow); `y` era-year, `yy` two-digit, `Y`
 ISO-week-year, `u` astronomical year; `M` format month, `L` stand-alone month
-(shared generated names), numeric `M/MM`, `MMM/MMMM/MMMMM`, `L...`; `d`,`dd`
+(independent generated forms with `stand-alone`→`format` alias fallback),
+numeric `M/MM`, `MMM/MMMM/MMMMM`, `L...`; `d`,`dd`
 day; `D` day-of-year; `E`,`EE`,`EEE`,`EEEE`,`EEEEE`; `e`,`ee`,`eee`,`eeee`,
-`eeeee`,`c`,`cc`,`ccc`,`cccc`,`ccccc` weekday; `Q`,`QQ`,`QQQ`,`QQQQ`,`q`,`qq`,
-`qqq`,`qqqq` quarter (`Q1`, `1st quarter`, etc.; locale quarter names are not
-extra generated fields); `a` AM/PM; `b` midnight/noon/AM/PM; `B` extended
+`eeeee`,`c`,`cc`,`ccc`,`cccc`,`ccccc` weekday (`c` uses stand-alone); `Q`,`QQ`,
+`QQQ`,`QQQQ`,`QQQQQ`,`q`,`qq`,`qqq`,`qqqq`,`qqqqq` quarter (numeric;
+`QQQ` abbreviated; `QQQQ` wide; `QQQQQ` narrow; `q` stand-alone); `a` AM/PM;
+`b` midnight/noon/AM/PM; `B` extended
 midnight/noon/morning/afternoon/evening/night (shipped generated names for
 `midnight`,`noon`,`morning`,`afternoon`,`evening`,`night` are inherited when
 present; built-in English labels are used only if no generated value exists);

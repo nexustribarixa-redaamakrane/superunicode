@@ -18,7 +18,7 @@ def names(cal, section, context_tag,width_tag,item_tag,keys,kind='format',width=
     if node is None: return result
     for item in node.findall(item_tag):
         key=item.attrib.get('type')
-        if key in keys and item.text:
+        if key in keys and item.text and item.text.strip() != '↑↑↑':
             result[key]=item.text
     return result
 
@@ -29,6 +29,22 @@ def months(cal,kind='format',width='wide'):
 def days(cal,kind='format',width='wide'):
     vals=names(cal,'days','dayContext','dayWidth','day',WEEKDAYS,kind,width)
     return [vals.get(k) for k in WEEKDAYS]
+
+def quarters(cal,kind='format',width='wide'):
+    vals=names(cal,'quarters','quarterContext','quarterWidth','quarter',['1','2','3','4'],kind,width)
+    return [vals.get(str(i)) for i in range(1,5)]
+
+def emit_quarters(vals, abbrevs=None, narrows=None, kind='format'):
+    abbrevs=abbrevs or [None]*4; narrows=narrows or [None]*4
+    lines=[f'    <quarters context="{kind}">']
+    for i,v in enumerate(vals,1):
+        if v:
+            attrs=[f'number="{i}"',f'wide="{attr(v)}"']
+            if abbrevs[i-1]: attrs.append(f'abbreviated="{attr(abbrevs[i-1])}"')
+            if narrows[i-1]: attrs.append(f'narrow="{attr(narrows[i-1])}"')
+            lines.append('      <quarter '+' '.join(attrs)+'/>')
+    lines.append('    </quarters>')
+    return '\n'.join(lines)+'\n'
 
 def periods(cal,kind='format',width='abbreviated'):
     node=cal.find(f'dayPeriods/dayPeriodContext[@type="{kind}"]/dayPeriodWidth[@type="{width}"]')
@@ -44,10 +60,10 @@ def era(cal, form='eraNames', number='0', alt=None):
     node=cal.find(form)
     if node is None:return None
     for e in node.findall('era'):
-        if e.attrib.get('type')==number and e.attrib.get('alt')==alt:
+        if e.attrib.get('type')==number and e.attrib.get('alt')==alt and e.text and e.text.strip()!='↑↑↑':
             return e.text
     for e in node.findall('era'):
-        if e.attrib.get('type')==number and not e.attrib.get('alt') and e.text:
+        if e.attrib.get('type')==number and not e.attrib.get('alt') and e.text and e.text.strip()!='↑↑↑':
             return e.text
     return None
 
@@ -58,11 +74,11 @@ def pattern(cal,section,kind,length,alt=None):
     # prefer a non-alternate pattern; then any pattern
     for p in node.findall('pattern'):
         if p.attrib.get('alt')==alt if alt else not p.attrib.get('alt'):
-            return p.text
+            if p.text and p.text.strip()!='↑↑↑':return p.text
     for p in node.findall('pattern'):
-        if p.attrib.get('alt')==alt and p.text:return p.text
+        if p.attrib.get('alt')==alt and p.text and p.text.strip()!='↑↑↑':return p.text
     for p in node.findall('pattern'):
-        if p.text:return p.text
+        if p.text and p.text.strip()!='↑↑↑':return p.text
     return None
 
 def attr(s):
@@ -72,9 +88,9 @@ def emit_name(parent, tag, value):
     if value: return f'    <{tag} wide="{attr(value)}"/>\n' # not used
     return ''
 
-def emit_months(vals, abbrevs=None, narrows=None):
+def emit_months(vals, abbrevs=None, narrows=None, kind='format'):
     abbrevs=abbrevs or [None]*12; narrows=narrows or [None]*12
-    lines=['    <months>']
+    lines=[f'    <months context="{kind}">']
     for i,v in enumerate(vals,1):
         if v:
             attrs=[f'number="{i}"',f'wide="{attr(v)}"']
@@ -84,9 +100,9 @@ def emit_months(vals, abbrevs=None, narrows=None):
     lines.append('    </months>')
     return '\n'.join(lines)+'\n'
 
-def emit_days(vals, abbrevs=None, narrows=None):
+def emit_days(vals, abbrevs=None, narrows=None, kind='format'):
     abbrevs=abbrevs or [None]*7; narrows=narrows or [None]*7
-    lines=['    <weekdays>']
+    lines=[f'    <weekdays context="{kind}">']
     for i,v in enumerate(vals):
         if v:
             attrs=[f'number="{i}"',f'wide="{attr(v)}"']
@@ -102,15 +118,29 @@ def emit_locale(sldf_id, loc, full=True, patterns_only=False, extra=''):
         return f'  <locale id="{sldf_id}"/>\n'
     chunks=[f'  <locale id="{sldf_id}">\n']
     if not patterns_only:
-        m=months(cal); d=days(cal); p=periods(cal)
-        if any(m):
-            chunks.append(emit_months(m,months(cal,width='abbreviated'),months(cal,width='narrow')))
-        if any(d):
-            chunks.append(emit_days(d,days(cal,width='abbreviated'),days(cal,width='narrow')))
+        forms = ['format','stand-alone'] if sldf_id != 'root' else ['format']
+        for kind in forms:
+            if any(months(cal,kind=kind)):
+                chunks.append(emit_months(months(cal,kind=kind,width='wide'),months(cal,kind=kind,width='abbreviated'),months(cal,kind=kind,width='narrow'),kind=kind))
+            if any(days(cal,kind=kind)):
+                chunks.append(emit_days(days(cal,kind=kind,width='wide'),days(cal,kind=kind,width='abbreviated'),days(cal,kind=kind,width='narrow'),kind=kind))
+            if any(quarters(cal,kind=kind)):
+                chunks.append(emit_quarters(quarters(cal,kind=kind,width='wide'),quarters(cal,kind=kind,width='abbreviated'),quarters(cal,kind=kind,width='narrow'),kind=kind))
+        p=periods(cal)
         am=p.get('am'); pm=p.get('pm')
+        if am=='↑↑↑': am=None
+        if pm=='↑↑↑': pm=None
         if am and pm: chunks.append(f'    <am-pm am="{attr(am)}" pm="{attr(pm)}"/>\n')
         bce=era(cal,'eras/eraAbbr','0'); ce=era(cal,'eras/eraAbbr','1')
-        if bce and ce: chunks.append(f'    <eras bce="{attr(bce)}" ce="{attr(ce)}"/>\n')
+        bce_wide=era(cal,'eras/eraNames','0'); ce_wide=era(cal,'eras/eraNames','1')
+        bce_narrow=era(cal,'eras/eraNarrow','0'); ce_narrow=era(cal,'eras/eraNarrow','1')
+        if bce and ce:
+            era_attrs=[f'bce="{attr(bce)}"',f'ce="{attr(ce)}"']
+            if bce_wide: era_attrs.append(f'bce-wide="{attr(bce_wide)}"')
+            if ce_wide: era_attrs.append(f'ce-wide="{attr(ce_wide)}"')
+            if bce_narrow: era_attrs.append(f'bce-narrow="{attr(bce_narrow)}"')
+            if ce_narrow: era_attrs.append(f'ce-narrow="{attr(ce_narrow)}"')
+            chunks.append('    <eras '+' '.join(era_attrs)+'/>\n')
         dp=['midnight','noon']
         morning=p.get('morning1') or p.get('morning'); afternoon=p.get('afternoon1') or p.get('afternoon')
         evening=p.get('evening1') or p.get('evening'); night=p.get('night1') or p.get('night')

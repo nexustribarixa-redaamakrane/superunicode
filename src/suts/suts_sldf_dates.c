@@ -199,7 +199,7 @@ const sldf_date_record_t* sldf_dates_record(const char* tag)
 typedef int (*dt_record_pred_t)(const sldf_date_record_t* r,const void* ctx);
 
 /* Slot inheritance scans matching arrays by caller. */
-enum { NAME_MONTHS=0, NAME_WEEKDAYS=1 };
+enum { NAME_MONTHS=0, NAME_WEEKDAYS=1, NAME_QUARTERS=2 };
 
 typedef struct { int kind; size_t index; sldf_date_name_width_t width; } name_ctx_t;
 
@@ -211,33 +211,77 @@ static const char* dt_width_get(const sldf_date_name_set_t* set,int width)
     return set->wide;
 }
 
-const char* sldf_dates_month_name(const char* locale,size_t month_index,
-                                  sldf_date_name_width_t width)
+static const sldf_date_name_set_t* dt_name_array_for(
+    const sldf_date_record_t* r,int kind,int standalone,size_t* count)
+{
+    if (kind==NAME_MONTHS) {*count=12u;return standalone?r->months_standalone:r->months;}
+    if (kind==NAME_WEEKDAYS) {*count=7u;return standalone?r->weekdays_standalone:r->weekdays;}
+    *count=4u; return standalone?r->quarters_standalone:r->quarters;
+}
+
+static const char* dt_name_form(const char* locale,int kind,size_t index,
+                                sldf_date_name_width_t width,int standalone)
 {
     const sldf_locale_record_t* core;
-    if (month_index >= 12u || width >= SUTS_SLDF_DATE_NAME_WIDTH_COUNT) return NULL;
+    if(width >= SUTS_SLDF_DATE_NAME_WIDTH_COUNT)return NULL;
+    /* CLDR `stand-alone` aliases/truncation can fall back to `format`. */
     core=dt_core_anchor(locale);
-    /* exact width inheritance */
     while (core) {
-        const sldf_date_record_t* r=dt_probe(core->tag);
-        if (r && r->months) { const char* s=dt_width_get(&r->months[month_index],(int)width); if(s) return s; }
+        const sldf_date_record_t* r=dt_probe(core->tag); size_t count=0u;
+        const sldf_date_name_set_t* arr=r?dt_name_array_for(r,kind,standalone,&count):NULL;
+        if(arr && index < count){const char* s=dt_width_get(&arr[index],(int)width);if(s)return s;}
+        if(standalone && r){
+            /* CLDR `stand-alone` alias (`↑↑↑`) / truncation resolves to
+             * `format` at this locale before inheriting stand-alone names
+             * from a parent. */
+            const sldf_date_name_set_t* format_arr=dt_name_array_for(r,kind,0,&count);
+            if(format_arr && index < count){const char* s=dt_width_get(&format_arr[index],(int)width);if(s)return s;}
+        }
         core=sldf_locale_parent_record(core);
     }
     return NULL;
 }
 
+const char* sldf_dates_month_name(const char* locale,size_t month_index,
+                                  sldf_date_name_width_t width)
+{
+    if(month_index>=12u)return NULL;
+    return dt_name_form(locale,NAME_MONTHS,month_index,width,0);
+}
+
+const char* sldf_dates_month_name_standalone(const char* locale,size_t month_index,
+                                             sldf_date_name_width_t width)
+{
+    if(month_index>=12u)return NULL;
+    return dt_name_form(locale,NAME_MONTHS,month_index,width,1);
+}
+
 const char* sldf_dates_weekday_name(const char* locale,size_t weekday,
                                     sldf_date_name_width_t width)
 {
-    const sldf_locale_record_t* core;
-    if (weekday >= 7u || width >= SUTS_SLDF_DATE_NAME_WIDTH_COUNT) return NULL;
-    core=dt_core_anchor(locale);
-    while (core) {
-        const sldf_date_record_t* r=dt_probe(core->tag);
-        if (r && r->weekdays) { const char* s=dt_width_get(&r->weekdays[weekday],(int)width); if(s) return s; }
-        core=sldf_locale_parent_record(core);
-    }
-    return NULL;
+    if(weekday>=7u)return NULL;
+    return dt_name_form(locale,NAME_WEEKDAYS,weekday,width,0);
+}
+
+const char* sldf_dates_weekday_name_standalone(const char* locale,size_t weekday,
+                                               sldf_date_name_width_t width)
+{
+    if(weekday>=7u)return NULL;
+    return dt_name_form(locale,NAME_WEEKDAYS,weekday,width,1);
+}
+
+const char* sldf_dates_quarter_name(const char* locale,size_t quarter_index,
+                                    sldf_date_name_width_t width)
+{
+    if(quarter_index>=4u)return NULL;
+    return dt_name_form(locale,NAME_QUARTERS,quarter_index,width,0);
+}
+
+const char* sldf_dates_quarter_name_standalone(const char* locale,size_t quarter_index,
+                                               sldf_date_name_width_t width)
+{
+    if(quarter_index>=4u)return NULL;
+    return dt_name_form(locale,NAME_QUARTERS,quarter_index,width,1);
 }
 
 /* Field accessors for inherited string facets. */
@@ -246,6 +290,10 @@ static const char* get_am(const sldf_date_record_t* r){return r->am;}
 static const char* get_pm(const sldf_date_record_t* r){return r->pm;}
 static const char* get_era_bce(const sldf_date_record_t* r){return r->era_bce;}
 static const char* get_era_ce(const sldf_date_record_t* r){return r->era_ce;}
+static const char* get_era_bce_wide(const sldf_date_record_t* r){return r->era_bce_wide;}
+static const char* get_era_ce_wide(const sldf_date_record_t* r){return r->era_ce_wide;}
+static const char* get_era_bce_narrow(const sldf_date_record_t* r){return r->era_bce_narrow;}
+static const char* get_era_ce_narrow(const sldf_date_record_t* r){return r->era_ce_narrow;}
 static const char* get_day_midnight(const sldf_date_record_t* r){return r->day_midnight;}
 static const char* get_day_noon(const sldf_date_record_t* r){return r->day_noon;}
 static const char* get_day_morning(const sldf_date_record_t* r){return r->day_morning;}
@@ -278,6 +326,17 @@ const char* sldf_dates_era_bce(const char* locale){return dt_inherited_string(lo
 const char* sldf_dates_era_ce(const char* locale){return dt_inherited_string(locale,get_era_ce);}
 const char* sldf_dates_era_bc(const char* locale){return sldf_dates_era_bce(locale);}
 const char* sldf_dates_era_ad(const char* locale){return sldf_dates_era_ce(locale);}
+const char* sldf_dates_era_bce_abbreviated(const char* locale){return sldf_dates_era_bce(locale);}
+const char* sldf_dates_era_ce_abbreviated(const char* locale){return sldf_dates_era_ce(locale);}
+
+const char* sldf_dates_era_bce_wide(const char* locale)
+{ const char* s=dt_inherited_string(locale,get_era_bce_wide); return s?s:sldf_dates_era_bce(locale); }
+const char* sldf_dates_era_ce_wide(const char* locale)
+{ const char* s=dt_inherited_string(locale,get_era_ce_wide); return s?s:sldf_dates_era_ce(locale); }
+const char* sldf_dates_era_bce_narrow(const char* locale)
+{ const char* s=dt_inherited_string(locale,get_era_bce_narrow); return s?s:sldf_dates_era_bce(locale); }
+const char* sldf_dates_era_ce_narrow(const char* locale)
+{ const char* s=dt_inherited_string(locale,get_era_ce_narrow); return s?s:sldf_dates_era_ce(locale); }
 
 const char* sldf_dates_day_period(const char* locale,const char* period)
 {
@@ -437,9 +496,12 @@ static void dt_render_field(sucs_ex_char_t* out,size_t cap,size_t* pos,
     int wd=sldf_dates_weekday(v->year,v->month,v->day);
 
     switch(letter){
-    case 'G':
-        name=v->year>0?sldf_dates_era_ce(locale):sldf_dates_era_bce(locale);
-        *ok &= dt_emit_utf8(out,cap,pos,name?name:(v->year>0?"AD":"BC")); break;
+    case 'G': {
+        int positive=v->year>0; size_t width=run;
+        if(width<=3u) name=positive?sldf_dates_era_ce(locale):sldf_dates_era_bce(locale);
+        else if(width==4u) name=positive?sldf_dates_era_ce_wide(locale):sldf_dates_era_bce_wide(locale);
+        else name=positive?sldf_dates_era_ce_narrow(locale):sldf_dates_era_bce_narrow(locale);
+        *ok &= dt_emit_utf8(out,cap,pos,name?name:(positive?"AD":"BC")); break; }
     case 'y': case 'Y': case 'u': {
         int32_t shown=v->year,wy; int week; long long value;
         if(letter=='y') shown=v->year>0?v->year:1-v->year;
@@ -451,7 +513,8 @@ static void dt_render_field(sucs_ex_char_t* out,size_t cap,size_t* pos,
     case 'M': case 'L':
         if(run<=2u) *ok&=dt_emit_int(out,cap,pos,(long long)v->month,run==2u?2u:1u);
         else {
-            name=sldf_dates_month_name(locale,month_index,
+            name=(letter=='L'?sldf_dates_month_name_standalone:sldf_dates_month_name)(
+                locale,month_index,
                 run==3u?SUTS_SLDF_DATE_NAME_ABBREVIATED:
                 run==4u?SUTS_SLDF_DATE_NAME_WIDE:SUTS_SLDF_DATE_NAME_NARROW);
             *ok &= dt_emit_utf8(out,cap,pos,name?name:"");
@@ -465,18 +528,19 @@ static void dt_render_field(sucs_ex_char_t* out,size_t cap,size_t* pos,
         *ok&=dt_emit_utf8(out,cap,pos,name?name:"");break;
     case 'e': case 'c':
         if(run<=2u) *ok&=dt_emit_int(out,cap,pos,(long long)(wd+1),run==2u?2u:1u);
-        else if(run==3u) name=sldf_dates_weekday_name(locale,(size_t)wd,SUTS_SLDF_DATE_NAME_ABBREVIATED);
-        else if(run==4u) name=sldf_dates_weekday_name(locale,(size_t)wd,SUTS_SLDF_DATE_NAME_WIDE);
-        else name=sldf_dates_weekday_name(locale,(size_t)wd,SUTS_SLDF_DATE_NAME_NARROW);
+        else if(run==3u) name=(letter=='c'?sldf_dates_weekday_name_standalone:sldf_dates_weekday_name)(locale,(size_t)wd,SUTS_SLDF_DATE_NAME_ABBREVIATED);
+        else if(run==4u) name=(letter=='c'?sldf_dates_weekday_name_standalone:sldf_dates_weekday_name)(locale,(size_t)wd,SUTS_SLDF_DATE_NAME_WIDE);
+        else name=(letter=='c'?sldf_dates_weekday_name_standalone:sldf_dates_weekday_name)(locale,(size_t)wd,SUTS_SLDF_DATE_NAME_NARROW);
         if(run>2u) *ok&=dt_emit_utf8(out,cap,pos,name?name:"");
         break;
     case 'Q': case 'q': {
-        int quarter=((int)v->month-1)/3+1;
+        int quarter=((int)v->month-1)/3+1; size_t quarter_index=(size_t)(quarter-1);
         if(run<=2u) *ok&=dt_emit_int(out,cap,pos,(long long)quarter,run==2u?2u:1u);
-        else if(run==3u){ *ok&=dt_emit_ascii(out,cap,pos,"Q"); *ok&=dt_emit_int(out,cap,pos,(long long)quarter,1u); }
         else {
-            const char* ordinal=quarter==1?"1st quarter":quarter==2?"2nd quarter":quarter==3?"3rd quarter":"4th quarter";
-            *ok&=dt_emit_ascii(out,cap,pos,ordinal);
+            sldf_date_name_width_t width=run==3u?SUTS_SLDF_DATE_NAME_ABBREVIATED:
+                run==4u?SUTS_SLDF_DATE_NAME_WIDE:SUTS_SLDF_DATE_NAME_NARROW;
+            name=(letter=='q'?sldf_dates_quarter_name_standalone:sldf_dates_quarter_name)(locale,quarter_index,width);
+            *ok &= dt_emit_utf8(out,cap,pos,name?name:"");
         } break; }
     case 'a': name=v->hour<12u?sldf_dates_am(locale):sldf_dates_pm(locale); *ok&=dt_emit_utf8(out,cap,pos,name?name:(v->hour<12u?"AM":"PM"));break;
     case 'b':
@@ -704,7 +768,11 @@ suts_sldf_status_t sldf_dates_registry_validate(sldf_date_validation_t* out)
         if(!r->tag||!dt_probe(r->tag))goto bad_tag;
         if(i>0u&&dt_strcmp(g->records[i-1u].tag,r->tag)>=0)goto bad_tag;
         if(r->months)for(k=0u;k<12u;k++){if(!r->months[k].wide)goto bad_name;if(!r->months[k].wide[0])goto bad_name;}
+        if(r->months_standalone)for(k=0u;k<12u;k++){if(!r->months_standalone[k].wide)goto bad_name;if(!r->months_standalone[k].wide[0])goto bad_name;}
         if(r->weekdays)for(k=0u;k<7u;k++){if(!r->weekdays[k].wide)goto bad_name;if(!r->weekdays[k].wide[0])goto bad_name;}
+        if(r->weekdays_standalone)for(k=0u;k<7u;k++){if(!r->weekdays_standalone[k].wide)goto bad_name;if(!r->weekdays_standalone[k].wide[0])goto bad_name;}
+        if(r->quarters)for(k=0u;k<4u;k++){if(!r->quarters[k].wide)goto bad_name;if(!r->quarters[k].wide[0])goto bad_name;}
+        if(r->quarters_standalone)for(k=0u;k<4u;k++){if(!r->quarters_standalone[k].wide)goto bad_name;if(!r->quarters_standalone[k].wide[0])goto bad_name;}
         if(!dt_pattern_valid(r->date_full)&&r->date_full)goto bad_pattern;
         if(!dt_pattern_valid(r->date_long)&&r->date_long)goto bad_pattern;
         if(!dt_pattern_valid(r->date_medium)&&r->date_medium)goto bad_pattern;
