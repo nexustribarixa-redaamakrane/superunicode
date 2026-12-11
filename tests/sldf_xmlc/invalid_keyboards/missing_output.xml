@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sldf-dataset xmlns="urn:superunicode:sldf:keyboards:1.0" schema-version="1.0" data-version="1.0">
+ <locale id="root"><keyboard id="standard"><mapping layer="base" key="a"/></keyboard></locale>
+</sldf-dataset>

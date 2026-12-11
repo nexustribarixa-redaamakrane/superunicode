@@ -2658,6 +2658,68 @@ static void emit_collation_source(sbuf_t* out)
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+ * SLDF Keyboards (Phase 7): generated immutable key mappings
+ * ══════════════════════════════════════════════════════════════════════ */
+
+typedef struct { char* tag; char* keyboard; int line; char* file; } kbd_board_t;
+typedef struct {
+    char* tag; char* keyboard; char* layer; char* key;
+    uint32_t* output; size_t output_len; int line; char* file;
+} kbd_map_t;
+
+static kbd_board_t* g_kbd_boards=NULL; static size_t g_kbd_board_count=0u,g_kbd_board_cap=0u;
+static kbd_map_t* g_kbd_maps=NULL; static size_t g_kbd_map_count=0u,g_kbd_map_cap=0u;
+static char* g_kbd_schema_version=NULL; static char* g_kbd_data_version=NULL;
+
+#define SLDF_KEYBOARDS_NS "urn:superunicode:sldf:keyboards:1.0"
+
+static kbd_board_t* add_kbd_board(void)
+{if(g_kbd_board_count==g_kbd_board_cap){size_t cap=g_kbd_board_cap?g_kbd_board_cap*2u:16u;g_kbd_boards=(kbd_board_t*)xrealloc(g_kbd_boards,cap*sizeof(*g_kbd_boards));g_kbd_board_cap=cap;}memset(&g_kbd_boards[g_kbd_board_count],0,sizeof(kbd_board_t));g_kbd_boards[g_kbd_board_count].file=xstrdup(g_file);g_kbd_boards[g_kbd_board_count].line=g_line;return&g_kbd_boards[g_kbd_board_count++];}
+static kbd_map_t* add_kbd_map(void)
+{if(g_kbd_map_count==g_kbd_map_cap){size_t cap=g_kbd_map_cap?g_kbd_map_cap*2u:32u;g_kbd_maps=(kbd_map_t*)xrealloc(g_kbd_maps,cap*sizeof(*g_kbd_maps));g_kbd_map_cap=cap;}memset(&g_kbd_maps[g_kbd_map_count],0,sizeof(kbd_map_t));g_kbd_maps[g_kbd_map_count].file=xstrdup(g_file);g_kbd_maps[g_kbd_map_count].line=g_line;return&g_kbd_maps[g_kbd_map_count++];}
+
+static int kbd_utf8_next(const char** s,uint32_t* out)
+{
+    const unsigned char* p=(const unsigned char*)*s;uint32_t cp;int need;int i;unsigned char c=p[0];if(!c)return 0;if(c<0x80u){*out=(uint32_t)c;*s+=1;return 1;}
+    if(c>=0xC2u&&c<=0xDFu){cp=(uint32_t)(c&0x1Fu);need=1;}else if(c>=0xE0u&&c<=0xEFu){cp=(uint32_t)(c&0x0Fu);need=2;}else if(c>=0xF0u&&c<=0xF4u){cp=(uint32_t)(c&0x07u);need=3;}else return-1;
+    for(i=1;i<=need;i++){unsigned char cc=p[i];if((cc&0xC0u)!=0x80u)return-1;cp=(cp<<6)|(uint32_t)(cc&0x3Fu);}
+    if((need==1&&cp<0x80u)||(need==2&&cp<0x800u)||(need==3&&cp<0x10000u)||cp>0x10FFFFu||(cp>=0xD800u&&cp<=0xDFFFu))return-1;
+    if(need==3){if(c==0xF0u&&p[1]<0x90u)return-1;if(c==0xF4u&&p[1]>0x8Fu)return-1;}
+    *out=cp;*s+=1+need;return 1;
+}
+
+static uint32_t* kbd_copy_output(const char* text,size_t* output_len,int line)
+{
+    const char* s=text;uint32_t* buf=NULL;size_t n=0u,cap=0u;int rc;uint32_t cp=0u;
+    while((rc=kbd_utf8_next(&s,&cp))==1){
+        if(n==cap){size_t next=cap?cap*2u:4u;buf=(uint32_t*)xrealloc(buf,next*sizeof(*buf));cap=next;}buf[n++]=cp;
+    }
+    if(rc<0)fail_at(line,"invalid UTF-8 keyboard output");
+    if(n==0u)fail_at(line,"empty keyboard output");
+    *output_len=n;
+    return buf;
+}
+
+static void parse_keyboard_dataset(xml_node_t* root)
+{
+    const xml_node_t* locale;const char* schema_version;const char* data_version;
+    check_attrs(root,(const char* const[]){ "schema-version","data-version","generator",NULL });
+    schema_version=req_attr(root,"schema-version");data_version=req_attr(root,"data-version");
+    if(!g_kbd_schema_version){g_kbd_schema_version=xstrdup(schema_version);g_kbd_data_version=xstrdup(data_version);}else if(strcmp(g_kbd_schema_version,schema_version)!=0||strcmp(g_kbd_data_version,data_version)!=0)fail_at(root->line,"Keyboards dataset version mismatch");
+    if(strcmp(schema_version,"1.0")!=0)fail_at(root->line,"unsupported Keyboards schema-version '%s'",schema_version);
+    if(!data_version[0])fail_at(root->line,"empty Keyboards data-version");
+    for(locale=root->first;locale;locale=locale->next){
+        const xml_node_t* item;sldf_locale_id_t id;char* tag;if(strcmp(locale->name,"locale")!=0)fail_at(locale->line,"unexpected element <%s> in <sldf-dataset>",locale->name);check_attrs(locale,(const char* const[]){ "id",NULL });g_line=locale->line;tag=canonical_tag(req_attr(locale,"id"),&id);(void)id;
+        for(item=locale->first;item;item=item->next){
+            const xml_node_t* m;kbd_board_t* b;const char* keyboard_id;if(strcmp(item->name,"keyboard")!=0)fail_at(item->line,"unexpected element <%s> in <locale>",item->name);check_attrs(item,(const char* const[]){ "id",NULL });keyboard_id=req_attr(item,"id");if(strlen(keyboard_id)>31u)fail_at(item->line,"keyboard id too long");b=add_kbd_board();b->tag=xstrdup(tag);b->keyboard=xstrdup(keyboard_id);b->line=item->line;
+            for(m=item->first;m;m=m->next){
+                kbd_map_t* km;const char* layer;const char* key;const char* output;size_t output_len=0u;if(strcmp(m->name,"mapping")!=0)fail_at(m->line,"unexpected element <%s> in <keyboard>",m->name);check_attrs(m,(const char* const[]){ "layer","key","output",NULL });layer=req_attr(m,"layer");key=req_attr(m,"key");output=req_attr(m,"output");if(strlen(layer)>31u)fail_at(m->line,"keyboard layer too long");if(strlen(key)>31u)fail_at(m->line,"keyboard key too long");km=add_kbd_map();km->tag=xstrdup(tag);km->keyboard=xstrdup(keyboard_id);km->layer=xstrdup(layer);km->key=xstrdup(key);km->output=kbd_copy_output(output,&output_len,m->line);km->output_len=output_len;km->line=m->line;
+            }
+        }free(tag);
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
  * SLDF Supplemental (Phase 6): generated likelySubtags
  * ══════════════════════════════════════════════════════════════════════ */
 
@@ -2688,6 +2750,39 @@ static void parse_supplemental_dataset(xml_node_t* root)
         {char* p=s->from;while(*p){if(*p=='_')*p='-';p++;}}
         {char* p=s->to;while(*p){if(*p=='_')*p='-';p++;}}
     }
+}
+
+static int kbd_board_cmp(const void* a,const void* b)
+{const kbd_board_t* x=(const kbd_board_t*)a;const kbd_board_t* y=(const kbd_board_t*)b;int t=strcmp(x->tag,y->tag);if(t)return t;return strcmp(x->keyboard,y->keyboard);}
+static int kbd_map_cmp(const void* a,const void* b)
+{const kbd_map_t* x=(const kbd_map_t*)a;const kbd_map_t* y=(const kbd_map_t*)b;int t=strcmp(x->tag,y->tag);if(t)return t;t=strcmp(x->keyboard,y->keyboard);if(t)return t;t=strcmp(x->layer,y->layer);if(t)return t;return strcmp(x->key,y->key);}
+
+static void validate_keyboards(void)
+{
+    size_t i;if(!g_kbd_map_count&&!g_kbd_board_count)return;if(!g_kbd_schema_version||strcmp(g_kbd_schema_version,"1.0")!=0)fail("unsupported Keyboards schema-version");if(!g_kbd_data_version||!g_kbd_data_version[0])fail("Keyboards dataset has empty data-version");
+    qsort(g_kbd_boards,g_kbd_board_count,sizeof(kbd_board_t),kbd_board_cmp);qsort(g_kbd_maps,g_kbd_map_count,sizeof(kbd_map_t),kbd_map_cmp);
+    for(i=0u;i<g_kbd_board_count;i++){kbd_board_t* b=&g_kbd_boards[i];if(!b->tag[0]||!b->keyboard[0]){g_file=b->file;fail_at(b->line,"empty keyboard tag/id");}if(find_locale_index(b->tag)<0){g_file=b->file;fail_at(b->line,"Keyboard locale '%s' is not a Phase 1 Core locale",b->tag);}if(i>0u&&kbd_board_cmp(&g_kbd_boards[i-1u],b)==0){g_file=b->file;fail_at(b->line,"duplicate keyboard '%s' id '%s'",b->tag,b->keyboard);}}
+    for(i=0u;i<g_kbd_map_count;i++){kbd_map_t* m=&g_kbd_maps[i];if(!m->tag[0]||!m->keyboard[0]||!m->layer[0]||!m->key[0]){g_file=m->file;fail_at(m->line,"empty keyboard mapping field");}if(!m->output||m->output_len==0u){g_file=m->file;fail_at(m->line,"empty keyboard output");}if(i>0u&&kbd_map_cmp(&g_kbd_maps[i-1u],m)==0){g_file=m->file;fail_at(m->line,"duplicate keyboard mapping '%s' keyboard '%s' layer '%s' key '%s'",m->tag,m->keyboard,m->layer,m->key);}}
+}
+
+static void emit_keyboards_header(sbuf_t* out)
+{
+    sb_printf(out,
+      "/* Generated by sldf-xmlc %s from data/sldf/keyboards — DO NOT EDIT. */\n"
+      "#ifndef SUTS_SLDF_KEYBOARDS_DATA_GENERATED_H\n#define SUTS_SLDF_KEYBOARDS_DATA_GENERATED_H\n"
+      "#include <stddef.h>\n#include \"suts/suts_sldf_keyboards.h\"\n"
+      "typedef struct {\n const sldf_keyboard_record_t* records; size_t record_count;\n"
+      " const sldf_keyboard_mapping_t* mappings; size_t mapping_count;\n"
+      " const char* schema_version; const char* data_version;\n} sldf_keyboards_generated_t;\n"
+      "extern const sldf_keyboards_generated_t suts_sldf_keyboards_generated;\n#endif\n",SLDF_XMLC_VERSION);
+}
+static void emit_keyboards_source(sbuf_t* out)
+{
+    size_t i;sb_printf(out,"/* Generated by sldf-xmlc %s from data/sldf/keyboards — DO NOT EDIT. */\n#include \"suts/suts_sldf_keyboards.h\"\n#include \"suts_sldf_keyboards_data.h\"\n\n",SLDF_XMLC_VERSION);
+    for(i=0u;i<g_kbd_map_count;i++){size_t j;sb_printf(out,"static const sucs_ex_char_t kbd_mapping_%lu_output[] = {",(unsigned long)i);for(j=0u;j<g_kbd_maps[i].output_len;j++)sb_printf(out,"%s(sucs_ex_char_t)%luu",j?",":"",(unsigned long)g_kbd_maps[i].output[j]);sb_puts(out,"};\n");}
+    sb_puts(out,"\nstatic const sldf_keyboard_record_t sldf_keyboard_records[] = {\n");for(i=0u;i<g_kbd_board_count;i++){sb_puts(out,"    { .tag=");emit_c_string(out,g_kbd_boards[i].tag);sb_puts(out,", .keyboard=");emit_c_string(out,g_kbd_boards[i].keyboard);sb_puts(out," }");sb_puts(out,i+1u<g_kbd_board_count?",\n":"\n");}sb_puts(out,"};\n\nstatic const sldf_keyboard_mapping_t sldf_keyboard_mappings[] = {\n");
+    for(i=0u;i<g_kbd_map_count;i++){kbd_map_t* m=&g_kbd_maps[i];sb_puts(out,"    { .tag=");emit_c_string(out,m->tag);sb_puts(out,", .keyboard=");emit_c_string(out,m->keyboard);sb_puts(out,", .layer=");emit_c_string(out,m->layer);sb_puts(out,", .key=");emit_c_string(out,m->key);sb_printf(out,", .output=kbd_mapping_%lu_output, .output_length=%luu }",(unsigned long)i,(unsigned long)m->output_len);sb_puts(out,i+1u<g_kbd_map_count?",\n":"\n");}sb_puts(out,"};\n\n");
+    sb_printf(out,"const sldf_keyboards_generated_t suts_sldf_keyboards_generated = { sldf_keyboard_records, sizeof(sldf_keyboard_records)/sizeof(sldf_keyboard_records[0]), sldf_keyboard_mappings, sizeof(sldf_keyboard_mappings)/sizeof(sldf_keyboard_mappings[0]), ");emit_c_string(out,g_kbd_schema_version);sb_puts(out,",");emit_c_string(out,g_kbd_data_version);sb_puts(out," };\n");
 }
 
 static int sup_cmp(const void* a, const void* b)
@@ -2775,6 +2870,10 @@ static void parse_dataset(const char* path)
     }
     if (ns && strcmp(ns->value, SLDF_COLLATION_NS) == 0) {
         parse_collation_dataset(root);
+        return;
+    }
+    if (ns && strcmp(ns->value, SLDF_KEYBOARDS_NS) == 0) {
+        parse_keyboard_dataset(root);
         return;
     }
     if (ns && strcmp(ns->value, SLDF_SUPPLEMENTAL_NS) == 0) {
@@ -4606,6 +4705,8 @@ int main(int argc, char** argv)
     sbuf_t dsource;
     sbuf_t col_header;
     sbuf_t col_source;
+    sbuf_t kheader;
+    sbuf_t ksource;
     sbuf_t sheader;
     sbuf_t ssource;
     char* header_path;
@@ -4618,6 +4719,8 @@ int main(int argc, char** argv)
     char* dsource_path;
     char* col_header_path;
     char* col_source_path;
+    char* kheader_path;
+    char* ksource_path;
     char* sheader_path;
     char* ssource_path;
 
@@ -4694,6 +4797,10 @@ int main(int argc, char** argv)
         validate_collation();
     }
 
+    if (g_kbd_board_count || g_kbd_map_count) {
+        validate_keyboards();
+    }
+
     if (g_sup_count) {
         validate_supplemental();
     }
@@ -4754,6 +4861,18 @@ int main(int argc, char** argv)
         col_source_path = NULL;
     }
 
+    if (g_kbd_board_count || g_kbd_map_count) {
+        sb_init(&kheader);
+        sb_init(&ksource);
+        emit_keyboards_header(&kheader);
+        emit_keyboards_source(&ksource);
+        kheader_path = path_join(outdir, "suts_sldf_keyboards_data.h");
+        ksource_path = path_join(outdir, "suts_sldf_keyboards_data.c");
+    } else {
+        kheader_path = NULL;
+        ksource_path = NULL;
+    }
+
     if (g_sup_count) {
         sb_init(&sheader);
         sb_init(&ssource);
@@ -4785,6 +4904,10 @@ int main(int argc, char** argv)
         if (g_col_count) {
             ok &= check_file(col_header_path, &col_header, "Collation header");
             ok &= check_file(col_source_path, &col_source, "Collation source");
+        }
+        if (g_kbd_board_count || g_kbd_map_count) {
+            ok &= check_file(kheader_path, &kheader, "Keyboards header");
+            ok &= check_file(ksource_path, &ksource, "Keyboards source");
         }
         if (g_sup_count) {
             ok &= check_file(sheader_path, &sheader, "Supplemental header");
@@ -4821,6 +4944,10 @@ int main(int argc, char** argv)
     if (g_col_count) {
         write_file(col_header_path, &col_header);
         write_file(col_source_path, &col_source);
+    }
+    if (g_kbd_board_count || g_kbd_map_count) {
+        write_file(kheader_path, &kheader);
+        write_file(ksource_path, &ksource);
     }
     if (g_sup_count) {
         write_file(sheader_path, &sheader);

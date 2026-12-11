@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Root generated keyboard: letters, digits, shifted forms, space. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:keyboards:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="root">
+    <keyboard id="standard">
+      <mapping layer="base" key="a" output="a"/>
+      <mapping layer="base" key="b" output="b"/>
+      <mapping layer="base" key="c" output="c"/>
+      <mapping layer="base" key="d" output="d"/>
+      <mapping layer="base" key="e" output="e"/>
+      <mapping layer="base" key="f" output="f"/>
+      <mapping layer="base" key="g" output="g"/>
+      <mapping layer="base" key="h" output="h"/>
+      <mapping layer="base" key="i" output="i"/>
+      <mapping layer="base" key="j" output="j"/>
+      <mapping layer="base" key="k" output="k"/>
+      <mapping layer="base" key="l" output="l"/>
+      <mapping layer="base" key="m" output="m"/>
+      <mapping layer="base" key="n" output="n"/>
+      <mapping layer="base" key="o" output="o"/>
+      <mapping layer="base" key="p" output="p"/>
+      <mapping layer="base" key="q" output="q"/>
+      <mapping layer="base" key="r" output="r"/>
+      <mapping layer="base" key="s" output="s"/>
+      <mapping layer="base" key="t" output="t"/>
+      <mapping layer="base" key="u" output="u"/>
+      <mapping layer="base" key="v" output="v"/>
+      <mapping layer="base" key="w" output="w"/>
+      <mapping layer="base" key="x" output="x"/>
+      <mapping layer="base" key="y" output="y"/>
+      <mapping layer="base" key="z" output="z"/>
+      <mapping layer="base" key="0" output="0"/>
+      <mapping layer="base" key="1" output="1"/>
+      <mapping layer="base" key="2" output="2"/>
+      <mapping layer="base" key="3" output="3"/>
+      <mapping layer="base" key="4" output="4"/>
+      <mapping layer="base" key="5" output="5"/>
+      <mapping layer="base" key="6" output="6"/>
+      <mapping layer="base" key="7" output="7"/>
+      <mapping layer="base" key="8" output="8"/>
+      <mapping layer="base" key="9" output="9"/>
+      <mapping layer="base" key="space" output=" "/>
+      <mapping layer="shift" key="a" output="A"/>
+      <mapping layer="shift" key="b" output="B"/>
+      <mapping layer="shift" key="c" output="C"/>
+      <mapping layer="shift" key="d" output="D"/>
+      <mapping layer="shift" key="e" output="E"/>
+      <mapping layer="shift" key="f" output="F"/>
+      <mapping layer="shift" key="g" output="G"/>
+      <mapping layer="shift" key="h" output="H"/>
+      <mapping layer="shift" key="i" output="I"/>
+      <mapping layer="shift" key="j" output="J"/>
+      <mapping layer="shift" key="k" output="K"/>
+      <mapping layer="shift" key="l" output="L"/>
+      <mapping layer="shift" key="m" output="M"/>
+      <mapping layer="shift" key="n" output="N"/>
+      <mapping layer="shift" key="o" output="O"/>
+      <mapping layer="shift" key="p" output="P"/>
+      <mapping layer="shift" key="q" output="Q"/>
+      <mapping layer="shift" key="r" output="R"/>
+      <mapping layer="shift" key="s" output="S"/>
+      <mapping layer="shift" key="t" output="T"/>
+      <mapping layer="shift" key="u" output="U"/>
+      <mapping layer="shift" key="v" output="V"/>
+      <mapping layer="shift" key="w" output="W"/>
+      <mapping layer="shift" key="x" output="X"/>
+      <mapping layer="shift" key="y" output="Y"/>
+      <mapping layer="shift" key="z" output="Z"/>
+      <mapping layer="shift" key="0" output=")"/>
+      <mapping layer="shift" key="1" output="!"/>
+      <mapping layer="shift" key="2" output="@"/>
+      <mapping layer="shift" key="3" output="#"/>
+      <mapping layer="shift" key="4" output="$"/>
+      <mapping layer="shift" key="5" output="%"/>
+      <mapping layer="shift" key="6" output="^"/>
+      <mapping layer="shift" key="7" output="&amp;"/>
+      <mapping layer="shift" key="8" output="*"/>
+      <mapping layer="shift" key="9" output="("/>
+      <mapping layer="shift" key="space" output=" "/>
+    </keyboard>
+  </locale>
+</sldf-dataset>

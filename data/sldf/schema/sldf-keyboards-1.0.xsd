@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Phase 7 Keyboards: generated immutable key mappings. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:superunicode:sldf:keyboards:1.0"
+           xmlns="urn:superunicode:sldf:keyboards:1.0"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xs:element name="sldf-dataset">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="locale" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="keyboard" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="mapping" minOccurs="0" maxOccurs="unbounded">
+                      <xs:complexType>
+                        <xs:attribute name="layer" type="xs:string" use="required"/>
+                        <xs:attribute name="key" type="xs:string" use="required"/>
+                        <xs:attribute name="output" type="xs:string" use="required"/>
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:sequence>
+                  <xs:attribute name="id" type="xs:string" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="xs:string" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="schema-version" type="xs:string" use="required"/>
+      <xs:attribute name="data-version" type="xs:string" use="required"/>
+      <xs:attribute name="generator" type="xs:string" use="optional"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

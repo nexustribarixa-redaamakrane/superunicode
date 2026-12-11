@@ -133,6 +133,11 @@ canonical normalization, exact lookup, component truncation + inheritance
 matching, registry validation, and deterministic C emission. Other CLDR
 supplemental facets are not implied.
 
+Phase 7 (Keyboards, §16) adds generated immutable keyboard + key-mapping data,
+locale + keyboard inheritance, base + shift layer key output in SuperUnicode,
+canonicalization, registry validation, + deterministic C emission. Full CLDR
+Keyboards coverage + runtime input semantics are not claimed.
+
 ### 1.3 Key architectural shifts
 
 | Dimension | UTS #35 LDML (user-space) | SUTS-003 SLDF (kernel) |
@@ -921,9 +926,10 @@ NULL means no inherited entry.
   emitted value must still fit `cap`. Unknown `display_locale` yields
   `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8
   read-only literals; no `sucs_ex_char_t` widening/narrowing is added.
-- Later phases do not add Phase 2 facets. Keyboards (Phase 7), Person Names
-  (Phase 8), and MessageFormat (Phase 9) are not started; Supplemental (Phase 6)
-  currently covers only generated CLDR `likelySubtags`.
+- Later phases do not add Phase 2 facets. Phase 7 adds a separate generated
+  Keyboards module, not Phase 2 display names. Person Names (Phase 8) and
+  MessageFormat (Phase 9) are not started; Supplemental (Phase 6) currently
+  covers only generated CLDR `likelySubtags`.
 
 ### 11.6 Negative tests
 
@@ -1405,6 +1411,71 @@ parser; variant order is canonicalized; no alias resolution is applied before
 likely-subtag matching; output `OVERFLOW`; no dynamic data; no CLDR conformance
 claim. Regeneration reproducibility depends on deterministic `sldf-xmlc`
 emission; upstream CLDR conversion is build-host only.
+
+---
+
+## 16. Phase 7 — Keyboards
+
+Phase 7 adds separate **Keyboards** `suts_sldf_keyboards`, public
+`include/suts/suts_sldf_keyboards.h`, runtime `src/suts/suts_sldf_keyboards.c`,
+generated `src/suts/generated/suts_sldf_keyboards_data.{c,h}`, schema
+`data/sldf/schema/sldf-keyboards-1.0.xsd`, XML `data/sldf/keyboards/`, generated
+C emission + validation in `sldf-xmlc`, `sldf-generate`, CMake + unified
+registration, tests + rejection fixtures `tests/sldf_xmlc/invalid_keyboards/`.
+
+Namespace `urn:superunicode:sldf:keyboards:1.0`. `<locale id>` +
+`<keyboard id>` + `<mapping layer key output>`. `output` XML UTF-8 is decoded +
+emitted as immutable `sucs_ex_char_t`; output has no NUL terminator. `from`
+CLDR `_` conversion is not assumed; SLDF canonical locale matching applies
+`_`→`-`, case canonicalization + registered aliases. `root`, per-locale + Core
+parent + root inheritance; `keyboard` default `standard`; `layer` default `base`.
+Validation rejects unknown locales, duplicate keyboards, duplicate mappings,
+missing fields, invalid UTF-8 output, bad namespace, version mismatch, unknown
+attributes/elements; generated records + mappings sorted; deterministic `--check`.
+No runtime XML/files/heap.
+
+Runtime `sldf_keyboards_version_string`, `sldf_keyboards_data_version`,
+`sldf_keyboards_schema_version`, `sldf_keyboard_registry_count`,
+`sldf_keyboard_record_at`, `sldf_keyboard_record_exact`, `sldf_keyboard_record`,
+`sldf_keyboard_mapping_count`, `sldf_keyboard_mapping_at`,
+`sldf_keyboard_mapping_exact`, `sldf_keyboard_press`, `sldf_keyboard_registry_validate`.
+`sldf_keyboard_press` `key` names a physical/virtual key, not output; output
+requires `cap >= output_length`; `OVERFLOW`, `BAD_TAG`, `INVALID_ARG`,
+`NOT_FOUND`; output + `out_len` unchanged on error; output is unchanged when
+overflow; no NUL reservation; `cap=0` for a matching key returns `OVERFLOW`;
+`root` works. `SUTS_SLDF_KEYBOARD_MAX_*`. Shipped `root` `standard` has base + shift
+letters + digits + shifted digit punctuation + `space`, not physical QWERTY
+geometry + not full keyboard. Tests include `en` inheritance, shift + base
+letters + digits + punctuation + space, invalid + overflow + registry order.
+
+**CLDR Keyboards boundary.** SLDF `keymap` syntax is **not** CLDR Keyboard 3.0
+XML. No upstream converter; no importing `keyboards/3.0`, `keys`, `key`
+elements, `display`, `names`, `settings`, `version`, `locales`, `conformsTo`,
+`draft`, `references`, `keyboard` attrs + metadata, CLDR `<layers>`, `<layer
+id>`, `<row>`, `<key id>`, `<key ... output>`, key IDs inheritance, `<import>`,
+`<localeName>`, `<version>`, `<generation>`, `<info>`, `<names>`, `<name>`.
+No transforms (`<transforms>`, `<transform>`, `<transformGroup>`, `<reorder>`,
+`<backspace>`, `<string>`, `<marker>`, `<emit>`, `<set>`, `<unset>`, `<if>`,
+`<then>`, `<else>`, `<choice>`, `<checkpoint>`, `<reset>`, `<bksp>`),
+context/before/after, `from`, `to`, `longPress`, `multiTap`, `sticky`,
+`switch`, `gap`, `width`, `hint`, `label`, `shift`, `caps`, `alt`, `ctrl`,
+`command`, `option`, `super`, `meta`, modifier masks, `@` UnicodeSet key IDs,
+marker substitution, variable store, initial/final context, composition,
+decomposition, reordering, caret/backspace semantics, OS/IME integration,
+French + other shipped CLDR keyboards + complete locale coverage, raw CLDR
+`↑↑↑`, `inherit`, `alias`, or full CLDR Part 7. **No full CLDR Keyboards
+conformance.**
+
+**SuperUnicode boundary.** Unicode XML output is widened into `sucs_ex_char_t`;
+SuperUnicode-only output requires generated `sucs_ex_char_t` data not available
+through UTF-8 CLDR. No Unicode shaping substitution beyond key output.
+
+**Remaining implementation.** Convert upstream CLDR keyboards into SLDF keyboard
+records; implement full layer + modifier resolution, transforms, reordering,
+backspace, markers, keyboard inheritance aliases + physical/virtual key models,
+OS event adaptation, generated overlays + conformance test vectors. Phase 6
+Supplemental does not provide keyboard supplemental matching. Phase 8 + Phase 9
+remain separate.
 
 ---
 

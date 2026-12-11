@@ -1,0 +1,117 @@
+/* SUTS-003 Phase 7 Keyboards tests. */
+#include "suts/suts_sldf_keyboards.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static void expect_key(const char *locale, const char *kb, const char *layer,
+                       const char *key, sucs_ex_char_t want) {
+  sucs_ex_char_t out[8];
+  size_t n = 99u;
+  memset(out, 0, sizeof(out));
+  assert(sldf_keyboard_press(locale, kb, layer, key, out, 8u, &n) ==
+         SUTS_SLDF_OK);
+  assert(n == 1u);
+  assert(out[0] == want);
+}
+static void reject(const char *tag, const char *kb, const char *layer,
+                   const char *key, suts_sldf_status_t st) {
+  sucs_ex_char_t out[8];
+  size_t n = 0u;
+  assert(sldf_keyboard_press(tag, kb, layer, key, out, 8u, &n) == st);
+}
+
+static int mapping_cmp(const sldf_keyboard_mapping_t *a,
+                       const sldf_keyboard_mapping_t *b) {
+  int t = strcmp(a->tag, b->tag);
+  if (t)
+    return t;
+  t = strcmp(a->keyboard, b->keyboard);
+  if (t)
+    return t;
+  t = strcmp(a->layer, b->layer);
+  if (t)
+    return t;
+  return strcmp(a->key, b->key);
+}
+
+int main(void) {
+  size_t i;
+  const sldf_keyboard_record_t *record;
+  const sldf_keyboard_mapping_t *prev;
+  const sldf_keyboard_mapping_t *cur;
+
+  assert(strcmp(sldf_keyboards_version_string(), "1.0.0") == 0);
+  assert(strcmp(sldf_keyboards_schema_version(), "1.0") == 0);
+  assert(sldf_keyboards_data_version()[0] != '\0');
+  assert(sldf_keyboard_registry_count() == 1u);
+  assert(sldf_keyboard_mapping_count() == 74u);
+  assert(sldf_keyboard_record_at(0) != NULL);
+  assert(sldf_keyboard_record_at(1u) == NULL);
+  assert(sldf_keyboard_mapping_at(0) != NULL);
+  assert(sldf_keyboard_mapping_at(sldf_keyboard_mapping_count()) == NULL);
+  assert(sldf_keyboard_registry_validate() == SUTS_SLDF_OK);
+
+  record = sldf_keyboard_record_exact("root", "standard");
+  assert(record != NULL && strcmp(record->tag, "root") == 0);
+  assert(sldf_keyboard_record_exact("root", "other") == NULL);
+  record = sldf_keyboard_record("en-US", NULL);
+  assert(record != NULL && strcmp(record->tag, "root") == 0);
+
+  prev = sldf_keyboard_mapping_at(0);
+  for (i = 1u; i < sldf_keyboard_mapping_count(); i++) {
+    cur = sldf_keyboard_mapping_at(i);
+    assert(mapping_cmp(prev, cur) < 0);
+    prev = cur;
+  }
+  cur = sldf_keyboard_mapping_exact("root", "standard", "base", "a");
+  assert(cur != NULL && cur->output_length == 1u &&
+         cur->output[0] == (sucs_ex_char_t)'a');
+  assert(sldf_keyboard_mapping_exact("root", "standard", "base",
+                                     "no-such-key") == NULL);
+
+  expect_key("en", NULL, NULL, "a", (sucs_ex_char_t)'a');
+  expect_key("en-US", "standard", "base", "z", (sucs_ex_char_t)'z');
+  expect_key("EN_US", "standard", "shift", "a", (sucs_ex_char_t)'A');
+  expect_key("en", "standard", "shift", "1", (sucs_ex_char_t)'!');
+  expect_key("root", "standard", "shift", "0", (sucs_ex_char_t)')');
+  expect_key("root", "standard", "base", "space", (sucs_ex_char_t)' ');
+  expect_key("root", "standard", "shift", "space", (sucs_ex_char_t)' ');
+  expect_key("root", "standard", "base", "0", (sucs_ex_char_t)'0');
+
+  reject("root", "standard", "base", "no-such-key", SUTS_SLDF_NOT_FOUND);
+  reject("root", "no-such-keyboard", "base", "a", SUTS_SLDF_NOT_FOUND);
+  reject("root", "standard", "no-such-layer", "a", SUTS_SLDF_NOT_FOUND);
+  reject("", "standard", "base", "a", SUTS_SLDF_ERR_BAD_TAG);
+  reject("not a tag", "standard", "base", "a", SUTS_SLDF_ERR_BAD_TAG);
+  reject("en--US", "standard", "base", "a", SUTS_SLDF_ERR_BAD_TAG);
+
+  assert(sldf_keyboard_press(NULL, NULL, NULL, "a", (sucs_ex_char_t[8]){0}, 8u,
+                             &(size_t){0}) == SUTS_SLDF_ERR_INVALID_ARG);
+  assert(sldf_keyboard_press("root", NULL, NULL, NULL, (sucs_ex_char_t[8]){0},
+                             8u, &(size_t){0}) == SUTS_SLDF_ERR_INVALID_ARG);
+  assert(sldf_keyboard_press("root", NULL, NULL, "a", NULL, 8u, &(size_t){0}) ==
+         SUTS_SLDF_ERR_INVALID_ARG);
+  assert(sldf_keyboard_press("root", NULL, NULL, "a", (sucs_ex_char_t[8]){0},
+                             8u, NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+  assert(sldf_keyboard_press("root", NULL, NULL, "", (sucs_ex_char_t[8]){0}, 8u,
+                             &(size_t){0}) == SUTS_SLDF_ERR_BAD_TAG);
+
+  /* `a` needs one output unit; no NUL is reserved. Extra output units are
+   * untouched. */
+  {
+    sucs_ex_char_t out[2];
+    size_t n = 0u;
+    out[0] = out[1] = (sucs_ex_char_t)'X';
+    assert(sldf_keyboard_press("root", NULL, NULL, "a", out, 1u, &n) ==
+           SUTS_SLDF_OK);
+    assert(out[0] == (sucs_ex_char_t)'a' && out[1] == (sucs_ex_char_t)'X');
+    out[0] = (sucs_ex_char_t)'X';
+    assert(sldf_keyboard_press("root", NULL, NULL, "a", out, 0u, &n) ==
+           SUTS_SLDF_ERR_OVERFLOW);
+    assert(out[0] == (sucs_ex_char_t)'X');
+  }
+
+  printf("All SUTS-003 Phase 7 Keyboards tests passed.\n");
+  return 0;
+}
