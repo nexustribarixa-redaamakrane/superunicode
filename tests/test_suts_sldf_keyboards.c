@@ -44,10 +44,13 @@ int main(void) {
   assert(strcmp(sldf_keyboards_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_keyboards_schema_version(), "1.0") == 0);
   assert(sldf_keyboards_data_version()[0] != '\0');
-  assert(sldf_keyboard_registry_count() == 1u);
-  assert(sldf_keyboard_mapping_count() == 74u);
-  assert(sldf_keyboard_record_at(0) != NULL);
-  assert(sldf_keyboard_record_at(1u) == NULL);
+  assert(sldf_keyboard_registry_count() == 2u);
+  assert(sldf_keyboard_mapping_count() == 78u);
+  assert(sldf_keyboard_record_at(0) != NULL &&
+         strcmp(sldf_keyboard_record_at(0)->tag, "de") == 0);
+  assert(sldf_keyboard_record_at(1u) != NULL &&
+         strcmp(sldf_keyboard_record_at(1u)->tag, "root") == 0);
+  assert(sldf_keyboard_record_at(2u) == NULL);
   assert(sldf_keyboard_mapping_at(0) != NULL);
   assert(sldf_keyboard_mapping_at(sldf_keyboard_mapping_count()) == NULL);
   assert(sldf_keyboard_registry_validate() == SUTS_SLDF_OK);
@@ -70,6 +73,13 @@ int main(void) {
   assert(sldf_keyboard_mapping_exact("root", "standard", "base",
                                      "no-such-key") == NULL);
 
+  /* German QWERTZ sparse override + per-mapping Core inheritance. */
+  expect_key("de", "standard", "base", "y", (sucs_ex_char_t)'z');
+  expect_key("de", "standard", "base", "z", (sucs_ex_char_t)'y');
+  expect_key("de", "standard", "shift", "y", (sucs_ex_char_t)'Z');
+  expect_key("de", "standard", "shift", "z", (sucs_ex_char_t)'Y');
+  expect_key("de-AT", "standard", "base", "y", (sucs_ex_char_t)'z');
+  expect_key("de", "standard", "base", "a", (sucs_ex_char_t)'a'); /* root fallback per mapping */
   expect_key("en", NULL, NULL, "a", (sucs_ex_char_t)'a');
   expect_key("en-US", "standard", "base", "z", (sucs_ex_char_t)'z');
   expect_key("EN_US", "standard", "shift", "a", (sucs_ex_char_t)'A');

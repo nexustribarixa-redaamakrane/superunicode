@@ -1494,9 +1494,11 @@ requires `cap >= output_length`; `OVERFLOW`, `BAD_TAG`, `INVALID_ARG`,
 `NOT_FOUND`; output + `out_len` unchanged on error; output is unchanged when
 overflow; no NUL reservation; `cap=0` for a matching key returns `OVERFLOW`;
 `root` works. `SUTS_SLDF_KEYBOARD_MAX_*`. Shipped `root` `standard` has base + shift
-letters + digits + shifted digit punctuation + `space`, not physical QWERTY
-geometry + not full keyboard. Tests include `en` inheritance, shift + base
-letters + digits + punctuation + space, invalid + overflow + registry order.
+letters + digits + shifted digit punctuation + `space`; shipped sparse `de`
+QWERTZ override swaps `y`/`z` in base + shift, with all other mappings inherited
+per-mapping from root. Not physical QWERTY geometry + not full keyboard. Tests
+include `en`/`de`/`de-AT` inheritance, shift + base letters + digits +
+punctuation + space, invalid + overflow + registry order.
 
 **CLDR Keyboards boundary.** SLDF `keymap` syntax is **not** CLDR Keyboard 3.0
 XML. No upstream converter; no importing `keyboards/3.0`, `keys`, `key`

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- German QWERTZ sparse override: only y/z differ from root standard. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:keyboards:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="de">
+    <keyboard id="standard">
+      <mapping layer="base" key="y" output="z"/>
+      <mapping layer="base" key="z" output="y"/>
+      <mapping layer="shift" key="y" output="Z"/>
+      <mapping layer="shift" key="z" output="Y"/>
+    </keyboard>
+  </locale>
+</sldf-dataset>
