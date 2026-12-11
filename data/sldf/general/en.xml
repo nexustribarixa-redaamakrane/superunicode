@@ -46,6 +46,7 @@
       <territory code="IN" name="India"/>
       <territory code="TH" name="Thailand"/>
       <variant code="1901" name="Traditional German orthography"/>
+      <variant code="posix" name="POSIX"/>
     </names>
     <layout text-direction="ltr" orientation="horizontal"/>
     <measurement system="us"/>

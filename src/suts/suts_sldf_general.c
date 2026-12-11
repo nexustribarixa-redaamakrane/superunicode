@@ -669,6 +669,30 @@ static int gen_apply2(const char* pattern, const char* a, const char* b,
     return 1;
 }
 
+static int gen_apply_variants(const char* base, const sldf_locale_id_t* id,
+                              const char* display_locale, char* out, size_t cap)
+{
+    const char* pattern = sldf_general_variant_pattern(display_locale);
+    char cur[512];
+    char next[512];
+    size_t k;
+    int applied = 0;
+    if (!base || !id || !out || cap == 0u) return 0;
+    if (!pattern) return gen_copy(out,cap,base);
+    cur[0] = '\0'; next[0] = '\0';
+    for (k=0u;k<id->variant_count;k++){
+        const char* vname=sldf_general_display_name(
+            display_locale, SUTS_SLDF_GENERAL_NAME_VARIANT, id->variants[k]);
+        if (vname){
+            const char* input=applied?cur:base;
+            if(!gen_apply2(pattern,input,vname,next,sizeof(next)))return 0;
+            if(!gen_copy(cur,sizeof(cur),next))return 0;
+            applied=1;
+        }
+    }
+    return gen_copy(out,cap,applied?cur:base);
+}
+
 suts_sldf_status_t sldf_general_format_locale(
     const char* display_locale, const char* target_locale,
     char* out, size_t cap)
@@ -735,48 +759,20 @@ suts_sldf_status_t sldf_general_format_locale(
     }
 
     if (secondary) {
-        const char* vname = NULL;
-        const char* vpattern = NULL;
-        char base_buf[256];
-
+        char base_buf[512];
         pattern = sldf_general_locale_pattern(display_locale);
         if (!pattern)
             return SUTS_SLDF_NOT_FOUND;
-        if (id.variant_count > 0u) {
-            vname = sldf_general_display_name(
-                display_locale, SUTS_SLDF_GENERAL_NAME_VARIANT,
-                id.variants[0]);
-            if (vname)
-                vpattern = sldf_general_variant_pattern(display_locale);
-        }
-        if (vname && vpattern) {
-            if (!gen_apply2(pattern, lang, secondary, base_buf,
-                            sizeof(base_buf)))
-                return SUTS_SLDF_ERR_OVERFLOW;
-            if (!gen_apply2(vpattern, base_buf, vname, out, cap))
-                return SUTS_SLDF_ERR_OVERFLOW;
-            return SUTS_SLDF_OK;
-        }
-        if (!gen_apply2(pattern, lang, secondary, out, cap))
+        if (!gen_apply2(pattern, lang, secondary, base_buf, sizeof(base_buf)))
+            return SUTS_SLDF_ERR_OVERFLOW;
+        if (!gen_apply_variants(base_buf, &id, display_locale, out, cap))
             return SUTS_SLDF_ERR_OVERFLOW;
         return SUTS_SLDF_OK;
     }
 
-    if (id.variant_count > 0u) {
-        const char* vname = sldf_general_display_name(
-            display_locale, SUTS_SLDF_GENERAL_NAME_VARIANT, id.variants[0]);
-        if (vname) {
-            pattern = sldf_general_variant_pattern(display_locale);
-            if (pattern) {
-                if (!gen_apply2(pattern, lang, vname, out, cap))
-                    return SUTS_SLDF_ERR_OVERFLOW;
-                return SUTS_SLDF_OK;
-            }
-        }
-    }
-
-    return gen_copy(out, cap, lang) ? SUTS_SLDF_OK
-                                    : SUTS_SLDF_ERR_OVERFLOW;
+    if (!gen_apply_variants(lang, &id, display_locale, out, cap))
+        return SUTS_SLDF_ERR_OVERFLOW;
+    return SUTS_SLDF_OK;
 }
 
 /* ── List joining ──────────────────────────────────────────────────── */

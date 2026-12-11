@@ -930,9 +930,9 @@ NULL means no inherited entry.
   selection, and does not run CLDR conformance tests.
 - **Known limitations.** Data shipped is small (root + English + `en-US` +
   German + French + Japanese + Arabic + Hebrew + Chinese; names and samples
-  are illustrative, not full CLDR coverage); `format_locale` uses only the
-  first variant; `format_locale` falls back silently when no display name
-  exists for a component rather than synthesizing one; list output returns
+  are illustrative, not full CLDR coverage); `sldf_general_format_locale`
+  renders all generated variants in canonical order; components with no
+  generated display name are omitted rather than synthesized; list output returns
   `OVERFLOW` when `cap` is too small; `gen_stage_len` sizes patterns but the
   emitted value must still fit `cap`. Unknown `display_locale` yields
   `NOT_FOUND`; malformed `target_locale` yields `BAD_TAG`. Strings are UTF-8

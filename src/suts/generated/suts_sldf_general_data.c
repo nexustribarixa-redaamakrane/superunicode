@@ -125,6 +125,7 @@ static const sldf_general_name_t sldf_general_territory_2[] = {
 
 static const sldf_general_name_t sldf_general_variant_2[] = {
     { "1901", "Traditional German orthography" },
+    { "posix", "POSIX" },
 };
 
 static const sucs_ex_char_t sldf_general_cp_2_0[] = {
@@ -377,7 +378,7 @@ static const sldf_general_record_t sldf_general_records[] = {
         .languages = sldf_general_lang_2, .language_count = 14u,
         .scripts = sldf_general_script_2, .script_count = 9u,
         .territories = sldf_general_territory_2, .territory_count = 14u,
-        .variants = sldf_general_variant_2, .variant_count = 1u,
+        .variants = sldf_general_variant_2, .variant_count = 2u,
         .has_direction = 1u, .direction = 0u,
         .has_orientation = 1u, .orientation = 0u,
         .has_measurement = 1u, .measurement = 1u,

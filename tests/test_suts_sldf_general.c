@@ -119,13 +119,17 @@ static void test_format_locale(void)
            SUTS_SLDF_OK);
     assert(strcmp(buf, "Deutsch (Deutschland) (Alte deutsche Rechtschreibung)")
            == 0);
+    assert(sldf_general_format_locale("en", "de-DE-1901-posix", buf,
+                                      sizeof(buf)) == SUTS_SLDF_OK);
+    assert(strcmp(buf, "German (Germany) (Traditional German orthography) "
+                       "(POSIX)") == 0);
 
     assert(sldf_general_format_locale("en", "de-DE", buf, 4u) ==
            SUTS_SLDF_ERR_OVERFLOW);
     assert(sldf_general_format_locale(NULL, "de-DE", buf, sizeof(buf)) ==
            SUTS_SLDF_ERR_INVALID_ARG);
     assert(sldf_general_format_locale("en", "en_US", buf, sizeof(buf)) ==
-           SUTS_SLDF_ERR_BAD_TAG);
+           SUTS_SLDF_OK);
     assert(sldf_general_format_locale("zz", "de-DE", buf, sizeof(buf)) ==
            SUTS_SLDF_NOT_FOUND);
     printf("[PASS] test_format_locale\n");
