@@ -28,6 +28,8 @@ if person_names is not None:
         pattern = node.find("namePattern")
         if pattern is None or pattern.text is None:
             continue
+        if "↑↑↑" in pattern.text:
+            continue  # unresolved CLDR inheritance/alias marker; do not leak
         required = ("order", "length", "usage", "formality")
         if any(not node.attrib.get(key) for key in required):
             continue

@@ -90,7 +90,7 @@ int main(void) {
   assert(strcmp(sldf_person_names_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_person_names_schema_version(), "1.0") == 0);
   assert(sldf_person_names_data_version()[0]);
-  assert(sldf_person_name_registry_count() == 38u);
+  assert(sldf_person_name_registry_count() == 62u);
   assert(sldf_person_name_record_at(0) != NULL);
   assert(sldf_person_name_record_at(sldf_person_name_registry_count()) == NULL);
   assert(sldf_person_name_registry_validate() == SUTS_SLDF_OK);
@@ -130,6 +130,23 @@ int main(void) {
   format_expect("en", &f, SLDF_PERSON_ORDER_SURNAME_FIRST,
                 SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
                 SLDF_PERSON_FORMALITY_INFORMAL, "Smith Bob");
+  /* Converted CLDR ja surname-first patterns. */
+  format_expect("ja", &f, SLDF_PERSON_ORDER_SURNAME_FIRST,
+                SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_REFERRING,
+                SLDF_PERSON_FORMALITY_FORMAL, "Smith James RobertDr.");
+  format_expect("ja", &f, SLDF_PERSON_ORDER_SURNAME_FIRST,
+                SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_ADDRESSING,
+                SLDF_PERSON_FORMALITY_FORMAL, "Smith RobertDr.");
+  format_expect("ja", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_SHORT, SLDF_PERSON_USAGE_ADDRESSING,
+                SLDF_PERSON_FORMALITY_FORMAL, "SmithDr.");
+  format_expect("ja", &f, SLDF_PERSON_ORDER_SURNAME_FIRST,
+                SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_MONOGRAM,
+                SLDF_PERSON_FORMALITY_FORMAL, "R");
+  assert(sldf_person_name_record_exact(
+             "ja", SLDF_PERSON_ORDER_SURNAME_FIRST, SLDF_PERSON_LENGTH_LONG,
+             SLDF_PERSON_USAGE_REFERRING, SLDF_PERSON_FORMALITY_FORMAL) !=
+         NULL);
   format_expect("root", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
                 SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
                 SLDF_PERSON_FORMALITY_FORMAL, "Robert Smith");

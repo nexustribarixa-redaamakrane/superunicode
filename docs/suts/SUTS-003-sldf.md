@@ -138,7 +138,7 @@ locale + keyboard inheritance, base + shift layer key output in SuperUnicode,
 canonicalization, registry validation, + deterministic C emission. Full CLDR
 Keyboards coverage + runtime input semantics are not claimed.
 
-Phase 8 (Person Names, §17) adds generated CLDR `en` + root name patterns,
+Phase 8 (Person Names, §17) adds generated CLDR `en` + `ja` + root name patterns,
 `givenFirst` / `surnameFirst`, `long` / `medium` / `short`, `referring` /
 `addressing` / `monogram`, `formal` / `informal`, Core-parent inheritance,
 supported field + modifier rendering in `sucs_ex_char_t`, XML + XSD + converter
@@ -1552,11 +1552,15 @@ version mismatch rejected. Required record attributes are `order`, `length`,
 empty. Patterns are emitted as immutable read-only C strings; generated records
 sorted by `tag,order,length,usage,formality`; `--check`; no runtime XML/files/
 heap. Shipped data: converted real CLDR `en` `personNames` `namePattern`s for
-supported keys (36 records; `order="sorting"` + `<alias>` skipped) + root
-fallback records (2). Converter `tools/cldr_person_names_import.py` reads
-upstream CLDR `common/main`, `CLDR_MAIN`, `CLDR_LOCALE`, `SLDF_PERSON_NAMES_OUT`;
-it filters to supported order + converted patterns. No Unicode case mapping
-added.
+supported keys (36 records; `order="sorting"` + `<alias>` skipped), converted
+CLDR `ja` patterns for supported keys (24 records; `↑↑↑` inheritance patterns
+skipped so markers never leak) + root fallback records (2). Converter
+`tools/cldr_person_names_import.py` reads upstream CLDR `common/main`,
+`CLDR_MAIN`, `CLDR_LOCALE`, `SLDF_PERSON_NAMES_OUT`; it filters to supported
+order + converted patterns and skips unresolved `↑↑↑` patterns. Ja keys whose
+CLDR pattern was an inheritance marker fall back per-key through Core parents
+to root records only where a root record for that exact key exists; otherwise
+`NOT_FOUND`. No Unicode case mapping added.
 
 **Registry + matching.** `sldf_person_names_version_string`,
 `sldf_person_names_data_version`, `sldf_person_names_schema_version`,
@@ -1608,9 +1612,9 @@ universal modifiers; support is per explicitly listed token. No CLDR PersonNames
 `<alias>`, `sorting`, `givenFirstOnly`, `surnameFirstOnly`, `monogramOnly`;
 no full CLDR PersonName object variants, locale-specific spacing + punctuation,
 surname-prefix/core auto-detection, `surname-prefix` + `surname-core` +
-`surname` recomposition beyond `surname` output. No `personNames` data for other
-locales, full CLDR inventory + coverage, CLDR conformance tests + full CLDR
-Part 8. No Phase 9 MessageFormat integration.
+`surname` recomposition beyond `surname` output. No `personNames` data for
+locales other than `en`/`ja`/root, no full CLDR inventory + coverage, no CLDR
+conformance tests + no full CLDR Part 8. No Phase 9 MessageFormat integration.
 
 **Tests.** `tests/test_suts_sldf_person_names.c`; rejection `duplicate_person_name`,
 `bad_namespace`, `missing_pattern_value`, `missing_formality`. Tests cover

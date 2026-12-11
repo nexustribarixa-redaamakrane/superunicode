@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from Unicode CLDR ja personNames; Unicode License v3. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:person-names:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="ja">
+    <person-name order="givenFirst" length="long" usage="referring" formality="formal">
+      <pattern value="{given} {given2} {surname} {generation}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="referring" formality="informal">
+      <pattern value="{given-informal} {surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="addressing" formality="informal">
+      <pattern value="{given-informal} {surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="monogram" formality="formal">
+      <pattern value="{given-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="referring" formality="informal">
+      <pattern value="{given-informal} {surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="addressing" formality="formal">
+      <pattern value="{given} {surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="addressing" formality="informal">
+      <pattern value="{given-informal} {surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="referring" formality="formal">
+      <pattern value="{given} {surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="referring" formality="informal">
+      <pattern value="{given-informal} {surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="addressing" formality="formal">
+      <pattern value="{surname}{title}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="addressing" formality="informal">
+      <pattern value="{given-informal}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="referring" formality="formal">
+      <pattern value="{surname} {given2} {given}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="referring" formality="informal">
+      <pattern value="{surname} {given-informal}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="addressing" formality="formal">
+      <pattern value="{surname} {given}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="addressing" formality="informal">
+      <pattern value="{surname} {given-informal}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="monogram" formality="formal">
+      <pattern value="{given-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="referring" formality="formal">
+      <pattern value="{surname} {given}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="referring" formality="informal">
+      <pattern value="{surname} {given-informal}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="addressing" formality="formal">
+      <pattern value="{surname} {given}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="addressing" formality="informal">
+      <pattern value="{surname} {given-informal}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="referring" formality="formal">
+      <pattern value="{surname} {given}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="referring" formality="informal">
+      <pattern value="{surname} {given-informal}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="addressing" formality="formal">
+      <pattern value="{surname}{title}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="addressing" formality="informal">
+      <pattern value="{given-informal}{title}"/>
+    </person-name>
+  </locale>
+</sldf-dataset>
