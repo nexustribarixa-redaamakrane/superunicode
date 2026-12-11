@@ -4,7 +4,7 @@
 **Status:** Draft — Authoring
 **Scope:** Modular Technical Specification (locale data & formatting)
 **Applies To:** Base SUCS (Unicode Bridge, SCP, Native), ExtSUCS (unbounded arbitrary-precision plane), RCCR language and script subtags, the RNUR neography registry, SUCD property tables, SDF directional scopes, SUCA collation, the Native Math ExtSUCS space, system loggers, terminal drivers, the OpenWindows microkernel and shell
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-11
 
 ---
 
@@ -44,35 +44,60 @@ fixed memory offset. Lookup is a single probe of a fixed-size open-addressing
 index built once over a static array, so a resolve performs a bounded number of
 integer operations with no call to a general allocator.
 
-### 1.2 Relationship to UTS #35 LDML
+### 1.2 Relationship to UTS #35 LDML: CLDR analog over SuperUnicode
 
-SLDF solves the same problem as UTS #35 *Unicode Locale Data Markup Language*
-(LDML): describing locale-specific formatting. It is deliberately **not** an
-LDML analog, because the two systems differ in three structural ways:
+**SLDF is a CLDR/LDML analog for SuperUnicode, not a Unicode-only CLDR port.**
+It preserves CLDR's locale-data model: XML authoring, sparse per-locale data,
+root + per-locale inheritance, aliases, canonical identifiers, `format` /
+`stand-alone`, `formatLength`, symbols, patterns, number systems, calendar data,
+collation options + rules, supplemental `likelySubtags`, context variants,
+language + script + territory identification, and rendering conventions, as each
+phase supplies them. SuperUnicode implementations replace Unicode-specific
+components rather than changing the intended data model:
 
-1. **Text-based markup vs. compiled binary structures.** LDML is an XML markup
-   language. Interpreting a rule requires a text parser, a document or tree
-   traversal, and dynamic string manipulation. A kernel primitive cannot afford
-   a markup parser at run time. SLDF keeps XML strictly on the build host: the
-   Phase 1 Core datasets under `data/sldf/` are compiled offline by
-   `sldf-xmlc` into byte-aligned, statically-linked C structures
-   (`sldf_numeric_format_t`, `sldf_temporal_format_t`, `sldf_locale_t`,
-   `sldf_locale_record_t`) that sit directly in read-only memory. The runtime
-   never parses XML, never opens a file, and never loads data dynamically.
-2. **Heap allocation vs. zero allocation.** LDML relies on dynamic memory
-   allocation to build formatting patterns, fallback chains, and localized
-   string caches on the fly. OpenWindows enforces a strict zero-allocation
-   mandate for core kernel subsystems. SLDF achieves O(1) lookup through
-   fixed-size, static tables without ever touching a heap.
-3. **User-space vs. kernel-primitive scope.** LDML is designed for high-level
-   user-space application runtimes, text editors, and web browsers to format
-   user-facing text. SLDF is a low-level kernel primitive: it gives the
-   OpenWindows microkernel, system loggers, and terminal drivers immediate
-   access to deterministic number, date, and collation rules without depending
-   on external libraries or user-space services.
+1. **SuperUnicode rendering + character types.** SuperUnicode scalar/string
+   domains (SUCS SCP / Native / ExtSUCS), `sucs_ex_char_t`, SUTF/SUTR conversion,
+   and SuperUnicode digits/symbols are used where Unicode rendering would be
+   used; no Unicode-only output type is required. Per-module APIs state whether
+   generated read-only metadata or rendered output uses `sucs_ex_char_t`, UTF-8
+   display strings, or another SuperUnicode representation.
+2. **SuperUnicode properties + shaping.** **SUCD** property tables, SuperUnicode
+   case/segmentation/directional services, **SDF** directional scopes, and other
+   SuperUnicode services replace Unicode property tables + Unicode shaping
+   services where required. UnicodeSet syntax is accepted only in phases/modules
+   that explicitly implement it; it is not silently narrowed to Unicode.
+3. **SUCA collation.** Phase 5 uses **SUTS-001 SUCA**, SuperUnicode's collation
+   engine, instead of Unicode collation / ICU collation. SLDF supplies generated
+   inherited collation options + rules; raw CLDR collation syntax is evaluated
+   only when the corresponding SUCA overlay conversion exists.
+4. **RCCR + RNUR identity.** **RCCR** (Reddit Conlang Code Registry) language /
+   script subtags + **RNUR** (RNUR neography registry) replace Unicode-only
+   language/script provisioning where SuperUnicode extensions are needed. SLDF
+   Core canonicalization + matching preserve standard CLDR-shaped tags for
+   CLDR data while permitting SuperUnicode registry-backed identity. No private
+   codepoint allocation or Unicode property inheritance is implicit.
+5. **SuperUnicode locale + numbering.** Locale rendering uses SuperUnicode
+   numbering-system digits + symbols, SuperUnicode separators, and SuperUnicode
+   numeric `sucs_ex_char_t` output; no binary floating-point substitution is
+   introduced merely to mimic Unicode/CLDR.
 
-Where this document shares vocabulary with LDML (decimal separator, currency
-position, date order), the requirements are normative for SLDF only.
+**Structural delivery differences from LDML.** LDML normally relies on runtime
+resource-bundle parsers, dynamic pattern construction, heap-resident object
+trees, locale caches, and user-space application runtimes. SLDF instead keeps
+XML strictly on the build host; `sldf-xmlc` emits byte-aligned, statically
+linked immutable C structures + generated indices in read-only memory. Runtime
+is freestanding C99, zero-allocation, deterministic, no XML/file/dynamic data
+loading, O(1) where generated indexing permits, bounded O(log N) where generated
+sorted tables permit. Scope is kernel + system-locale primitives, not exclusion
+from the CLDR analogy. Full CLDR conformance is **not** claimed until all
+specified behaviors are implemented + tested; per-phase boundaries list what is
+completed, partial, unsupported, deferred, or known-limited.
+
+Where this document shares vocabulary with LDML/CLDR (decimal separator,
+currency position, date order, likely subtags, calendar names, collation
+strength, message formats, person names), requirements are normative for SLDF
+only insofar as implemented; SuperUnicode replacement does not change CLDR
+semantics unless a phase explicitly says so.
 
 Phase 1 (Core, §10) adds a compiled locale-identity layer — canonical
 identifiers, metadata, aliases, inheritance, matching, and registration — while
