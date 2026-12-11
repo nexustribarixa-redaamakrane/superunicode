@@ -420,15 +420,32 @@ suts_sldf_status_t sldf_locale_canonicalize(const char* tag,
 {
     sldf_locale_id_t id;
     char tmp[SLDF_CORE_TAG_BUF];
+    char normalized[SLDF_CORE_TAG_BUF];
     suts_sldf_status_t st;
     const sldf_locale_record_t* rec;
+    size_t k = 0u;
 
     if (!tag || !out)
         return SUTS_SLDF_ERR_INVALID_ARG;
     if (cap == 0u)
         return SUTS_SLDF_ERR_OVERFLOW;
+    if (!tag[0])
+        return SUTS_SLDF_ERR_BAD_TAG;
+    if (!core_ieq_ascii(tag, "root")) {
+        /* CLDR permits `_`; canonical SLDF uses `-`. `sldf_locale_id_parse`
+         * remains strict; normalization happens at this canonical boundary. */
+        while (tag[k]) {
+            if (k + 1u >= sizeof(normalized))
+                return SUTS_SLDF_ERR_BAD_TAG;
+            normalized[k] = (tag[k] == '_') ? '-' : tag[k];
+            k++;
+        }
+    } else {
+        normalized[k++] = 'r'; normalized[k++] = 'o'; normalized[k++] = 'o'; normalized[k++] = 't';
+    }
+    normalized[k] = '\0';
 
-    st = core_parse_id(tag, &id);
+    st = core_parse_id(normalized, &id);
     if (st != SUTS_SLDF_OK)
         return st;
     st = sldf_locale_id_format(&id, tmp, sizeof(tmp));
@@ -563,11 +580,13 @@ const sldf_locale_record_t* sldf_locale_best_match(const char* tag)
     int best = -1;
     int best_score = -1;
 
-    if (core_parse_id(tag, &want) != SUTS_SLDF_OK)
+    if (!tag || !tag[0])
+        return NULL;
+    if (sldf_locale_canonicalize(tag, canon, sizeof(canon)) != SUTS_SLDF_OK)
+        return NULL;
+    if (core_parse_id(canon, &want) != SUTS_SLDF_OK)
         return NULL;
     if (!g->records || g->record_count == 0u)
-        return NULL;
-    if (sldf_locale_id_format(&want, canon, sizeof(canon)) != SUTS_SLDF_OK)
         return NULL;
 
     {

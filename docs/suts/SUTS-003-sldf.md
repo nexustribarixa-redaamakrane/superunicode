@@ -462,7 +462,7 @@ The Phase 1 Core API in `suts_sldf_core.h` is additive:
 | `sldf_locale_id_valid(tag)` | validate a BCP 47-style SLDF identifier |
 | `sldf_locale_id_parse(tag, id)` | parse into canonical subtag fields |
 | `sldf_locale_id_format(id, buf, cap)` | format fields deterministically |
-| `sldf_locale_canonicalize(tag, buf, cap)` | canonicalize and resolve aliases |
+| `sldf_locale_canonicalize(tag, buf, cap)` | `_`→`-`, case + component canonicalization + aliases; `sldf_locale_id_parse` itself remains strict |
 | `sldf_locale_parent_tag(tag, buf, cap)` | immediate structural parent |
 | `sldf_locale_registry_count()` | number of compiled Core records |
 | `sldf_locale_record_at(i)` | stable record pointer, sorted by tag |

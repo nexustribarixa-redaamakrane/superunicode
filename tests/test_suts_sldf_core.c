@@ -97,8 +97,8 @@ static void test_canonicalize_and_parents(void)
     assert(strcmp(buf, "he-IL") == 0);
     assert(sldf_locale_canonicalize("xx-YY", buf, sizeof(buf)) == SUTS_SLDF_OK);
     assert(strcmp(buf, "xx-YY") == 0);
-    assert(sldf_locale_canonicalize("EN_US", buf, sizeof(buf)) ==
-           SUTS_SLDF_ERR_BAD_TAG);
+    assert(sldf_locale_canonicalize("EN_US", buf, sizeof(buf)) == SUTS_SLDF_OK);
+    assert(strcmp(buf, "en-US") == 0);
 
     assert(sldf_locale_parent_tag("de-DE-1901", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
@@ -149,7 +149,7 @@ static void test_lookup(void)
     assert(strcmp(sldf_locale_lookup("iw")->tag, "he") == 0);
     assert(strcmp(sldf_locale_lookup("iw-IL")->tag, "he-IL") == 0);
     assert(sldf_locale_lookup("xx-YY") == NULL);
-    assert(sldf_locale_lookup("EN_US") == NULL);
+    assert(sldf_locale_lookup("EN_US") == rec);
     assert(sldf_locale_lookup(NULL) == NULL);
 
     rec = sldf_locale_lookup("root");
@@ -180,7 +180,7 @@ static void test_best_match(void)
     assert(rec != NULL);
     assert(rec->id.is_root == 1u);
 
-    assert(sldf_locale_best_match("EN_US") == NULL);
+    assert(sldf_locale_best_match("EN_US") == sldf_locale_lookup("en-US"));
     printf("[PASS] test_best_match\n");
 }
 
@@ -192,7 +192,7 @@ static void test_match_available(void)
     assert(sldf_locale_match("en-AU", available, 3u) == 2);
     assert(sldf_locale_match("DE-de", available, 3u) == 1);
     assert(sldf_locale_match("ja-JP", available, 3u) == -1);
-    assert(sldf_locale_match("EN_US", available, 3u) == -1);
+    assert(sldf_locale_match("EN_US", available, 3u) == 2); /* `_`, case; en-GB fallback */
     assert(sldf_locale_match("de", NULL, 0u) == -1);
     printf("[PASS] test_match_available\n");
 }
