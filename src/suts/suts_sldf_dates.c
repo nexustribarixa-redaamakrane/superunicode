@@ -502,6 +502,42 @@ uint8_t sldf_dates_iso_weeks_in_year(int32_t year)
     return 52u;
 }
 
+bool sldf_dates_add_days(const sldf_datetime_t* value, int64_t delta_days,
+                         sldf_datetime_t* out)
+{
+    long long base, target, min_day, max_day;
+    unsigned month, day;
+    int32_t year;
+    sldf_datetime_t result;
+    if (!value || !out) return false;
+    if (!sldf_dates_valid(value)) return false;
+    base = dt_days_from_civil(value->year, value->month, value->day);
+    min_day = dt_days_from_civil(INT32_MIN, 1u, 1u);
+    max_day = dt_days_from_civil(INT32_MAX, 12u, 31u);
+    if (delta_days > 0 && delta_days > max_day - base) return false;
+    if (delta_days < 0 && delta_days < min_day - base) return false;
+    target = base + (long long)delta_days;
+    result = *value;
+    dt_civil_from_days(target, &year, &month, &day);
+    result.year = year;
+    result.month = (uint8_t)month;
+    result.day = (uint8_t)day;
+    *out = result;
+    return true;
+}
+
+bool sldf_dates_days_between(const sldf_datetime_t* a,
+                             const sldf_datetime_t* b, int64_t* out_days)
+{
+    long long da, db;
+    if (!a || !b || !out_days) return false;
+    if (!sldf_dates_valid(a) || !sldf_dates_valid(b)) return false;
+    da = dt_days_from_civil(a->year, a->month, a->day);
+    db = dt_days_from_civil(b->year, b->month, b->day);
+    *out_days = (int64_t)(db - da);
+    return true;
+}
+
 /* ── pattern scanner and field rendering ───────────────────────────── */
 
 static int dt_alpha(char c){return (c>='A'&&c<='Z')||(c>='a'&&c<='z');}

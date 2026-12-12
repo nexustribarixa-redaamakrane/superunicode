@@ -112,6 +112,21 @@ int main(void) {
                                     &result) == SUTS_SLDF_OK);
       assert(result < 0);
     }
+    { /* decimal numeric runs: fraction compared with right zero-padding */
+      sucs_ex_char_t d1[4] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'1',
+                              (sucs_ex_char_t)'.', (sucs_ex_char_t)'5'};
+      sucs_ex_char_t d2[5] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'1',
+                              (sucs_ex_char_t)'.', (sucs_ex_char_t)'2',
+                              (sucs_ex_char_t)'5'};
+      assert(sldf_collation_compare("en", "standard", d1, 4u, d2, 5u,
+                                    &result) == SUTS_SLDF_OK);
+      assert(result > 0); /* 1.5 > 1.25 */
+      d2[3] = (sucs_ex_char_t)'0';
+      d2[4] = (sucs_ex_char_t)'5'; /* a1.05 < a1.5 */
+      assert(sldf_collation_compare("en", "standard", d2, 5u, d1, 4u,
+                                    &result) == SUTS_SLDF_OK);
+      assert(result < 0);
+    }
   }
   memset(&key, 0, sizeof(key));
   assert(sldf_collation_key("en", "standard", a, 1u, scratch, 256u, &key) ==

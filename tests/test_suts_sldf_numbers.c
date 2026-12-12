@@ -270,6 +270,33 @@ static void test_errors(void)
     printf("[PASS] test_errors\n");
 }
 
+static void test_rounding(void)
+{
+    sucs_ex_char_t buf[128];
+    /* en decimal pattern max_frac=3: exact-decimal half-even rounding. */
+    assert(sldf_numbers_format_decimal("en", NULL, "1.2344", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.234"));
+    assert(sldf_numbers_format_decimal("en", NULL, "1.2345", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.234")); /* tie: retained 4 is even */
+    assert(sldf_numbers_format_decimal("en", NULL, "1.2355", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.236")); /* tie: retained 5 is odd */
+    assert(sldf_numbers_format_decimal("en", NULL, "1.2349", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.235"));
+    assert(sldf_numbers_format_decimal("en", NULL, "999.9999", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1,000")); /* carry propagates into integer + grouping */
+    /* en currency pattern max_frac=2. */
+    assert(sldf_numbers_format_currency("en", NULL, "12.345", "USD", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "$12.34"));
+    assert(sldf_numbers_format_currency("en", NULL, "12.355", "USD", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "$12.36"));
+    assert(sldf_numbers_format_currency("en", NULL, "999.995", "USD", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "$1,000.00"));
+    /* percent scale interacts with rounding on the scaled value. */
+    assert(sldf_numbers_format_percent("en", NULL, "0.12345", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "12.34%"));
+    printf("[PASS] test_rounding\n");
+}
+
 static void test_special(void)
 {
     sucs_ex_char_t buf[32];
@@ -342,6 +369,7 @@ int main(void)
     test_numbered_system_formatting();
     test_plural();
     test_special();
+    test_rounding();
     test_errors();
     printf("All SUTS-003 Phase 3 Numbers tests passed.\n");
     return 0;

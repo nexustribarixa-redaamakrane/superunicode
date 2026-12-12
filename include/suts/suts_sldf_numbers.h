@@ -196,9 +196,12 @@ const char* sldf_numbers_currency_name(const char* locale, const char* code);
  *
  * `value` is a canonical plain decimal literal: optional `-`/`+`, at least one
  * integer or fractional digit, optional `.`, and ASCII digits. No exponent,
- * locale-specific input digits, NaN, infinity, or rounding is accepted.
- * Precision is preserved; output precision is determined by inherited
- * patterns, not by binary floating point. */
+ * locale-specific input digits, NaN, or infinity literals are accepted here
+ * (see the dedicated special-value APIs). Output precision is determined by
+ * inherited patterns: fractional digits beyond pattern `max_frac` are rounded
+ * half-even on the exact decimal input (no binary floating point), with carry
+ * propagating into the integer part. Other rounding modes/increments are not
+ * implemented. */
 suts_sldf_status_t sldf_numbers_format_decimal(
     const char* locale, const char* number_system, const char* value,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);

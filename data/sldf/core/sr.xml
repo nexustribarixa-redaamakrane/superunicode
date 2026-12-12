@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Serbian. No legacy formatting block is referenced:
+     identity/inheritance only, until a SuperUnicode formatting block exists. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="sr" parent="root">
+    <identity language="sr"/>
+  </locale>
+
+  <locale id="sr-RS" parent="sr">
+    <identity language="sr" territory="RS"/>
+  </locale>
+</sldf-dataset>

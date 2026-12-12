@@ -349,6 +349,34 @@ static const sldf_locale_record_t sldf_core_records[] = {
     },
 
     {
+        .tag = "sr",
+        .parent_tag = "root",
+        .parent = 21,
+        .id = { .language = "sr", .script = "", .territory = "", .variants = {""}, .variant_count = 0u, .is_root = 0u },
+        .status = 0u,
+        .source = 0u,
+        .depth = 1u,
+        .has_formatting = 0u,
+        .formatting_tag = NULL,
+        .aliases = NULL,
+        .alias_count = 0u
+    },
+
+    {
+        .tag = "sr-RS",
+        .parent_tag = "sr",
+        .parent = 24,
+        .id = { .language = "sr", .script = "", .territory = "RS", .variants = {""}, .variant_count = 0u, .is_root = 0u },
+        .status = 0u,
+        .source = 0u,
+        .depth = 2u,
+        .has_formatting = 0u,
+        .formatting_tag = NULL,
+        .aliases = NULL,
+        .alias_count = 0u
+    },
+
+    {
         .tag = "th",
         .parent_tag = "root",
         .parent = 21,
@@ -365,7 +393,7 @@ static const sldf_locale_record_t sldf_core_records[] = {
     {
         .tag = "th-TH",
         .parent_tag = "th",
-        .parent = 24,
+        .parent = 26,
         .id = { .language = "th", .script = "", .territory = "TH", .variants = {""}, .variant_count = 0u, .is_root = 0u },
         .status = 0u,
         .source = 0u,
@@ -393,7 +421,7 @@ static const sldf_locale_record_t sldf_core_records[] = {
     {
         .tag = "zh-CN",
         .parent_tag = "zh",
-        .parent = 26,
+        .parent = 28,
         .id = { .language = "zh", .script = "", .territory = "CN", .variants = {""}, .variant_count = 0u, .is_root = 0u },
         .status = 0u,
         .source = 0u,
@@ -406,11 +434,11 @@ static const sldf_locale_record_t sldf_core_records[] = {
 };
 
 static const uint16_t sldf_core_index[64] = {
-    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 21u, 20u, 0xFFFFu, 0xFFFFu, 11u, 4u, 12u, 
-    5u, 10u, 18u, 0xFFFFu, 15u, 24u, 0xFFFFu, 0xFFFFu, 17u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 
-    0xFFFFu, 0xFFFFu, 13u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 23u, 26u, 22u, 0xFFFFu, 2u, 19u, 
-    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 8u, 7u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 14u, 0xFFFFu, 
-    0xFFFFu, 9u, 0xFFFFu, 27u, 0xFFFFu, 1u, 11u, 0xFFFFu, 25u, 6u, 0u, 3u, 
+    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 21u, 20u, 0xFFFFu, 0xFFFFu, 11u, 4u, 12u,
+    5u, 10u, 18u, 0xFFFFu, 15u, 24u, 26u, 0xFFFFu, 17u, 25u, 0xFFFFu, 0xFFFFu,
+    0xFFFFu, 0xFFFFu, 13u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 23u, 28u, 22u, 0xFFFFu, 2u, 19u,
+    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 8u, 7u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 14u, 0xFFFFu,
+    0xFFFFu, 9u, 0xFFFFu, 29u, 0xFFFFu, 1u, 11u, 0xFFFFu, 27u, 6u, 0u, 3u,
     12u, 16u, 0xFFFFu, 0xFFFFu
 };
 

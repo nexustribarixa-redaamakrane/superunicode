@@ -474,12 +474,6 @@ static char num_iSrc(const num_decimal_t* d, size_t k)
     return k < d->frac_len ? d->frac_digits[k] : '0';
 }
 
-static char num_fSrc(const num_decimal_t* d, size_t j, size_t scale)
-{
-    size_t k = scale + j;
-    return k < d->frac_len ? d->frac_digits[k] : '0';
-}
-
 /* ── Pattern parsing ───────────────────────────────────────────────── */
 
 typedef struct {
@@ -592,6 +586,18 @@ static int num_parse_pattern_prefix(const char* pattern, size_t len,
 
 /* ── Number rendering ──────────────────────────────────────────────── */
 
+static char num_rounded_digit(const num_decimal_t* d, int round_up,
+                              size_t carry_pos, int carry_all, size_t pos)
+{
+    char c;
+    if (!round_up) return num_iSrc(d, pos);
+    if (carry_all) return pos == 0u ? '1' : '0';
+    c = num_iSrc(d, pos);
+    if (pos == carry_pos) return (char)(c + 1);
+    if (pos > carry_pos) return '0';
+    return c;
+}
+
 static int num_emit_number(sucs_ex_char_t* out, size_t cap, size_t* pos,
                            const num_decimal_t* d, const num_pattern_t* pat,
                            size_t scale, sucs_ex_char_t decimal_cp,
@@ -608,55 +614,90 @@ static int num_emit_number(sucs_ex_char_t* out, size_t cap, size_t* pos,
     uint8_t grouping_secondary = pat->grouping_secondary ?
                                  pat->grouping_secondary : grouping_primary;
 
-    for (k = 0u; k < iSrcLen; k++) {
-        if (num_iSrc(d, k) != '0') { iSrcStart = k; break; }
-    }
-    if (iSrcStart != iSrcLen) available_int = iSrcLen - iSrcStart;
-    render_int_len = available_int;
-    if (render_int_len < pat->min_int) render_int_len = pat->min_int;
-    if (render_int_len == 0u) render_int_len = 1u;
-    pad_len = render_int_len - available_int;
-
-    if (grouping_primary == grouping_secondary) {
-        first_boundary = render_int_len % grouping_primary;
-        if (!first_boundary) first_boundary = grouping_primary;
-    } else first_boundary = grouping_primary;
-    if (!grouping || render_int_len <= grouping_primary)
-        first_boundary = render_int_len;
-
-    while (render_pos < render_int_len) {
-        char c = '0';
-        if (render_pos >= pad_len && iSrcStart != iSrcLen)
-            c = num_iSrc(d, iSrcStart + (render_pos - pad_len));
-        if (render_pos > 0u && grouping && render_int_len > grouping_primary) {
-            int separator = 0;
-            if (render_pos == first_boundary) separator = 1;
-            else if (render_pos > first_boundary &&
-                     ((render_pos - first_boundary) % grouping_secondary) == 0u)
-                separator = 1;
-            if (separator) ok &= num_emit(out, cap, pos, group_cp);
+    {
+        size_t frac_avail_pre = d->frac_len > scale ? d->frac_len - scale : 0u;
+        size_t retained_total = iSrcLen + pat->max_frac;
+        int rounding_active = frac_avail_pre > pat->max_frac;
+        int round_up = 0, carry_all = 0;
+        size_t carry_pos = 0u, effective_int_len = iSrcLen, p;
+        if (rounding_active) {
+            size_t disc = retained_total;
+            char first = num_iSrc(d, disc);
+            if (first > '5') {
+                round_up = 1;
+            } else if (first == '5') {
+                int any_nonzero = 0;
+                for (p = disc + 1u; p < d->int_len + d->frac_len; p++) {
+                    if (num_iSrc(d, p) != '0') { any_nonzero = 1; break; }
+                }
+                if (any_nonzero) {
+                    round_up = 1;
+                } else {
+                    char last = retained_total > 0u ? num_iSrc(d, retained_total - 1u) : '0';
+                    if (((last - '0') & 1) != 0) round_up = 1;
+                }
+            }
+            if (round_up) {
+                int found = 0;
+                for (p = retained_total; p > 0u; p--) {
+                    if (num_iSrc(d, p - 1u) != '9') { carry_pos = p - 1u; found = 1; break; }
+                }
+                if (!found) { carry_all = 1; effective_int_len = iSrcLen + 1u; }
+            }
         }
-        {
-            int digit = (c >= '0' && c <= '9') ? (int)(c - '0') : 0;
-            ok &= num_emit(out, cap, pos, digits[digit]);
+        /* Recompute start over effective (possibly rounded) integer digits. */
+        iSrcStart = effective_int_len;
+        for (k = 0u; k < effective_int_len; k++) {
+            if (num_rounded_digit(d, round_up, carry_pos, carry_all, k) != '0') { iSrcStart = k; break; }
         }
-        render_pos++;
-    }
-
-    fraction_available = d->frac_len > scale ? d->frac_len - scale : 0u;
-    fraction_len = fraction_available;
-    if (fraction_len < pat->min_frac) fraction_len = pat->min_frac;
-    while (fraction_len > pat->min_frac &&
-           num_fSrc(d, fraction_len - 1u, scale) == '0') fraction_len--;
-    if (fraction_len > 0u || pat->min_frac > 0u) {
-        ok &= num_emit(out, cap, pos, decimal_cp);
-        for (k = 0u; k < fraction_len; k++) {
-            char c = num_fSrc(d, k, scale);
-            int digit = (c >= '0' && c <= '9') ? (int)(c - '0') : 0;
-            ok &= num_emit(out, cap, pos, digits[digit]);
+        if (iSrcStart != effective_int_len) available_int = effective_int_len - iSrcStart;
+        render_int_len = available_int;
+        if (render_int_len < pat->min_int) render_int_len = pat->min_int;
+        if (render_int_len == 0u) render_int_len = 1u;
+        pad_len = render_int_len - available_int;
+        if (grouping_primary == grouping_secondary) {
+            first_boundary = render_int_len % grouping_primary;
+            if (!first_boundary) first_boundary = grouping_primary;
+        } else first_boundary = grouping_primary;
+        if (!grouping || render_int_len <= grouping_primary)
+            first_boundary = render_int_len;
+        while (render_pos < render_int_len) {
+            char c = '0';
+            if (render_pos >= pad_len && iSrcStart != effective_int_len)
+                c = num_rounded_digit(d, round_up, carry_pos, carry_all,
+                                      iSrcStart + (render_pos - pad_len));
+            if (render_pos > 0u && grouping && render_int_len > grouping_primary) {
+                int separator = 0;
+                if (render_pos == first_boundary) separator = 1;
+                else if (render_pos > first_boundary &&
+                         ((render_pos - first_boundary) % grouping_secondary) == 0u)
+                    separator = 1;
+                if (separator) ok &= num_emit(out, cap, pos, group_cp);
+            }
+            {
+                int digit = (c >= '0' && c <= '9') ? (int)(c - '0') : 0;
+                ok &= num_emit(out, cap, pos, digits[digit]);
+            }
+            render_pos++;
         }
+        fraction_available = d->frac_len > scale ? d->frac_len - scale : 0u;
+        fraction_len = rounding_active ? pat->max_frac : fraction_available;
+        if (fraction_len < pat->min_frac) fraction_len = pat->min_frac;
+        while (fraction_len > pat->min_frac &&
+               num_rounded_digit(d, round_up, carry_pos, carry_all,
+                                 iSrcLen + (carry_all ? 1u : 0u) + (fraction_len - 1u)) == '0')
+            fraction_len--;
+        if (fraction_len > 0u || pat->min_frac > 0u) {
+            ok &= num_emit(out, cap, pos, decimal_cp);
+            for (k = 0u; k < fraction_len; k++) {
+                char c = num_rounded_digit(d, round_up, carry_pos, carry_all,
+                                           iSrcLen + (carry_all ? 1u : 0u) + k);
+                int digit = (c >= '0' && c <= '9') ? (int)(c - '0') : 0;
+                ok &= num_emit(out, cap, pos, digits[digit]);
+            }
+        }
+        return ok;
     }
-    return ok;
 }
 
 static int num_match_currency(const char* p, size_t i, size_t len, int n)

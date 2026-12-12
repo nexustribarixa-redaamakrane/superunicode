@@ -89,6 +89,35 @@ static void test_calendar(void)
     assert(sldf_dates_iso_weeks_in_year(2026)==53u); /* Jan1 Thu */
     assert(sldf_dates_iso_weeks_in_year(2023)==52u);
     assert(sldf_dates_iso_weeks_in_year(2024)==52u); /* leap, Jan1 Mon */
+    {
+        sldf_datetime_t in, outv;
+        int64_t diff = 777;
+        memset(&in,0,sizeof(in)); in.year=2024; in.month=2; in.day=28;
+        in.hour=13; in.minute=14; in.second=15; in.nanosecond=16;
+        in.timezone_offset_minutes=330;
+        assert(sldf_dates_add_days(&in,1,&outv));
+        assert(outv.year==2024 && outv.month==2u && outv.day==29u);
+        assert(outv.hour==13u && outv.minute==14u && outv.second==15u &&
+               outv.nanosecond==16u && outv.timezone_offset_minutes==330);
+        assert(sldf_dates_add_days(&in,2,&outv));
+        assert(outv.year==2024 && outv.month==3u && outv.day==1u);
+        assert(sldf_dates_add_days(&outv,-1,&in));
+        assert(in.year==2024 && in.month==2u && in.day==29u);
+        /* re-derive in=2024-02-28 for between checks */
+        in.year=2024; in.month=2; in.day=28;
+        outv.year=2024; outv.month=3; outv.day=1;
+        assert(sldf_dates_days_between(&in,&outv,&diff)); assert(diff==2);
+        assert(sldf_dates_days_between(&outv,&in,&diff)); assert(diff==-2);
+        assert(sldf_dates_days_between(&in,&in,&diff)); assert(diff==0);
+        in.month=2; in.day=30;
+        outv.year=2024; outv.month=3; outv.day=1;
+        assert(!sldf_dates_add_days(&in,1,&outv));
+        diff=4242;
+        assert(!sldf_dates_days_between(&in,&outv,&diff)); assert(diff==4242);
+        assert(!sldf_dates_add_days(NULL,1,&outv));
+        assert(!sldf_dates_add_days(&outv,1,NULL));
+        assert(!sldf_dates_days_between(&outv,&outv,NULL));
+    }
     (void)y;
     printf("[PASS] test_calendar\n");
 }

@@ -158,6 +158,14 @@ bool sldf_dates_iso_week(int32_t year, uint8_t month, uint8_t day,
 int sldf_dates_weekday_of_month(int32_t year, uint8_t month, uint8_t day);
 /* ISO weeks in the week-year (52 or 53). */
 uint8_t sldf_dates_iso_weeks_in_year(int32_t year);
+/* Calendar arithmetic on the date component (time/tz preserved by add).
+ * Both return false and leave outputs unchanged for invalid dates/NULL, or
+ * when the result year would leave the int32 range. `days_between` is
+ * date-only civil days (b - a), ignoring time-of-day. */
+bool sldf_dates_add_days(const sldf_datetime_t* value, int64_t delta_days,
+                         sldf_datetime_t* out);
+bool sldf_dates_days_between(const sldf_datetime_t* a,
+                             const sldf_datetime_t* b, int64_t* out_days);
 bool sldf_dates_valid(const sldf_datetime_t* value);
 int  sldf_dates_weekday(int32_t year, uint8_t month, uint8_t day); /* 0=Sun */
 

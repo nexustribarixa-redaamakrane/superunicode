@@ -27,7 +27,7 @@ static void test_registry(void)
     const sldf_general_record_t* r;
     size_t n = sldf_general_registry_count();
 
-    assert(n == 9u);
+    assert(n == 10u); /* root + en + de + fr + ja + ar + he + zh + sr + ... */
     assert(sldf_general_record_at(n) == NULL);
 
     r = sldf_general_record("en");
@@ -112,6 +112,9 @@ static void test_format_locale(void)
     assert(sldf_general_format_locale("en", "sr-Cyrl-RS", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
     assert(strcmp(buf, "Serbian (Cyrillic, Serbia)") == 0);
+    assert(sldf_general_format_locale("sr", "sr-Latn-RS", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "српски (latinica, Србија)") == 0);
 
     assert(sldf_general_format_locale("fr", "de-DE", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);

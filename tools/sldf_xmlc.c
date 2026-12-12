@@ -2710,9 +2710,34 @@ static int mf_take_key(const char**ps,const char*end,char*key,size_t cap,int*is_
 {const char*s=*ps;size_t n=0u;if(is_literal)*is_literal=0;if(s<end&&*s=='|'){s++;while(s<end&&*s!='|'){char c=*s;if(c=='\\'&&s+1<end&&(s[1]=='|'||s[1]=='\\'||s[1]=='{'||s[1]=='}')){c=s[1];s+=2;}else s++;if(n+1u>=cap)return 0;key[n++]=c;}if(s>=end||*s!='|')return 0;s++;key[n]='\0';*ps=s;if(is_literal)*is_literal=1;return 1;}if(s<end&&*s=='*'){key[0]='*';key[1]='\0';(*ps)++;return 1;}while(s<end&&!mf_space_char(*s)&&*s!='{'){if(n+1u<cap)key[n++]=*s;s++;}if(s==*ps)return 0;key[n]='\0';*ps=s;return 1;}
 static void mf_validate_pattern(mf_t*m)
 {
-    const char*s=m->pattern;const char*end;int match=0;int saw_fallback=0;char varname[64];if(!s[0]){g_file=m->file;fail_at(m->line,"empty MessageFormat pattern");}end=s+strlen(s);if(!strncmp(s,".match",6u)&&(s[6u]=='\0'||mf_space_char(s[6u])))match=1;
+    const char*s=m->pattern;const char*end;int match=0;int saw_fallback=0;char varname[64];char decl_names[16][64];int decl_count=0;
+    if(!s[0]){g_file=m->file;fail_at(m->line,"empty MessageFormat pattern");}
+    end=s+strlen(s);
+    s=mf_skip_space(s,end);
+    while((size_t)(end-s)>7u&&!strncmp(s,".input",6u)&&mf_space_char(s[6u])){
+        const char*q;size_t nn=0u;int dup=0;int di;
+        s=mf_skip_space(s+6u,end);
+        if(s>=end||*s!='{'){g_file=m->file;fail_at(m->line,"invalid `.input` declaration");}
+        s=mf_skip_space(s+1,end);
+        if(s>=end||*s!='$'){g_file=m->file;fail_at(m->line,"invalid `.input` declaration");}
+        s++;q=s;
+        while(s<end&&mf_name_char(*s))s++;
+        if((size_t)(s-q)==0u||(size_t)(s-q)>=sizeof(decl_names[0])){g_file=m->file;fail_at(m->line,"invalid `.input` variable name");}
+        for(nn=0u;nn<(size_t)(s-q);nn++)decl_names[decl_count][nn]=q[nn];
+        decl_names[decl_count][nn]='\0';
+        if(!mf_name_ok(decl_names[decl_count])){g_file=m->file;fail_at(m->line,"invalid `.input` variable name");}
+        for(di=0;di<decl_count;di++)if(!strcmp(decl_names[di],decl_names[decl_count]))dup=1;
+        if(dup||decl_count>=16){g_file=m->file;fail_at(m->line,"duplicate or too many `.input` declarations");}
+        decl_count++;
+        s=mf_skip_space(s,end);
+        if(s<end&&*s==':'){char fn[64];size_t fnn=0u;s++;s=mf_skip_space(s,end);while(s<end&&mf_name_char(*s)){if(fnn+1u>=sizeof(fn)){g_file=m->file;fail_at(m->line,"invalid `.input` function");}fn[fnn++]=*s++;}fn[fnn]='\0';if(strcmp(fn,"string")!=0){g_file=m->file;fail_at(m->line,"unsupported `.input` function");}s=mf_skip_space(s,end);}
+        if(s>=end||*s!='}'){g_file=m->file;fail_at(m->line,"invalid `.input` declaration");}
+        s++;s=mf_skip_space(s,end);
+    }
+    if(!strncmp(s,".match",6u)&&(s+6>=end||mf_space_char(s[6u])))match=1;
     if(!match){
         if(end-s>=4&&s[0]=='{'&&s[1]=='{'&&end[-2]=='}'&&end[-1]=='}'){mf_validate_simple_span(m,s+2,end-2);return;}
+        if(decl_count>0){g_file=m->file;fail_at(m->line,"`.input` requires `.match` or quoted pattern body");}
         mf_validate_simple_span(m,s,end);return;
     }
     s=mf_skip_space(s+6u,end);if(s>=end||*s!='$'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `$name`");}s++;if(!mf_take_word(&s,end,varname,sizeof(varname))||!mf_name_ok(varname)){g_file=m->file;fail_at(m->line,"invalid `.match` argument name");}
@@ -2911,6 +2936,9 @@ static sup_week_t* g_sup_weeks=NULL; static size_t g_sup_week_count=0u,g_sup_wee
 typedef struct { char* locale; char* ordering; int line; char* file; } sup_week_pref_t;
 static sup_week_pref_t* g_sup_week_prefs=NULL; static size_t g_sup_week_pref_count=0u,g_sup_week_pref_cap=0u;
 
+typedef struct { char* id; int numeric; char* digits; char* rules; int line; char* file; } sup_numsys_t;
+static sup_numsys_t* g_sup_numsys=NULL; static size_t g_sup_numsys_count=0u,g_sup_numsys_cap=0u;
+
 static sup_t* add_sup(void)
 {
     if(g_sup_count==g_sup_cap){size_t cap=g_sup_cap?g_sup_cap*2u:32u;g_sups=(sup_t*)xrealloc(g_sups,cap*sizeof(*g_sups));g_sup_cap=cap;}
@@ -3028,6 +3056,23 @@ static void sup_validate_ordering(const char* s, int line)
     }
 }
 
+static sup_numsys_t* add_sup_numsys(int line)
+{
+    sup_numsys_t* s;
+    if(g_sup_numsys_count==g_sup_numsys_cap){size_t cap=g_sup_numsys_cap?g_sup_numsys_cap*2u:32u;g_sup_numsys=(sup_numsys_t*)xrealloc(g_sup_numsys,cap*sizeof(*g_sup_numsys));g_sup_numsys_cap=cap;}
+    s=&g_sup_numsys[g_sup_numsys_count++];
+    memset(s,0,sizeof(*s));
+    s->file=xstrdup(g_file); s->line=line;
+    return s;
+}
+
+static size_t sup_utf8_count(const char* s)
+{
+    size_t n=0u; const char* p=s; uint32_t cp=0u;
+    while(*p){ if(kbd_utf8_next(&p,&cp)<=0) return 0u; n++; }
+    return n;
+}
+
 static void parse_supplemental_dataset(xml_node_t* root)
 {
     const xml_node_t* child; const char* schema_version; const char* data_version;
@@ -3036,6 +3081,36 @@ static void parse_supplemental_dataset(xml_node_t* root)
     if(!g_sup_schema_version){g_sup_schema_version=xstrdup(schema_version);g_sup_data_version=xstrdup(data_version);}
     else if(strcmp(g_sup_schema_version,schema_version)!=0||strcmp(g_sup_data_version,data_version)!=0)fail_at(root->line,"Supplemental dataset version mismatch");
     for(child=root->first;child;child=child->next){
+        if(strcmp(child->name,"numbering-system")==0){
+            sup_numsys_t* ns;
+            const xml_attr_t* digits_attr;
+            const xml_attr_t* rules_attr;
+            const char* type;
+            const char* id;
+            check_attrs(child,(const char* const[]){ "id","type","digits","rules",NULL });
+            id=req_attr(child,"id");
+            type=req_attr(child,"type");
+            if(!id[0])fail_at(child->line,"empty numbering-system id");
+            digits_attr=p_find_attr(child,"digits");
+            rules_attr=p_find_attr(child,"rules");
+            ns=add_sup_numsys(child->line);
+            ns->id=xstrdup(id); sup_lower(ns->id);
+            if(strcmp(type,"numeric")==0){
+                ns->numeric=1;
+                if(!digits_attr||!digits_attr->value[0])fail_at(child->line,"numeric numbering-system '%s' requires digits",id);
+                if(rules_attr)fail_at(child->line,"numeric numbering-system '%s' must not have rules",id);
+                if(sup_utf8_count(digits_attr->value)!=10u)fail_at(child->line,"numeric numbering-system '%s' digits must contain ten codepoints",id);
+                ns->digits=xstrdup(digits_attr->value);
+            }else if(strcmp(type,"algorithmic")==0){
+                ns->numeric=0;
+                if(!rules_attr||!rules_attr->value[0])fail_at(child->line,"algorithmic numbering-system '%s' requires rules",id);
+                if(digits_attr)fail_at(child->line,"algorithmic numbering-system '%s' must not have digits",id);
+                ns->rules=xstrdup(rules_attr->value);
+            }else{
+                fail_at(child->line,"unknown numbering-system type '%s'",type);
+            }
+            continue;
+        }
         if(strcmp(child->name,"week-preference")==0){
             sup_week_pref_t* pref;
             const char* ordering;
@@ -3135,10 +3210,17 @@ static int sup_week_pref_cmp(const void* a, const void* b)
     return strcmp(pa->locale, pb->locale);
 }
 
+static int sup_numsys_cmp(const void* a, const void* b)
+{
+    const sup_numsys_t* na=(const sup_numsys_t*)a;
+    const sup_numsys_t* nb=(const sup_numsys_t*)b;
+    return strcmp(na->id, nb->id);
+}
+
 static void validate_supplemental(void)
 {
     size_t i;
-    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count)return;
+    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count && !g_sup_numsys_count)return;
     if(!g_sup_schema_version||strcmp(g_sup_schema_version,"1.0")!=0)
         fail("unsupported Supplemental schema-version '%s'",g_sup_schema_version?g_sup_schema_version:"(null)");
     if(!g_sup_data_version||!g_sup_data_version[0])fail("Supplemental dataset has empty data-version");
@@ -3170,6 +3252,21 @@ static void validate_supplemental(void)
             if(i>0u&&strcmp(g_sup_week_prefs[i-1u].locale,p->locale)==0){g_file=p->file;fail_at(p->line,"duplicate week-preference locale '%s'",p->locale);}
         }
     }
+    if(g_sup_numsys_count){
+        qsort(g_sup_numsys,g_sup_numsys_count,sizeof(sup_numsys_t),sup_numsys_cmp);
+        for(i=0u;i<g_sup_numsys_count;i++){
+            sup_numsys_t* ns=&g_sup_numsys[i];
+            if(!ns->id||!ns->id[0]){g_file=ns->file;fail_at(ns->line,"empty numbering-system id");}
+            if(ns->numeric){
+                if(!ns->digits||sup_utf8_count(ns->digits)!=10u){g_file=ns->file;fail_at(ns->line,"numbering-system '%s' digits must contain ten codepoints",ns->id);}
+                if(ns->rules){g_file=ns->file;fail_at(ns->line,"numeric numbering-system '%s' must not have rules",ns->id);}
+            }else{
+                if(!ns->rules||!ns->rules[0]){g_file=ns->file;fail_at(ns->line,"algorithmic numbering-system '%s' requires rules",ns->id);}
+                if(ns->digits){g_file=ns->file;fail_at(ns->line,"algorithmic numbering-system '%s' must not have digits",ns->id);}
+            }
+            if(i>0u&&strcmp(g_sup_numsys[i-1u].id,ns->id)==0){g_file=ns->file;fail_at(ns->line,"duplicate numbering-system id '%s'",ns->id);}
+        }
+    }
 }
 
 static void emit_supplemental_header(sbuf_t* out)
@@ -3184,6 +3281,7 @@ static void emit_supplemental_header(sbuf_t* out)
       "    const sldf_likely_subtag_t* likely_subtags; size_t likely_subtag_count;\n"
       "    const sldf_week_data_t* week_data; size_t week_data_count;\n"
       "    const sldf_week_preference_t* week_preferences; size_t week_preference_count;\n"
+      "    const sldf_numbering_system_info_t* numbering_systems; size_t numbering_system_count;\n"
       "    const char* schema_version; const char* data_version;\n"
       "} sldf_supplemental_generated_t;\n"
       "extern const sldf_supplemental_generated_t suts_sldf_supplemental_generated;\n"
@@ -3239,9 +3337,24 @@ static void emit_supplemental_source(sbuf_t* out)
     }else{
         sb_puts(out,"\nstatic const sldf_week_preference_t sldf_week_preference_records[1] = { { NULL, NULL } };\n");
     }
+    if(g_sup_numsys_count){
+        sb_puts(out,"\nstatic const sldf_numbering_system_info_t sldf_numbering_system_records[] = {\n");
+        for(i=0u;i<g_sup_numsys_count;i++){
+            const sup_numsys_t* ns=&g_sup_numsys[i];
+            sb_puts(out,"    { .id=");emit_c_string(out,ns->id);
+            sb_printf(out,", .type=%uu, .digits=",ns->numeric?0u:1u);
+            if(ns->digits)emit_c_string(out,ns->digits);else sb_puts(out,"NULL");
+            sb_puts(out,", .rules=");if(ns->rules)emit_c_string(out,ns->rules);else sb_puts(out,"NULL");
+            sb_puts(out," }");
+            sb_puts(out,i+1u<g_sup_numsys_count?",\n":"\n");
+        }
+        sb_puts(out,"};\n");
+    }else{
+        sb_puts(out,"\nstatic const sldf_numbering_system_info_t sldf_numbering_system_records[1] = { { NULL, 0u, NULL, NULL } };\n");
+    }
     sb_printf(out,"\nconst sldf_supplemental_generated_t suts_sldf_supplemental_generated = {\n"
-                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, ",
-                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count);
+                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, sldf_numbering_system_records, (size_t)%uu, ",
+                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count,(unsigned)g_sup_numsys_count);
     emit_c_string(out,g_sup_schema_version);sb_puts(out,",");emit_c_string(out,g_sup_data_version);sb_puts(out,"\n};\n");
 }
 
@@ -4017,9 +4130,11 @@ static void emit_source(sbuf_t* out, const uint16_t* index, size_t index_size)
         else
             sb_printf(out, "%uu", (unsigned)index[i]);
         if (i + 1u < index_size) {
-            sb_puts(out, ", ");
+            sb_puts(out, ",");
             if (i % 12u == 11u)
                 sb_puts(out, "\n");
+            else
+                sb_puts(out, " ");
         }
     }
     if (index_size % 12u != 0u)
@@ -5226,7 +5341,7 @@ int main(int argc, char** argv)
         validate_keyboards();
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count) {
         validate_supplemental();
     }
 
@@ -5322,7 +5437,7 @@ int main(int argc, char** argv)
         ksource_path = NULL;
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count) {
         sb_init(&sheader);
         sb_init(&ssource);
         emit_supplemental_header(&sheader);
@@ -5366,7 +5481,7 @@ int main(int argc, char** argv)
             ok &= check_file(kheader_path, &kheader, "Keyboards header");
             ok &= check_file(ksource_path, &ksource, "Keyboards source");
         }
-        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count) {
+        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count) {
             ok &= check_file(sheader_path, &sheader, "Supplemental header");
             ok &= check_file(ssource_path, &ssource, "Supplemental source");
         }
@@ -5378,7 +5493,7 @@ int main(int argc, char** argv)
                    (unsigned long)g_general_count,
                    (unsigned long)g_num_count,
                    (unsigned long)g_date_count);
-            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, and %lu week-preference records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count);
+            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, and %lu numbering-system records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count);
         }
         return 0;
     }
@@ -5414,7 +5529,7 @@ int main(int argc, char** argv)
         write_file(kheader_path, &kheader);
         write_file(ksource_path, &ksource);
     }
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count) {
         write_file(sheader_path, &sheader);
         write_file(ssource_path, &ssource);
     }
@@ -5424,7 +5539,7 @@ int main(int argc, char** argv)
                (unsigned long)g_locale_count, (unsigned long)index_size,
                (unsigned long)g_general_count, (unsigned long)gindex_size,
                (unsigned long)g_num_count, (unsigned long)g_date_count, outdir);
-        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, and %lu week-preference records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count);
+        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, and %lu numbering-system records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count);
         for (i = 0u; i < g_locale_count; i++) {
             printf("  %-12s parent=%-12s depth=%u status=%s source=%s%s%s\n",
                    g_locales[i].tag,
