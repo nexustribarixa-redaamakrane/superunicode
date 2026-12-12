@@ -278,24 +278,37 @@ static const sldf_general_unit_t sldf_general_units_6[] = {
 };
 
 static const sldf_general_name_t sldf_general_lang_7[] = {
+    { "en", "\354\230\201\354\226\264" },
+    { "ko", "\355\225\234\352\265\255\354\226\264" },
+};
+
+static const sldf_general_name_t sldf_general_script_7[] = {
+    { "Hang", "\355\225\234\352\270\200" },
+};
+
+static const sldf_general_name_t sldf_general_territory_7[] = {
+    { "KR", "\353\214\200\355\225\234\353\257\274\352\265\255" },
+};
+
+static const sldf_general_name_t sldf_general_lang_8[] = {
     { "en", "ingl\303\252s" },
     { "pt", "portugu\303\252s" },
 };
 
-static const sldf_general_name_t sldf_general_script_7[] = {
+static const sldf_general_name_t sldf_general_script_8[] = {
     { "Latn", "latino" },
 };
 
-static const sldf_general_name_t sldf_general_territory_7[] = {
+static const sldf_general_name_t sldf_general_territory_8[] = {
     { "BR", "Brasil" },
     { "PT", "Portugal" },
 };
 
-static const sldf_general_name_t sldf_general_lang_8[] = {
+static const sldf_general_name_t sldf_general_lang_9[] = {
     { "root", "Root" },
 };
 
-static const sldf_general_delimiters_t sldf_general_delimiters_8 = {
+static const sldf_general_delimiters_t sldf_general_delimiters_9 = {
     "\"",
     "\"",
     "'",
@@ -303,48 +316,48 @@ static const sldf_general_delimiters_t sldf_general_delimiters_8 = {
     ","
 };
 
-static const sldf_general_list_patterns_t sldf_general_list_8 = {
+static const sldf_general_list_patterns_t sldf_general_list_9 = {
     "{0}, {1}",
     "{0}, {1}",
     "{0}, and {1}"
 };
 
-static const sldf_general_name_t sldf_general_lang_9[] = {
+static const sldf_general_name_t sldf_general_lang_10[] = {
     { "en", "\320\265\320\275\320\263\320\273\320\265\321\201\320\272\320\270" },
     { "sr", "\321\201\321\200\320\277\321\201\320\272\320\270" },
 };
 
-static const sldf_general_name_t sldf_general_script_9[] = {
+static const sldf_general_name_t sldf_general_script_10[] = {
     { "Cyrl", "\321\233\320\270\321\200\320\270\320\273\320\270\321\206\320\260" },
     { "Latn", "latinica" },
 };
 
-static const sldf_general_name_t sldf_general_territory_9[] = {
+static const sldf_general_name_t sldf_general_territory_10[] = {
     { "RS", "\320\241\321\200\320\261\320\270\321\230\320\260" },
 };
 
-static const sldf_general_name_t sldf_general_lang_10[] = {
+static const sldf_general_name_t sldf_general_lang_11[] = {
     { "en", "\350\213\261\350\257\255" },
     { "zh", "\344\270\255\346\226\207" },
 };
 
-static const sldf_general_name_t sldf_general_script_10[] = {
+static const sldf_general_name_t sldf_general_script_11[] = {
     { "Hans", "\347\256\200\344\275\223\344\270\255\346\226\207" },
 };
 
-static const sldf_general_name_t sldf_general_territory_10[] = {
+static const sldf_general_name_t sldf_general_territory_11[] = {
     { "CN", "\344\270\255\345\233\275" },
     { "US", "\347\276\216\345\233\275" },
 };
 
-static const sucs_ex_char_t sldf_general_cp_10_0[] = {
+static const sucs_ex_char_t sldf_general_cp_11_0[] = {
     0x4E00ULL, 0x4E09ULL, 0x4E8CULL, 0x4E94ULL, 0x56DBULL
 };
-static const sldf_general_exemplar_t sldf_general_exemplars_10[] = {
-    { sldf_general_cp_10_0, 5u, 0 },
+static const sldf_general_exemplar_t sldf_general_exemplars_11[] = {
+    { sldf_general_cp_11_0, 5u, 0 },
 };
 
-static const sldf_general_list_patterns_t sldf_general_list_10 = {
+static const sldf_general_list_patterns_t sldf_general_list_11 = {
     "{0}\343\200\201{1}",
     "{0}\343\200\201{1}",
     "{0}\343\200\201{1}"
@@ -520,14 +533,38 @@ static const sldf_general_record_t sldf_general_records[] = {
     },
 
     {
-        .tag = "pt",
+        .tag = "ko",
         .locale_pattern = NULL,
         .script_pattern = NULL,
         .territory_pattern = NULL,
         .variant_pattern = NULL,
         .languages = sldf_general_lang_7, .language_count = 2u,
         .scripts = sldf_general_script_7, .script_count = 1u,
-        .territories = sldf_general_territory_7, .territory_count = 2u,
+        .territories = sldf_general_territory_7, .territory_count = 1u,
+        .variants = NULL, .variant_count = 0u,
+        .has_direction = 0u, .direction = 0u,
+        .has_orientation = 0u, .orientation = 0u,
+        .has_measurement = 1u, .measurement = 0u,
+        .exemplars = NULL, .exemplar_count = 0u,
+        .delimiters = NULL,
+        .list_patterns = NULL,
+        .units = NULL, .unit_count = 0u,
+        .unit_preferences = NULL, .unit_preference_count = 0u,
+        .annotations = NULL, .annotation_count = 0u,
+        .context_set = 0x00u,
+        .context_ui_list_or_menu = 0u,
+        .context_stand_alone = 0u
+    },
+
+    {
+        .tag = "pt",
+        .locale_pattern = NULL,
+        .script_pattern = NULL,
+        .territory_pattern = NULL,
+        .variant_pattern = NULL,
+        .languages = sldf_general_lang_8, .language_count = 2u,
+        .scripts = sldf_general_script_8, .script_count = 1u,
+        .territories = sldf_general_territory_8, .territory_count = 2u,
         .variants = NULL, .variant_count = 0u,
         .has_direction = 0u, .direction = 0u,
         .has_orientation = 0u, .orientation = 0u,
@@ -549,7 +586,7 @@ static const sldf_general_record_t sldf_general_records[] = {
         .script_pattern = "{0} ({1})",
         .territory_pattern = "{0} ({1})",
         .variant_pattern = "{0} ({1})",
-        .languages = sldf_general_lang_8, .language_count = 1u,
+        .languages = sldf_general_lang_9, .language_count = 1u,
         .scripts = NULL, .script_count = 0u,
         .territories = NULL, .territory_count = 0u,
         .variants = NULL, .variant_count = 0u,
@@ -557,8 +594,8 @@ static const sldf_general_record_t sldf_general_records[] = {
         .has_orientation = 1u, .orientation = 0u,
         .has_measurement = 1u, .measurement = 0u,
         .exemplars = NULL, .exemplar_count = 0u,
-        .delimiters = &sldf_general_delimiters_8,
-        .list_patterns = &sldf_general_list_8,
+        .delimiters = &sldf_general_delimiters_9,
+        .list_patterns = &sldf_general_list_9,
         .units = NULL, .unit_count = 0u,
         .unit_preferences = NULL, .unit_preference_count = 0u,
         .annotations = NULL, .annotation_count = 0u,
@@ -573,9 +610,9 @@ static const sldf_general_record_t sldf_general_records[] = {
         .script_pattern = NULL,
         .territory_pattern = NULL,
         .variant_pattern = NULL,
-        .languages = sldf_general_lang_9, .language_count = 2u,
-        .scripts = sldf_general_script_9, .script_count = 2u,
-        .territories = sldf_general_territory_9, .territory_count = 1u,
+        .languages = sldf_general_lang_10, .language_count = 2u,
+        .scripts = sldf_general_script_10, .script_count = 2u,
+        .territories = sldf_general_territory_10, .territory_count = 1u,
         .variants = NULL, .variant_count = 0u,
         .has_direction = 0u, .direction = 0u,
         .has_orientation = 0u, .orientation = 0u,
@@ -597,16 +634,16 @@ static const sldf_general_record_t sldf_general_records[] = {
         .script_pattern = NULL,
         .territory_pattern = NULL,
         .variant_pattern = NULL,
-        .languages = sldf_general_lang_10, .language_count = 2u,
-        .scripts = sldf_general_script_10, .script_count = 1u,
-        .territories = sldf_general_territory_10, .territory_count = 2u,
+        .languages = sldf_general_lang_11, .language_count = 2u,
+        .scripts = sldf_general_script_11, .script_count = 1u,
+        .territories = sldf_general_territory_11, .territory_count = 2u,
         .variants = NULL, .variant_count = 0u,
         .has_direction = 0u, .direction = 0u,
         .has_orientation = 0u, .orientation = 0u,
         .has_measurement = 1u, .measurement = 0u,
-        .exemplars = sldf_general_exemplars_10, .exemplar_count = 1u,
+        .exemplars = sldf_general_exemplars_11, .exemplar_count = 1u,
         .delimiters = NULL,
-        .list_patterns = &sldf_general_list_10,
+        .list_patterns = &sldf_general_list_11,
         .units = NULL, .unit_count = 0u,
         .unit_preferences = NULL, .unit_preference_count = 0u,
         .annotations = NULL, .annotation_count = 0u,
@@ -617,9 +654,9 @@ static const sldf_general_record_t sldf_general_records[] = {
 };
 
 static const uint16_t sldf_general_index[32] = {
-    0xFFFFu, 7u, 1u, 0xFFFFu, 0xFFFFu, 8u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 2u, 0xFFFFu,
-    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 9u, 4u, 0xFFFFu, 0xFFFFu, 6u, 0xFFFFu, 5u, 0xFFFFu,
-    0xFFFFu, 3u, 0u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 10u
+    11u, 8u, 1u, 0xFFFFu, 0xFFFFu, 9u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 2u, 0xFFFFu,
+    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 10u, 4u, 0xFFFFu, 0xFFFFu, 6u, 0xFFFFu, 5u, 0xFFFFu,
+    0xFFFFu, 3u, 0u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 7u
 };
 
 const sldf_general_generated_t suts_sldf_general_generated = {

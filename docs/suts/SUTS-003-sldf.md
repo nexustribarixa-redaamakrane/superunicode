@@ -139,7 +139,7 @@ locale + keyboard inheritance, base + shift layer key output in SuperUnicode,
 canonicalization, registry validation, + deterministic C emission. Full CLDR
 Keyboards coverage + runtime input semantics are not claimed.
 
-Phase 8 (Person Names, §17) adds generated CLDR `en` + `ja` + `de` + `fr` + root name patterns,
+Phase 8 (Person Names, §17) adds generated CLDR `en` + `ja` + `de` + `fr` + `ko` + root name patterns,
 `givenFirst` / `surnameFirst`, `long` / `medium` / `short`, `referring` /
 `addressing` / `monogram`, `formal` / `informal`, Core-parent inheritance,
 supported field + modifier rendering in `sucs_ex_char_t`, XML + XSD + converter
@@ -464,7 +464,8 @@ The Phase 1 Core API in `suts_sldf_core.h` is additive:
 | `sldf_locale_id_parse(tag, id)` | parse into canonical subtag fields |
 | `sldf_locale_id_format(id, buf, cap)` | format fields deterministically |
 | `sldf_locale_canonicalize(tag, buf, cap)` | `_`→`-`, case + component canonicalization + aliases; `sldf_locale_id_parse` itself remains strict |
-| `sldf_locale_parent_tag(tag, buf, cap)` | immediate structural parent |
+| `sldf_locale_parent_tag(tag, buf, cap)` | immediate structural parent (canonicalizes `_`/case/aliases first) |
+| `sldf_locale_is_ancestor(anc, desc)` | canonical ancestor-or-equal check via truncation chain |
 | `sldf_locale_registry_count()` | number of compiled Core records |
 | `sldf_locale_record_at(i)` | stable record pointer, sorted by tag |
 | `sldf_locale_lookup(tag)` | O(1) exact/alias lookup |
@@ -1067,7 +1068,8 @@ non-NULL, receives output codepoints excluding NUL. Status `OK`, `INVALID_ARG`,
   `currency_accounting_pattern`, falling back to `currency_pattern`.
 - `sldf_numbers_format_scientific` — basic inherited `scientific_pattern`
   scientific output (`1E3`, `1E-3`; `E0` / `0.###E0`-style family; exponent
-  plus/minus; **no full CLDR rounding**).
+  plus/minus; mantissa half-even rounding to pattern `max_frac`, with carry
+  renormalizing the exponent; other rounding modes deferred).
 - `sldf_numbers_format_integer` — `long long` convenience through decimal.
 - `sldf_numbers_format_infinity` — inherited `infinity` symbol (positive
   infinity) as NUL-terminated `sucs_ex_char_t`.
@@ -1141,8 +1143,8 @@ Arabic (+ `ar-EG`) + Japanese + Chinese, illustrative not full CLDR. Exact
 formatting output shown by tests, not CLDR conformance. No hidden dynamic
 loading. `format_decimal`/percent/currency apply pattern `max_frac`
 half-even rounding only; other modes/increments are not implemented.
-`format_scientific` is a
-basic renderer, not full CLDR scientific rounding. `format_locale`, etc. in
+`format_scientific` applies mantissa half-even rounding to pattern
+`max_frac`; other scientific rounding modes are deferred. `format_locale`, etc. in
 Phase 2 are unaffected; no further directories are created.
 
 Positive coverage `tests/test_suts_sldf_numbers.c`; rejection coverage listed
@@ -1221,6 +1223,7 @@ week-year/week; false + unchanged outputs for invalid dates/NULL),
 `sldf_dates_weekday_of_month` (1..5 or `-1`), `sldf_dates_iso_weeks_in_year`
 (52/53), `sldf_dates_add_days` (date arithmetic preserving time/tz),
 `sldf_dates_days_between` (signed civil-day difference, date-only).
+`sldf_dates_iso_weekday` (Mon=1..Sun=7 or `-1`),
 `sldf_dates_add_months`/`sldf_dates_add_years` clamp day to target month end.
 Invalid/NULL/int32-overflow arithmetic fails without modifying outputs.
 `sldf_datetime_t`: year/month/day + hour/minute/second +
@@ -1336,7 +1339,8 @@ right-zero-padded fraction, then SUCA tie-break);
 `sldf_collation_key` emits only ordinary SUCA keys, not numeric expanded
 keys. No SUCA `numeric` knob is added. Input `sucs_ex_char_t`; `result`
 ordering integer. Shipped data root + `en`
-numeric + `en` dictionary (secondary) + French backwards + German phonebook shell.
+numeric + `en` dictionary (secondary) + `en` search (primary) + Arabic numeric +
+French backwards + German phonebook shell.
 
 **CLDR boundary:** raw CLDR `<rules>` are recorded but **not evaluated**;
 `reorder` recorded but not applied; `numeric` implemented only for embedded
@@ -1463,6 +1467,12 @@ records in `data/sldf/supplemental/currency_fractions.xml` (including
 `sldf_supplemental_currency_fraction_count/at/exact/for_code`
 (exact ASCII case-insensitive; `for_code` falls back to `DEFAULT`).
 
+Hour-cycle preferences are converted to **277** `<hour-cycle key preferred
+allowed>` records in `data/sldf/supplemental/time_data.xml` (keys are
+territories or canonical locales). Runtime
+`sldf_supplemental_hour_cycle_count/at/exact/for_locale` (exact locale, then
+territory, then `001`). Tokens validated against `H`/`h`/`K`/`k`/`hb`/`hB`.
+
 Global numbering-system metadata is converted to **97**
 `<numbering-system id type digits|rules>` records in
 `data/sldf/supplemental/numbering_systems.xml`. Numeric systems require
@@ -1474,7 +1484,8 @@ id). This metadata does not add algorithmic rendering to Phase 3.
 ### 15.2 Boundaries
 
 Completed: generated full converted `likelySubtags` + effective `weekData` +
-`weekOfPreference` + numbering-system metadata + currency fractions, schema, validation, sorted
+`weekOfPreference` + numbering-system metadata + currency fractions +
+hour-cycle preferences, schema, validation, sorted
 emission, registry, normalization, exact + component truncation + `und`
 matching, week territory/locale lookup, week-preference lookup, `root`,
 `NOT_FOUND`, `OVERFLOW`, invalid data checks, negative fixtures
@@ -1483,10 +1494,11 @@ matching, week territory/locale lookup, week-preference lookup, `root`,
 `bad_min_days`, `duplicate_week_preference`, `bad_week_ordering`,
 `duplicate_numbering_system`, `bad_numbering_system_type`,
 `missing_numbering_digits`, `duplicate_currency_fraction`,
-`bad_currency_digits`), `tests/test_suts_sldf_supplemental.c`,
+`bad_currency_digits`, `duplicate_hour_cycle`, `bad_hour_cycle_token`),
+`tests/test_suts_sldf_supplemental.c`,
 `unified/test_unified.c`.
 Partial: Phase 6 implements `likelySubtags` + `weekData` (+ preference) +
-numbering-system metadata + currency fractions only.
+numbering-system metadata + currency fractions + hour-cycle preferences only.
 Unsupported/deferred: `parentLocale`, `aliases`, `territoryInfo`,
 `territories`, `territoryContainment`, `calendar` + calendar preference +
 calendar aliases, currency territory/date-range data,
@@ -1537,7 +1549,8 @@ requires `cap >= output_length`; `OVERFLOW`, `BAD_TAG`, `INVALID_ARG`,
 overflow; no NUL reservation; `cap=0` for a matching key returns `OVERFLOW`;
 `root` works. `SUTS_SLDF_KEYBOARD_MAX_*`. Shipped `root` `standard` has base + shift
 letters + digits + shifted digit punctuation + `space`/`enter` (LF)/`tab` (HT)/
-`backspace` (BS codepoint output only, no editing semantics);
+`backspace` (BS), `escape` (ESC), `delete` (DEL) (codepoint outputs only, no
+editing semantics);
 shipped sparse `de`
 QWERTZ override swaps `y`/`z` in base + shift; shipped sparse `fr` AZERTY
 override swaps letter positions `q`/`a` and `w`/`z` in base + shift (AZERTY
@@ -1602,7 +1615,8 @@ heap. Shipped data: converted real CLDR `en` `personNames` `namePattern`s for
 supported keys (36 records; `order="sorting"` + `<alias>` skipped), converted
 CLDR `ja` patterns for supported keys (24 records; `↑↑↑` inheritance patterns
 skipped so markers never leak), converted CLDR `de` patterns (34 records),
-converted CLDR `fr` patterns (36 records, incl. `-initial-retain`) +
+converted CLDR `fr` patterns (36 records, incl. `-initial-retain`),
+converted CLDR `ko` patterns (26 records) +
 root fallback records (2). Converter
 `tools/cldr_person_names_import.py` reads upstream CLDR `common/main`,
 `CLDR_MAIN`, `CLDR_LOCALE`, `SLDF_PERSON_NAMES_OUT`; it filters to supported
@@ -1665,7 +1679,7 @@ universal modifiers; support is per explicitly listed token. No CLDR PersonNames
 no full CLDR PersonName object variants, locale-specific spacing + punctuation,
 surname-prefix/core auto-detection, `surname-prefix` + `surname-core` +
 `surname` recomposition beyond `surname` output. No `personNames` data for
-locales other than `en`/`ja`/`de`/`fr`/root, no full CLDR inventory + coverage, no CLDR
+locales other than `en`/`ja`/`de`/`fr`/`ko`/root, no full CLDR inventory + coverage, no CLDR
 conformance tests + no full CLDR Part 8. No Phase 9 MessageFormat integration.
 
 **Tests.** `tests/test_suts_sldf_person_names.c`; rejection `duplicate_person_name`,
@@ -1693,10 +1707,11 @@ namespace + version mismatch rejected. Unknown elements + attrs rejected. Empty
 CLDR MessageFormat messages are **not** accepted by this `sldf-xmlc`. Shipped
 `root` + `en`. `en` `welcome`,
 `user`, `escaped`, `quoted`, `os`, `os-literal`, `input-match`, `input-quoted`,
-`local-match`, `local-literal`, `greeting`; root fallback
+`local-match`, `local-literal`, `literal-placeholder`, `greeting`; root fallback
 `welcome`,`user`.
 
-**Simple patterns.** Literal text + `{$name}` named arguments. A whole message
+**Simple patterns.** Literal text + `{$name}` named arguments + MF2 literal
+placeholders `{|...|}` (escapes `\|`, `\\`, `\{`, `\}` decoded). A whole message
 `{{...}}` is a quoted pattern: only the inner span renders (inner `{$name}` +
 escapes still apply). Argument `name`
 ASCII alnum + `_` + `-` + `.`; `name` case-sensitive; no duplicate args;
@@ -1757,8 +1772,8 @@ UTF-8 + `\{`,`\}`,`\\`; no Unicode shaping + no bidi + no directional isolates.
 `.match`** subset, **not** full CLDR MessageFormat 2.0. No generated CLDR
 message conversion + no CLDR PersonNames + number + date + time formatting
 integration; no ICU MessageFormat + no `ChoiceFormat`; no MF2 `.let`,
-`.match` multiple selectors, quoted literal expressions `{|...|}` as
-placeholders, quoted pattern escaped forms beyond whole-message `{{...}}`,
+`.match` multiple selectors,
+quoted pattern escaped forms beyond whole-message `{{...}}`,
 placeholder functions + `:` functions except declaration identity `:string`,
 `:number`,
 `:integer`,

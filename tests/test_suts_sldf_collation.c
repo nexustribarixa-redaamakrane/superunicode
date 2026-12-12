@@ -19,7 +19,7 @@ int main(void) {
   assert(strcmp(sldf_collation_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_collation_data_version(), "1.0") == 0);
   assert(strcmp(sldf_collation_schema_version(), "1.0") == 0);
-  assert(sldf_collation_registry_count() == 6u);
+  assert(sldf_collation_registry_count() == 7u);
   assert(sldf_collation_record_at(0) != NULL);
   assert(sldf_collation_record_at(99) == NULL);
   assert(sldf_collation_registry_validate() == SUTS_SLDF_OK);
@@ -111,6 +111,12 @@ int main(void) {
       assert(sldf_collation_compare("en", "dictionary", lower, 1u, b, 1u,
                                     &result) == SUTS_SLDF_OK);
       assert(result < 0);
+      /* search: primary strength (base letters only) */
+      rec = sldf_collation_record_exact("en", "search");
+      assert(rec != NULL && rec->strength == 1u && rec->has_strength == 1u);
+      assert(sldf_collation_compare("en", "search", lower, 1u, upper, 1u,
+                                    &result) == SUTS_SLDF_OK);
+      assert(result == 0);
     }
     { /* decimal numeric runs: fraction compared with right zero-padding */
       sucs_ex_char_t d1[4] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'1',

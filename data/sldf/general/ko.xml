@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Korean (sparse; script/territory display names). -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="ko">
+    <names>
+      <language code="ko" name="한국어"/>
+      <language code="en" name="영어"/>
+      <script code="Hang" name="한글"/>
+      <territory code="KR" name="대한민국"/>
+    </names>
+    <measurement system="metric"/>
+  </locale>
+</sldf-dataset>

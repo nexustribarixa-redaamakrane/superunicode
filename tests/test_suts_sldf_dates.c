@@ -83,6 +83,10 @@ static void test_calendar(void)
     assert(sldf_dates_weekday_of_month(2023,1u,8u)==2);
     assert(sldf_dates_weekday_of_month(2023,1u,29u)==5);
     assert(sldf_dates_weekday_of_month(2023,1u,31u)==5);
+    assert(sldf_dates_iso_weekday(2023,1u,1u)==7); /* Sunday */
+    assert(sldf_dates_iso_weekday(2023,1u,2u)==1); /* Monday */
+    assert(sldf_dates_iso_weekday(2026,12u,11u)==5); /* Friday */
+    assert(sldf_dates_iso_weekday(2023,2u,29u)==-1);
     assert(sldf_dates_weekday_of_month(2023,2u,29u)==-1);
     assert(sldf_dates_weekday_of_month(2023,13u,1u)==-1);
     assert(sldf_dates_iso_weeks_in_year(2020)==53u); /* leap, Jan1 Wed */

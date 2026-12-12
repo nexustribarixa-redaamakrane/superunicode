@@ -2699,6 +2699,7 @@ static void mf_validate_simple_span(mf_t*m,const char*s,const char*end)
 {
     while(s<end){
         if(*s=='\\'&&s+1<end&&(s[1]=='{'||s[1]=='}'||s[1]=='\\')){s+=2;continue;}
+        if(*s=='{'&&s+1<end&&s[1]=='|'){const char*r=s+2;while(r<end&&*r!='|'){if(*r=='\\'&&r+1<end&&(r[1]=='|'||r[1]=='\\'||r[1]=='{'||r[1]=='}'))r+=2;else r++;}if(r>=end||r+1>=end||r[1]!='}'){g_file=m->file;fail_at(m->line,"unterminated MessageFormat literal placeholder");}s=r+2;continue;}
         if(*s=='{'){const char*e=s+2;size_t n;if(s+1>=end||s[1]!='$'){g_file=m->file;fail_at(m->line,"MessageFormat only supports `{$name}` placeholders");}while(e<end&&*e!='}')e++;if(e>=end){g_file=m->file;fail_at(m->line,"unterminated MessageFormat placeholder");}n=(size_t)(e-s-2);if(n==0u||n>=64u){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}{size_t i;char name[64];for(i=0u;i<n;i++)name[i]=s[i+2u];name[n]='\0';if(!mf_name_ok(name)){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}}s=e+1;continue;}
         if(*s=='}'){g_file=m->file;fail_at(m->line,"unmatched '}' in MessageFormat pattern");}s++;
     }
@@ -2982,6 +2983,9 @@ typedef struct {
 } sup_currency_t;
 static sup_currency_t* g_sup_currencies=NULL; static size_t g_sup_currency_count=0u,g_sup_currency_cap=0u;
 
+typedef struct { char* key; char* preferred; char* allowed; int line; char* file; } sup_hours_t;
+static sup_hours_t* g_sup_hours=NULL; static size_t g_sup_hours_count=0u,g_sup_hours_cap=0u;
+
 static sup_t* add_sup(void)
 {
     if(g_sup_count==g_sup_cap){size_t cap=g_sup_cap?g_sup_cap*2u:32u;g_sups=(sup_t*)xrealloc(g_sups,cap*sizeof(*g_sups));g_sup_cap=cap;}
@@ -3138,6 +3142,39 @@ static long sup_parse_nonneg(const char* s, int line, const char* attr, long max
     return v;
 }
 
+static sup_hours_t* add_sup_hours(int line)
+{
+    sup_hours_t* h;
+    if(g_sup_hours_count==g_sup_hours_cap){size_t cap=g_sup_hours_cap?g_sup_hours_cap*2u:64u;g_sup_hours=(sup_hours_t*)xrealloc(g_sup_hours,cap*sizeof(*g_sup_hours));g_sup_hours_cap=cap;}
+    h=&g_sup_hours[g_sup_hours_count++];
+    memset(h,0,sizeof(*h));
+    h->file=xstrdup(g_file); h->line=line;
+    return h;
+}
+
+static int sup_hour_token_ok(const char* s, size_t n)
+{
+    static const char* const allowed[]={"H","h","K","k","hb","hB",NULL};
+    size_t i;
+    for(i=0u;allowed[i];i++) if(strlen(allowed[i])==n&&strncmp(s,allowed[i],n)==0) return 1;
+    return 0;
+}
+
+static void sup_validate_hours_value(const char* s, int line, int single)
+{
+    const char* p=s;
+    if(!s||!s[0]) fail_at(line,"empty hour-cycle value");
+    while(*p){
+        const char* e=strchr(p,' ');
+        size_t n=e?(size_t)(e-p):strlen(p);
+        if(n==0u||!sup_hour_token_ok(p,n)) fail_at(line,"invalid hour-cycle token in '%s'",s);
+        if(single&&e) fail_at(line,"hour-cycle preferred must be a single token");
+        if(!e) break;
+        p=e+1;
+        if(!*p) fail_at(line,"invalid hour-cycle value '%s'",s);
+    }
+}
+
 static void parse_supplemental_dataset(xml_node_t* root)
 {
     const xml_node_t* child; const char* schema_version; const char* data_version;
@@ -3146,6 +3183,33 @@ static void parse_supplemental_dataset(xml_node_t* root)
     if(!g_sup_schema_version){g_sup_schema_version=xstrdup(schema_version);g_sup_data_version=xstrdup(data_version);}
     else if(strcmp(g_sup_schema_version,schema_version)!=0||strcmp(g_sup_data_version,data_version)!=0)fail_at(root->line,"Supplemental dataset version mismatch");
     for(child=root->first;child;child=child->next){
+        if(strcmp(child->name,"hour-cycle")==0){
+            sup_hours_t* h;
+            const char* key;
+            const char* preferred;
+            const char* allowed;
+            check_attrs(child,(const char* const[]){ "key","preferred","allowed",NULL });
+            key=req_attr(child,"key");
+            preferred=req_attr(child,"preferred");
+            allowed=req_attr(child,"allowed");
+            sup_validate_hours_value(preferred,child->line,1);
+            sup_validate_hours_value(allowed,child->line,0);
+            h=add_sup_hours(child->line);
+            if(strchr(key,'-')||strchr(key,'_')){
+                h->key=sup_normalize_pref_locale(key,child->line);
+            }else{
+                size_t klen=strlen(key),ki;
+                if(klen<2u||klen>3u)fail_at(child->line,"invalid hour-cycle territory key '%s'",key);
+                for(ki=0u;ki<klen;ki++){
+                    unsigned char ch=(unsigned char)key[ki];
+                    if(!((ch>='A'&&ch<='Z')||(ch>='a'&&ch<='z')||(ch>='0'&&ch<='9')))fail_at(child->line,"invalid hour-cycle territory key '%s'",key);
+                }
+                h->key=xstrdup(key);sup_upper(h->key);
+            }
+            h->preferred=xstrdup(preferred);
+            h->allowed=xstrdup(allowed);
+            continue;
+        }
         if(strcmp(child->name,"currency-fraction")==0){
             sup_currency_t* cur;
             const xml_attr_t* a;
@@ -3312,10 +3376,17 @@ static int sup_currency_cmp(const void* a, const void* b)
     return strcmp(ca->code, cb->code);
 }
 
+static int sup_hours_cmp(const void* a, const void* b)
+{
+    const sup_hours_t* ha=(const sup_hours_t*)a;
+    const sup_hours_t* hb=(const sup_hours_t*)b;
+    return strcmp(ha->key, hb->key);
+}
+
 static void validate_supplemental(void)
 {
     size_t i;
-    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count && !g_sup_numsys_count && !g_sup_currency_count)return;
+    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count && !g_sup_numsys_count && !g_sup_currency_count && !g_sup_hours_count)return;
     if(!g_sup_schema_version||strcmp(g_sup_schema_version,"1.0")!=0)
         fail("unsupported Supplemental schema-version '%s'",g_sup_schema_version?g_sup_schema_version:"(null)");
     if(!g_sup_data_version||!g_sup_data_version[0])fail("Supplemental dataset has empty data-version");
@@ -3371,6 +3442,14 @@ static void validate_supplemental(void)
             if(i>0u&&strcmp(g_sup_currencies[i-1u].code,cu->code)==0){g_file=cu->file;fail_at(cu->line,"duplicate currency-fraction code '%s'",cu->code);}
         }
     }
+    if(g_sup_hours_count){
+        qsort(g_sup_hours,g_sup_hours_count,sizeof(sup_hours_t),sup_hours_cmp);
+        for(i=0u;i<g_sup_hours_count;i++){
+            sup_hours_t* h=&g_sup_hours[i];
+            if(!h->key||!h->key[0]||!h->preferred||!h->allowed){g_file=h->file;fail_at(h->line,"empty hour-cycle field");}
+            if(i>0u&&strcmp(g_sup_hours[i-1u].key,h->key)==0){g_file=h->file;fail_at(h->line,"duplicate hour-cycle key '%s'",h->key);}
+        }
+    }
 }
 
 static void emit_supplemental_header(sbuf_t* out)
@@ -3387,6 +3466,7 @@ static void emit_supplemental_header(sbuf_t* out)
       "    const sldf_week_preference_t* week_preferences; size_t week_preference_count;\n"
       "    const sldf_numbering_system_info_t* numbering_systems; size_t numbering_system_count;\n"
       "    const sldf_currency_fraction_t* currencies; size_t currency_count;\n"
+      "    const sldf_hour_cycle_t* hour_cycles; size_t hour_cycle_count;\n"
       "    const char* schema_version; const char* data_version;\n"
       "} sldf_supplemental_generated_t;\n"
       "extern const sldf_supplemental_generated_t suts_sldf_supplemental_generated;\n"
@@ -3473,9 +3553,20 @@ static void emit_supplemental_source(sbuf_t* out)
     }else{
         sb_puts(out,"\nstatic const sldf_currency_fraction_t sldf_currency_fraction_records[1] = { { NULL, 0u, 0u, 0u, 0u, 0u, 0u } };\n");
     }
+    if(g_sup_hours_count){
+        sb_puts(out,"\nstatic const sldf_hour_cycle_t sldf_hour_cycle_records[] = {\n");
+        for(i=0u;i<g_sup_hours_count;i++){
+            const sup_hours_t* h=&g_sup_hours[i];
+            sb_puts(out,"    { .key=");emit_c_string(out,h->key);sb_puts(out,", .preferred=");emit_c_string(out,h->preferred);sb_puts(out,", .allowed=");emit_c_string(out,h->allowed);sb_puts(out," }");
+            sb_puts(out,i+1u<g_sup_hours_count?",\n":"\n");
+        }
+        sb_puts(out,"};\n");
+    }else{
+        sb_puts(out,"\nstatic const sldf_hour_cycle_t sldf_hour_cycle_records[1] = { { NULL, NULL, NULL } };\n");
+    }
     sb_printf(out,"\nconst sldf_supplemental_generated_t suts_sldf_supplemental_generated = {\n"
-                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, sldf_numbering_system_records, (size_t)%uu, sldf_currency_fraction_records, (size_t)%uu, ",
-                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count,(unsigned)g_sup_numsys_count,(unsigned)g_sup_currency_count);
+                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, sldf_numbering_system_records, (size_t)%uu, sldf_currency_fraction_records, (size_t)%uu, sldf_hour_cycle_records, (size_t)%uu, ",
+                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count,(unsigned)g_sup_numsys_count,(unsigned)g_sup_currency_count,(unsigned)g_sup_hours_count);
     emit_c_string(out,g_sup_schema_version);sb_puts(out,",");emit_c_string(out,g_sup_data_version);sb_puts(out,"\n};\n");
 }
 
@@ -5462,7 +5553,7 @@ int main(int argc, char** argv)
         validate_keyboards();
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
         validate_supplemental();
     }
 
@@ -5558,7 +5649,7 @@ int main(int argc, char** argv)
         ksource_path = NULL;
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
         sb_init(&sheader);
         sb_init(&ssource);
         emit_supplemental_header(&sheader);
@@ -5602,7 +5693,7 @@ int main(int argc, char** argv)
             ok &= check_file(kheader_path, &kheader, "Keyboards header");
             ok &= check_file(ksource_path, &ksource, "Keyboards source");
         }
-        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count) {
+        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
             ok &= check_file(sheader_path, &sheader, "Supplemental header");
             ok &= check_file(ssource_path, &ssource, "Supplemental source");
         }
@@ -5614,7 +5705,7 @@ int main(int argc, char** argv)
                    (unsigned long)g_general_count,
                    (unsigned long)g_num_count,
                    (unsigned long)g_date_count);
-            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, and %lu currency-fraction records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count);
+            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, and %lu hour-cycle records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count);
         }
         return 0;
     }
@@ -5650,7 +5741,7 @@ int main(int argc, char** argv)
         write_file(kheader_path, &kheader);
         write_file(ksource_path, &ksource);
     }
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
         write_file(sheader_path, &sheader);
         write_file(ssource_path, &ssource);
     }
@@ -5660,7 +5751,7 @@ int main(int argc, char** argv)
                (unsigned long)g_locale_count, (unsigned long)index_size,
                (unsigned long)g_general_count, (unsigned long)gindex_size,
                (unsigned long)g_num_count, (unsigned long)g_date_count, outdir);
-        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, and %lu currency-fraction records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count);
+        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, and %lu hour-cycle records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count);
         for (i = 0u; i < g_locale_count; i++) {
             printf("  %-12s parent=%-12s depth=%u status=%s source=%s%s%s\n",
                    g_locales[i].tag,

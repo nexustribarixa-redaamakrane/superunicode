@@ -117,6 +117,18 @@ static void test_canonicalize_and_parents(void)
     assert(strcmp(buf, "he") == 0); /* alias resolved, then territory removed */
     assert(sldf_locale_parent_tag("EN_latn_US", buf, sizeof(buf)) == SUTS_SLDF_OK);
     assert(strcmp(buf, "en-Latn") == 0);
+    assert(sldf_locale_is_ancestor("root", "en-US"));
+    assert(sldf_locale_is_ancestor("en", "en-US"));
+    assert(sldf_locale_is_ancestor("en-US", "en-US"));
+    assert(sldf_locale_is_ancestor("EN_latn", "en-Latn-US"));
+    assert(sldf_locale_is_ancestor("he", "iw-IL")); /* alias canonicalized */
+    assert(sldf_locale_is_ancestor("root", "root"));
+    assert(!sldf_locale_is_ancestor("en-US", "en"));
+    assert(!sldf_locale_is_ancestor("de", "fr-FR"));
+    assert(!sldf_locale_is_ancestor(NULL, "en"));
+    assert(!sldf_locale_is_ancestor("en", NULL));
+    assert(!sldf_locale_is_ancestor("not a tag", "en"));
+    assert(!sldf_locale_is_ancestor("en", "not a tag"));
     printf("[PASS] test_canonicalize_and_parents\n");
 }
 
@@ -165,6 +177,9 @@ static void test_lookup(void)
     assert(rec != NULL && strcmp(rec->tag, "pt-BR") == 0);
     assert(strcmp(rec->parent_tag, "pt") == 0);
     assert(rec->has_formatting == 0u);
+    rec = sldf_locale_lookup("ko-KR");
+    assert(rec != NULL && strcmp(rec->tag, "ko-KR") == 0);
+    assert(strcmp(rec->parent_tag, "ko") == 0);
     assert(sldf_locale_lookup(NULL) == NULL);
 
     rec = sldf_locale_lookup("root");

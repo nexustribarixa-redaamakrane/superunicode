@@ -27,7 +27,7 @@ static void test_registry(void)
     const sldf_general_record_t* r;
     size_t n = sldf_general_registry_count();
 
-    assert(n == 11u); /* root + en + de + fr + ja + ar + he + zh + sr + pt + ... */
+    assert(n == 12u); /* root + en + de + fr + ja + ar + he + zh + sr + pt + ko + ... */
     assert(sldf_general_record_at(n) == NULL);
 
     r = sldf_general_record("en");
@@ -121,6 +121,12 @@ static void test_format_locale(void)
     assert(sldf_general_format_locale("pt", "pt-PT", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
     assert(strcmp(buf, "português (Portugal)") == 0);
+    assert(sldf_general_format_locale("ko", "ko-KR", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "한국어 (대한민국)") == 0);
+    assert(sldf_general_format_locale("ko", "ko-Hang-KR", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "한국어 (한글, 대한민국)") == 0);
 
     assert(sldf_general_format_locale("fr", "de-DE", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);

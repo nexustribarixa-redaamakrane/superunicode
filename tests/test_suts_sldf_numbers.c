@@ -157,6 +157,15 @@ static void test_integer_percent_scientific(void)
 
     assert(sldf_numbers_format_scientific("en", NULL, "1234", buf, 128, NULL) == SUTS_SLDF_OK);
     assert(scps_ascii_eq(buf, "1E3"));
+    /* Scientific mantissa half-even rounding to pattern max_frac (=0). */
+    assert(sldf_numbers_format_scientific("en", NULL, "1500", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "2E3")); /* 1.5 tie, retained 1 odd -> up */
+    assert(sldf_numbers_format_scientific("en", NULL, "2500", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "2E3")); /* 2.5 tie, retained 2 even -> stay */
+    assert(sldf_numbers_format_scientific("en", NULL, "9500", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1E4")); /* 9.5 tie odd -> carry renormalizes */
+    assert(sldf_numbers_format_scientific("en", NULL, "1499", buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1E3"));
     printf("[PASS] test_integer_percent_scientific\n");
 }
 

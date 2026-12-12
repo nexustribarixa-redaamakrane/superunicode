@@ -158,6 +158,13 @@ suts_sldf_status_t sldf_locale_canonicalize(const char* tag,
 suts_sldf_status_t sldf_locale_parent_tag(const char* tag,
                                           char* out, size_t cap);
 
+/* True when canonical `ancestor` is `descendant` itself or appears in its
+ * structural truncation chain (variants -> territory -> script -> language
+ * -> root). Both tags are canonicalized first (`_`->`-`, case, aliases);
+ * malformed/NULL inputs return false. `root` ancestors everything except
+ * nothing; every valid non-root tag has `root` as an ancestor. */
+bool sldf_locale_is_ancestor(const char* ancestor, const char* descendant);
+
 /* ── Registry and lookup ────────────────────────────────────────────── */
 /* Number of compiled Core records (O(1)). */
 size_t sldf_locale_registry_count(void);

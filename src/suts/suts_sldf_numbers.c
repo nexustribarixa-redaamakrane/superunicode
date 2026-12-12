@@ -1038,6 +1038,18 @@ static char num_combined_digit(const num_decimal_t* d, size_t k)
     return k < d->frac_len ? d->frac_digits[k] : '0';
 }
 
+static char num_sci_digit(const num_decimal_t* d, size_t first, size_t rel,
+                          int round_up, size_t carry_rel, int carry_all)
+{
+    char c;
+    if (!round_up) return num_combined_digit(d, first + rel);
+    if (carry_all) return rel == 0u ? '1' : '0';
+    c = num_combined_digit(d, first + rel);
+    if (rel == carry_rel) return (char)(c + 1);
+    if (rel > carry_rel) return '0';
+    return c;
+}
+
 suts_sldf_status_t sldf_numbers_format_scientific(
     const char* locale, const char* number_system, const char* value,
     sucs_ex_char_t* out, size_t cap, size_t* out_len)
@@ -1123,10 +1135,53 @@ suts_sldf_status_t sldf_numbers_format_scientific(
         return SUTS_SLDF_OK;
     }
 
+    /* Mantissa rounding: half-even on exact significant source digits when
+     * fraction digits exceed pattern max_frac. */
+    int sci_up = 0, sci_carry_all = 0;
+    size_t sci_carry_rel = 0u;
+    int sci_rounding = 0;
+    {
+        size_t sci_retained = int_digits_required + max_frac;
+        size_t sci_avail = combined_len - first > int_digits_required ?
+                           combined_len - first - int_digits_required : 0u;
+        if (sci_avail > max_frac) {
+            size_t disc_rel = sci_retained;
+            char firstd = first + disc_rel < combined_len ?
+                          num_combined_digit(&d, first + disc_rel) : '0';
+            sci_rounding = 1;
+            if (firstd > '5') {
+                sci_up = 1;
+            } else if (firstd == '5') {
+                size_t p;
+                int any_nonzero = 0;
+                for (p = disc_rel + 1u; first + p < combined_len; p++) {
+                    if (num_combined_digit(&d, first + p) != '0') { any_nonzero = 1; break; }
+                }
+                if (any_nonzero) {
+                    sci_up = 1;
+                } else {
+                    char last = sci_retained > 0u ?
+                                num_combined_digit(&d, first + sci_retained - 1u) : '0';
+                    if (((last - '0') & 1) != 0) sci_up = 1;
+                }
+            }
+            if (sci_up) {
+                size_t p;
+                int found = 0;
+                for (p = sci_retained; p > 0u; p--) {
+                    if (num_combined_digit(&d, first + p - 1u) != '9') {
+                        sci_carry_rel = p - 1u; found = 1; break;
+                    }
+                }
+                if (!found) sci_carry_all = 1;
+            }
+        }
+    }
+
     /* Integer/fraction source digits are rendered using inherited `digits`.
      * `num_combined_digit` returns ASCII source; translate `c - '0'`. */
     for (k = 0u; k < int_digits_required; k++) {
-        char c = (k + first < combined_len) ? num_combined_digit(&d, k + first) : '0';
+        char c = num_sci_digit(&d, first, k, sci_up, sci_carry_rel, sci_carry_all);
         int digit = (c >= '0' && c <= '9') ? (int)(c - '0') : 0;
         ok &= num_emit(out, cap, &pos, digits_sys->digits[digit]);
     }
@@ -1136,12 +1191,13 @@ suts_sldf_status_t sldf_numbers_format_scientific(
         size_t fraction_available = source_available > int_digits_required ?
                                     source_available - int_digits_required : 0u;
         size_t cap_fraction = max_frac ? max_frac : fraction_available;
-        fraction_len = fraction_available;
+        fraction_len = sci_rounding ? max_frac : fraction_available;
         if (fraction_len > cap_fraction) fraction_len = cap_fraction;
         if (fraction_len < min_frac) fraction_len = min_frac;
         while (fraction_len > min_frac) {
-            size_t src = first + int_digits_required + fraction_len - 1u;
-            char c = src < combined_len ? num_combined_digit(&d, src) : '0';
+            char c = num_sci_digit(&d, first,
+                                   int_digits_required + fraction_len - 1u,
+                                   sci_up, sci_carry_rel, sci_carry_all);
             if (c != '0') break;
             fraction_len--;
         }
@@ -1149,8 +1205,8 @@ suts_sldf_status_t sldf_numbers_format_scientific(
     if (fraction_len > 0u) {
         ok &= num_emit(out, cap, &pos, decimal_cp);
         for (k = 0u; k < fraction_len; k++) {
-            size_t src = first + int_digits_required + k;
-            char c = src < combined_len ? num_combined_digit(&d, src) : '0';
+            char c = num_sci_digit(&d, first, int_digits_required + k, sci_up,
+                                   sci_carry_rel, sci_carry_all);
             int digit = (c >= '0' && c <= '9') ? (int)(c - '0') : 0;
             ok &= num_emit(out, cap, &pos, digits_sys->digits[digit]);
         }
@@ -1158,6 +1214,7 @@ suts_sldf_status_t sldf_numbers_format_scientific(
 
     /* exponent = original_point - first - 1 - (int_digits_required - 1) */
     exponent = (int)original_point - (int)first - (int)int_digits_required;
+    if (sci_carry_all) exponent++;
     exponent_negative = exponent < 0;
     exponent_abs = exponent_negative ? (unsigned long)(-exponent) :
                                       (unsigned long)exponent;

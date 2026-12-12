@@ -7,5 +7,8 @@
     <collation type="dictionary">
       <setting key="strength" value="secondary"/>
     </collation>
+    <collation type="search">
+      <setting key="strength" value="primary"/>
+    </collation>
   </locale>
 </sldf-dataset>

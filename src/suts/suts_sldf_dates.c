@@ -538,6 +538,15 @@ bool sldf_dates_days_between(const sldf_datetime_t* a,
     return true;
 }
 
+int sldf_dates_iso_weekday(int32_t year,uint8_t month,uint8_t day)
+{
+    uint8_t dim=sldf_dates_days_in_month(year,month);
+    int wd;
+    if (dim==0u || day<1u || day>dim) return -1;
+    wd=sldf_dates_weekday(year,month,day); /* 0=Sunday */
+    return wd==0 ? 7 : wd;
+}
+
 bool sldf_dates_add_months(const sldf_datetime_t* value, int64_t delta_months,
                            sldf_datetime_t* out)
 {

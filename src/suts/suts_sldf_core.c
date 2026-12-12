@@ -497,6 +497,29 @@ suts_sldf_status_t sldf_locale_parent_tag(const char* tag,
     return sldf_locale_id_format(&id, out, cap);
 }
 
+bool sldf_locale_is_ancestor(const char* ancestor, const char* descendant)
+{
+    char anc[SLDF_CORE_TAG_BUF];
+    char cur[SLDF_CORE_TAG_BUF];
+    char next[SLDF_CORE_TAG_BUF];
+    if (!ancestor || !descendant)
+        return false;
+    if (sldf_locale_canonicalize(ancestor, anc, sizeof(anc)) != SUTS_SLDF_OK)
+        return false;
+    if (sldf_locale_canonicalize(descendant, cur, sizeof(cur)) != SUTS_SLDF_OK)
+        return false;
+    for (;;) {
+        suts_sldf_status_t st;
+        if (core_streq(cur, anc))
+            return true;
+        st = sldf_locale_parent_tag(cur, next, sizeof(next));
+        if (st != SUTS_SLDF_OK)
+            return false;
+        if (!core_copy(cur, sizeof(cur), next))
+            return false;
+    }
+}
+
 /* ── Registry enumeration and lookup ───────────────────────────────── */
 
 size_t sldf_locale_registry_count(void)
