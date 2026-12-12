@@ -263,6 +263,41 @@ int main(void) {
     }
   }
 
+  { /* Phase 6 currency fractions. */
+    const sldf_currency_fraction_t *cu;
+    assert(sldf_supplemental_currency_fraction_count() == 76u);
+    assert(sldf_supplemental_currency_fraction_at(0) != NULL);
+    assert(sldf_supplemental_currency_fraction_at(76u) == NULL);
+    cu = sldf_supplemental_currency_fraction_exact("JPY");
+    assert(cu && cu->digits == 0u && cu->rounding == 0u);
+    cu = sldf_supplemental_currency_fraction_exact("bhd");
+    assert(cu && strcmp(cu->code, "BHD") == 0 && cu->digits == 3u);
+    cu = sldf_supplemental_currency_fraction_exact("CHF");
+    assert(cu && cu->digits == 2u && cu->has_cash_rounding &&
+           cu->cash_rounding == 5u);
+    assert(sldf_supplemental_currency_fraction_exact("USD") == NULL);
+    cu = sldf_supplemental_currency_fraction_for_code("USD");
+    assert(cu && strcmp(cu->code, "DEFAULT") == 0 && cu->digits == 2u);
+    cu = sldf_supplemental_currency_fraction_for_code("JPY");
+    assert(cu && strcmp(cu->code, "JPY") == 0 && cu->digits == 0u);
+    assert(sldf_supplemental_currency_fraction_exact(NULL) == NULL);
+    assert(sldf_supplemental_currency_fraction_exact("") == NULL);
+    assert(sldf_supplemental_currency_fraction_exact("US1") == NULL);
+    assert(sldf_supplemental_currency_fraction_for_code(NULL) ==
+           sldf_supplemental_currency_fraction_exact("DEFAULT"));
+    {
+      const sldf_currency_fraction_t *p =
+          sldf_supplemental_currency_fraction_at(0);
+      size_t k;
+      for (k = 1u; k < sldf_supplemental_currency_fraction_count(); k++) {
+        const sldf_currency_fraction_t *c =
+            sldf_supplemental_currency_fraction_at(k);
+        assert(strcmp(p->code, c->code) < 0);
+        p = c;
+      }
+    }
+  }
+
   printf("All SUTS-003 Phase 6 Supplemental tests passed.\n");
   return 0;
 }

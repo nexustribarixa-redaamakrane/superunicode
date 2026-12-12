@@ -434,6 +434,65 @@ const sldf_numbering_system_info_t *sldf_supplemental_numbering_system_exact(con
   return sup_numsys_find(normalized);
 }
 
+static const sldf_currency_fraction_t *sup_currency_find(const char *code) {
+  const sldf_currency_fraction_t *records =
+      suts_sldf_supplemental_generated.currencies;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.currency_count;
+  if (!code || !records)
+    return NULL;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].code, code);
+    if (c == 0)
+      return &records[mid];
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return NULL;
+}
+
+size_t sldf_supplemental_currency_fraction_count(void) {
+  return suts_sldf_supplemental_generated.currency_count;
+}
+
+const sldf_currency_fraction_t *sldf_supplemental_currency_fraction_at(size_t index) {
+  return index < sldf_supplemental_currency_fraction_count()
+             ? &suts_sldf_supplemental_generated.currencies[index]
+             : NULL;
+}
+
+static int sup_currency_normalize(const char *code, char *out, size_t cap) {
+  size_t n, i;
+  if (!code || !out)
+    return 0;
+  n = sup_len(code);
+  if (n == 0u || n + 1u > cap)
+    return 0;
+  for (i = 0u; i < n; i++) {
+    char c = code[i];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')))
+      return 0;
+    out[i] = sup_upper(c);
+  }
+  out[n] = '\0';
+  return 1;
+}
+
+const sldf_currency_fraction_t *sldf_supplemental_currency_fraction_exact(const char *code) {
+  char normalized[16];
+  if (!sup_currency_normalize(code, normalized, sizeof(normalized)))
+    return NULL;
+  return sup_currency_find(normalized);
+}
+
+const sldf_currency_fraction_t *sldf_supplemental_currency_fraction_for_code(const char *code) {
+  const sldf_currency_fraction_t *rec =
+      sldf_supplemental_currency_fraction_exact(code);
+  return rec ? rec : sup_currency_find("DEFAULT");
+}
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   const sldf_likely_subtag_t *records =
       suts_sldf_supplemental_generated.likely_subtags;
@@ -448,7 +507,8 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   if (!records ||
       (count == 0u && suts_sldf_supplemental_generated.week_data_count == 0u &&
        suts_sldf_supplemental_generated.week_preference_count == 0u &&
-       suts_sldf_supplemental_generated.numbering_system_count == 0u))
+       suts_sldf_supplemental_generated.numbering_system_count == 0u &&
+       suts_sldf_supplemental_generated.currency_count == 0u))
     return SUTS_SLDF_ERR_INVALID_DATA;
   for (i = 0u; i < count; i++) {
     size_t j;
@@ -561,6 +621,32 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
         if (i > 0u && sup_cmp(systems[i - 1u].id, systems[i].id) >= 0)
           return SUTS_SLDF_ERR_INVALID_DATA;
       }
+    }
+  }
+  {
+    const sldf_currency_fraction_t *currencies =
+        suts_sldf_supplemental_generated.currencies;
+    size_t ccount = suts_sldf_supplemental_generated.currency_count;
+    if (ccount > 0u) {
+      if (!currencies)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+      for (i = 0u; i < ccount; i++) {
+        char normalized[16];
+        if (!currencies[i].code || !currencies[i].code[0])
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (!sup_currency_normalize(currencies[i].code, normalized,
+                                    sizeof(normalized)) ||
+            !sup_streq(normalized, currencies[i].code))
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (currencies[i].digits > 9u)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (currencies[i].has_cash_digits && currencies[i].cash_digits > 9u)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (i > 0u && sup_cmp(currencies[i - 1u].code, currencies[i].code) >= 0)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+      }
+      if (!sup_currency_find("DEFAULT"))
+        return SUTS_SLDF_ERR_INVALID_DATA;
     }
   }
   return SUTS_SLDF_OK;

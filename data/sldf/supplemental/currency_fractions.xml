@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from Unicode CLDR supplementalData currency fractions; Unicode License v3. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <currency-fraction code="ADP" digits="0" rounding="0"/>
+  <currency-fraction code="AFN" digits="0" rounding="0"/>
+  <currency-fraction code="ALL" digits="0" rounding="0"/>
+  <currency-fraction code="AMD" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="BHD" digits="3" rounding="0"/>
+  <currency-fraction code="BIF" digits="0" rounding="0"/>
+  <currency-fraction code="BYN" digits="2" rounding="0"/>
+  <currency-fraction code="BYR" digits="0" rounding="0"/>
+  <currency-fraction code="CAD" digits="2" rounding="0" cash-rounding="5"/>
+  <currency-fraction code="CHF" digits="2" rounding="0" cash-rounding="5"/>
+  <currency-fraction code="CLF" digits="4" rounding="0"/>
+  <currency-fraction code="CLP" digits="0" rounding="0"/>
+  <currency-fraction code="COP" digits="0" rounding="0"/>
+  <currency-fraction code="CRC" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="CZK" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="DEFAULT" digits="2" rounding="0"/>
+  <currency-fraction code="DJF" digits="0" rounding="0"/>
+  <currency-fraction code="DKK" digits="2" rounding="0" cash-rounding="50"/>
+  <currency-fraction code="ESP" digits="0" rounding="0"/>
+  <currency-fraction code="GNF" digits="0" rounding="0"/>
+  <currency-fraction code="GYD" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="HUF" digits="0" rounding="0" cash-rounding="5"/>
+  <currency-fraction code="IDR" digits="0" rounding="0"/>
+  <currency-fraction code="IQD" digits="0" rounding="0"/>
+  <currency-fraction code="IRR" digits="0" rounding="0"/>
+  <currency-fraction code="ISK" digits="0" rounding="0"/>
+  <currency-fraction code="ITL" digits="0" rounding="0"/>
+  <currency-fraction code="JOD" digits="3" rounding="0"/>
+  <currency-fraction code="JPY" digits="0" rounding="0"/>
+  <currency-fraction code="KMF" digits="0" rounding="0"/>
+  <currency-fraction code="KPW" digits="0" rounding="0"/>
+  <currency-fraction code="KRW" digits="0" rounding="0"/>
+  <currency-fraction code="KWD" digits="3" rounding="0"/>
+  <currency-fraction code="LAK" digits="0" rounding="0"/>
+  <currency-fraction code="LBP" digits="0" rounding="0"/>
+  <currency-fraction code="LUF" digits="0" rounding="0"/>
+  <currency-fraction code="LYD" digits="3" rounding="0"/>
+  <currency-fraction code="MGA" digits="0" rounding="0"/>
+  <currency-fraction code="MGF" digits="0" rounding="0"/>
+  <currency-fraction code="MMK" digits="0" rounding="0"/>
+  <currency-fraction code="MNT" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="MRO" digits="0" rounding="0"/>
+  <currency-fraction code="MRU" digits="2" rounding="0" cash-digits="2" cash-rounding="20"/>
+  <currency-fraction code="MUR" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="NOK" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="OMR" digits="3" rounding="0"/>
+  <currency-fraction code="PKR" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="PYG" digits="0" rounding="0"/>
+  <currency-fraction code="RSD" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="RWF" digits="0" rounding="0"/>
+  <currency-fraction code="SEK" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="SLE" digits="2" rounding="0"/>
+  <currency-fraction code="SLL" digits="0" rounding="0"/>
+  <currency-fraction code="SOS" digits="0" rounding="0"/>
+  <currency-fraction code="STD" digits="0" rounding="0"/>
+  <currency-fraction code="SYP" digits="0" rounding="0"/>
+  <currency-fraction code="TMM" digits="0" rounding="0"/>
+  <currency-fraction code="TND" digits="3" rounding="0"/>
+  <currency-fraction code="TRL" digits="0" rounding="0"/>
+  <currency-fraction code="TWD" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="TZS" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="UGX" digits="0" rounding="0"/>
+  <currency-fraction code="UYI" digits="0" rounding="0"/>
+  <currency-fraction code="UYW" digits="4" rounding="0"/>
+  <currency-fraction code="UZS" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="VEF" digits="2" rounding="0" cash-digits="0" cash-rounding="0"/>
+  <currency-fraction code="VND" digits="0" rounding="0"/>
+  <currency-fraction code="VUV" digits="0" rounding="0"/>
+  <currency-fraction code="XAD" digits="2" rounding="0"/>
+  <currency-fraction code="XAF" digits="0" rounding="0"/>
+  <currency-fraction code="XAU" digits="2" rounding="0"/>
+  <currency-fraction code="XOF" digits="0" rounding="0"/>
+  <currency-fraction code="XPF" digits="0" rounding="0"/>
+  <currency-fraction code="YER" digits="0" rounding="0"/>
+  <currency-fraction code="ZMK" digits="0" rounding="0"/>
+  <currency-fraction code="ZWD" digits="0" rounding="0"/>
+</sldf-dataset>

@@ -96,6 +96,23 @@ size_t sldf_supplemental_numbering_system_count(void);
 const sldf_numbering_system_info_t* sldf_supplemental_numbering_system_at(size_t index);
 const sldf_numbering_system_info_t* sldf_supplemental_numbering_system_exact(const char* id);
 
+typedef struct {
+    const char* code;
+    uint8_t digits;
+    uint32_t rounding;
+    uint8_t cash_digits;      /* valid when has_cash_digits */
+    uint32_t cash_rounding;   /* valid when has_cash_rounding */
+    uint8_t has_cash_digits;
+    uint8_t has_cash_rounding;
+} sldf_currency_fraction_t;
+
+size_t sldf_supplemental_currency_fraction_count(void);
+const sldf_currency_fraction_t* sldf_supplemental_currency_fraction_at(size_t index);
+/* Exact code lookup (ASCII case-insensitive). */
+const sldf_currency_fraction_t* sldf_supplemental_currency_fraction_exact(const char* code);
+/* Exact code, falling back to the CLDR `DEFAULT` record. */
+const sldf_currency_fraction_t* sldf_supplemental_currency_fraction_for_code(const char* code);
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void);
 
 #ifdef __cplusplus

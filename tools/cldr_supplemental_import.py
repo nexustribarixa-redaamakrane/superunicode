@@ -10,6 +10,7 @@ Outputs:
   week_data.xml          merged effective weekData records by territory
   week_preference.xml    weekOfPreference ordering by locale
   numbering_systems.xml  numberingSystem id/type/digits/rules metadata
+  currency_fractions.xml currencyData fractions by ISO code
 
 weekData merging follows CLDR primary entries only: elements carrying an
 `alt` attribute (variants) are skipped. Missing aspects inherit the world
@@ -165,3 +166,32 @@ for system_id, attrs in ns_systems:
 nout.append('</sldf-dataset>')
 (out_dir / 'numbering_systems.xml').write_text('\n'.join(nout) + '\n', encoding='utf-8')
 print(f'wrote {len(ns_systems)} numbering-system records')
+
+# --- currency fractions ---
+currencies = []
+fractions = supp.find('currencyData/fractions') if supp is not None else None
+if fractions is not None:
+    for node in fractions.findall('info'):
+        code = node.attrib.get('iso4217', '')
+        if not code or 'digits' not in node.attrib:
+            continue
+        currencies.append((code, dict(node.attrib)))
+currencies.sort(key=lambda item: item[0])
+
+cout = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR supplementalData currency fractions; Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+for code, attrs in currencies:
+    extra = f' digits="{escape(attrs["digits"], Q)}"'
+    if 'rounding' in attrs:
+        extra += f' rounding="{escape(attrs["rounding"], Q)}"'
+    if 'cashDigits' in attrs:
+        extra += f' cash-digits="{escape(attrs["cashDigits"], Q)}"'
+    if 'cashRounding' in attrs:
+        extra += f' cash-rounding="{escape(attrs["cashRounding"], Q)}"'
+    cout.append(f'  <currency-fraction code="{escape(code, Q)}"{extra}/>')
+cout.append('</sldf-dataset>')
+(out_dir / 'currency_fractions.xml').write_text('\n'.join(cout) + '\n', encoding='utf-8')
+print(f'wrote {len(currencies)} currency-fraction records')
