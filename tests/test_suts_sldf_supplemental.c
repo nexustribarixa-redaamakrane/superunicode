@@ -341,6 +341,42 @@ int main(void) {
     }
   }
 
+  { /* Phase 6 calendar preferences by territory. */
+    const sldf_calendar_preference_t *cp;
+    assert(sldf_supplemental_calendar_preference_count() == 52u);
+    assert(sldf_supplemental_calendar_preference_at(0) != NULL);
+    assert(sldf_supplemental_calendar_preference_at(52u) == NULL);
+    cp = sldf_supplemental_calendar_preference_exact("001");
+    assert(cp && strcmp(cp->ordering, "gregorian") == 0);
+    cp = sldf_supplemental_calendar_preference_exact("th");
+    assert(cp && strcmp(cp->ordering, "buddhist gregorian") == 0);
+    cp = sldf_supplemental_calendar_preference_exact("AF");
+    assert(cp && strncmp(cp->ordering, "persian ", 8u) == 0);
+    assert(sldf_supplemental_calendar_preference_exact("US") == NULL);
+    cp = sldf_supplemental_calendar_preference_for_locale("en-US");
+    assert(cp && strcmp(cp->territory, "001") == 0);
+    cp = sldf_supplemental_calendar_preference_for_locale("th-TH");
+    assert(cp && strcmp(cp->territory, "TH") == 0);
+    assert(sldf_supplemental_calendar_preference_for_locale("root") ==
+           sldf_supplemental_calendar_preference_exact("001"));
+    assert(sldf_supplemental_calendar_preference_exact(NULL) == NULL);
+    assert(sldf_supplemental_calendar_preference_exact("") == NULL);
+    assert(sldf_supplemental_calendar_preference_for_locale(NULL) == NULL);
+    assert(sldf_supplemental_calendar_preference_for_locale("not a tag") ==
+           NULL);
+    {
+      const sldf_calendar_preference_t *p =
+          sldf_supplemental_calendar_preference_at(0);
+      size_t k;
+      for (k = 1u; k < sldf_supplemental_calendar_preference_count(); k++) {
+        const sldf_calendar_preference_t *c =
+            sldf_supplemental_calendar_preference_at(k);
+        assert(strcmp(p->territory, c->territory) < 0);
+        p = c;
+      }
+    }
+  }
+
   printf("All SUTS-003 Phase 6 Supplemental tests passed.\n");
   return 0;
 }

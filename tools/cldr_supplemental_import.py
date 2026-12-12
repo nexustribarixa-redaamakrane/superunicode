@@ -12,6 +12,7 @@ Outputs:
   numbering_systems.xml  numberingSystem id/type/digits/rules metadata
   currency_fractions.xml currencyData fractions by ISO code
   time_data.xml          timeData hour-cycle preferences by key
+  calendar_preference.xml calendarPreference ordering by territory
 
 weekData merging follows CLDR primary entries only: elements carrying an
 `alt` attribute (variants) are skipped. Missing aspects inherit the world
@@ -223,3 +224,27 @@ for key in sorted(hour_cycles):
 tout.append('</sldf-dataset>')
 (out_dir / 'time_data.xml').write_text('\n'.join(tout) + '\n', encoding='utf-8')
 print(f'wrote {len(hour_cycles)} hour-cycle records')
+
+# --- calendar preferences ---
+cal_prefs = {}
+cal_data = supp.find('calendarPreferenceData') if supp is not None else None
+if cal_data is not None:
+    for node in cal_data.findall('calendarPreference'):
+        ordering = node.attrib.get('ordering', '')
+        if not ordering:
+            continue
+        for territory in (node.attrib.get('territories') or '').split():
+            cal_prefs.setdefault(territory.upper(), ordering)
+
+cout2 = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR supplementalData calendarPreference; Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+for territory in sorted(cal_prefs):
+    cout2.append(
+        f'  <calendar-preference territory="{escape(territory, Q)}" ordering="{escape(cal_prefs[territory], Q)}"/>'
+    )
+cout2.append('</sldf-dataset>')
+(out_dir / 'calendar_preference.xml').write_text('\n'.join(cout2) + '\n', encoding='utf-8')
+print(f'wrote {len(cal_prefs)} calendar-preference records')

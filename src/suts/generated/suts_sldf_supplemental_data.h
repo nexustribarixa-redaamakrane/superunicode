@@ -10,6 +10,7 @@ typedef struct {
     const sldf_numbering_system_info_t* numbering_systems; size_t numbering_system_count;
     const sldf_currency_fraction_t* currencies; size_t currency_count;
     const sldf_hour_cycle_t* hour_cycles; size_t hour_cycle_count;
+    const sldf_calendar_preference_t* calendar_preferences; size_t calendar_preference_count;
     const char* schema_version; const char* data_version;
 } sldf_supplemental_generated_t;
 extern const sldf_supplemental_generated_t suts_sldf_supplemental_generated;

@@ -125,6 +125,17 @@ const sldf_hour_cycle_t* sldf_supplemental_hour_cycle_exact(const char* key);
 /* Canonical locale, then territory, then "001". NULL only for malformed. */
 const sldf_hour_cycle_t* sldf_supplemental_hour_cycle_for_locale(const char* locale);
 
+typedef struct {
+    const char* territory;
+    const char* ordering; /* space-separated calendar ids, most preferred first */
+} sldf_calendar_preference_t;
+
+size_t sldf_supplemental_calendar_preference_count(void);
+const sldf_calendar_preference_t* sldf_supplemental_calendar_preference_at(size_t index);
+const sldf_calendar_preference_t* sldf_supplemental_calendar_preference_exact(const char* territory);
+/* Territory from canonical locale, falling back to "001". */
+const sldf_calendar_preference_t* sldf_supplemental_calendar_preference_for_locale(const char* locale);
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void);
 
 #ifdef __cplusplus

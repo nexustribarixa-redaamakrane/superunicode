@@ -572,6 +572,72 @@ const sldf_hour_cycle_t *sldf_supplemental_hour_cycle_for_locale(const char *loc
   return sup_hours_find("001");
 }
 
+static const sldf_calendar_preference_t *sup_calpref_find(const char *territory) {
+  const sldf_calendar_preference_t *records =
+      suts_sldf_supplemental_generated.calendar_preferences;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.calendar_preference_count;
+  if (!territory || !records)
+    return NULL;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].territory, territory);
+    if (c == 0)
+      return &records[mid];
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return NULL;
+}
+
+size_t sldf_supplemental_calendar_preference_count(void) {
+  return suts_sldf_supplemental_generated.calendar_preference_count;
+}
+
+const sldf_calendar_preference_t *sldf_supplemental_calendar_preference_at(size_t index) {
+  return index < sldf_supplemental_calendar_preference_count()
+             ? &suts_sldf_supplemental_generated.calendar_preferences[index]
+             : NULL;
+}
+
+const sldf_calendar_preference_t *sldf_supplemental_calendar_preference_exact(const char *territory) {
+  char normalized[8];
+  size_t n, i;
+  if (!territory)
+    return NULL;
+  n = sup_len(territory);
+  if (n < 2u || n > 3u || n + 1u > sizeof(normalized))
+    return NULL;
+  for (i = 0u; i < n; i++) {
+    char c = territory[i];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+          (c >= '0' && c <= '9')))
+      return NULL;
+    normalized[i] = sup_upper(c);
+  }
+  normalized[n] = '\0';
+  return sup_calpref_find(normalized);
+}
+
+const sldf_calendar_preference_t *sldf_supplemental_calendar_preference_for_locale(const char *locale) {
+  char canonical[SUP_TAG_BUF];
+  sldf_locale_id_t id;
+  const sldf_calendar_preference_t *rec;
+  if (!locale || !locale[0])
+    return NULL;
+  if (sldf_locale_canonicalize(locale, canonical, sizeof(canonical)) != SUTS_SLDF_OK)
+    return NULL;
+  if (sldf_locale_id_parse(canonical, &id) != SUTS_SLDF_OK)
+    return sup_calpref_find("001");
+  if (!id.is_root && id.territory[0]) {
+    rec = sup_calpref_find(id.territory);
+    if (rec)
+      return rec;
+  }
+  return sup_calpref_find("001");
+}
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   const sldf_likely_subtag_t *records =
       suts_sldf_supplemental_generated.likely_subtags;
@@ -588,7 +654,8 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
        suts_sldf_supplemental_generated.week_preference_count == 0u &&
        suts_sldf_supplemental_generated.numbering_system_count == 0u &&
        suts_sldf_supplemental_generated.currency_count == 0u &&
-       suts_sldf_supplemental_generated.hour_cycle_count == 0u))
+       suts_sldf_supplemental_generated.hour_cycle_count == 0u &&
+       suts_sldf_supplemental_generated.calendar_preference_count == 0u))
     return SUTS_SLDF_ERR_INVALID_DATA;
   for (i = 0u; i < count; i++) {
     size_t j;
@@ -765,6 +832,24 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
           return SUTS_SLDF_ERR_INVALID_DATA;
       }
       if (!sup_hours_find("001"))
+        return SUTS_SLDF_ERR_INVALID_DATA;
+    }
+  }
+  {
+    const sldf_calendar_preference_t *prefs =
+        suts_sldf_supplemental_generated.calendar_preferences;
+    size_t pcount = suts_sldf_supplemental_generated.calendar_preference_count;
+    if (pcount > 0u) {
+      if (!prefs)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+      for (i = 0u; i < pcount; i++) {
+        if (!prefs[i].territory || !prefs[i].territory[0] ||
+            !prefs[i].ordering || !prefs[i].ordering[0])
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (i > 0u && sup_cmp(prefs[i - 1u].territory, prefs[i].territory) >= 0)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+      }
+      if (!sup_calpref_find("001"))
         return SUTS_SLDF_ERR_INVALID_DATA;
     }
   }

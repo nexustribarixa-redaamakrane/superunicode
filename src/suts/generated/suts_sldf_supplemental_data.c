@@ -8568,6 +8568,61 @@ static const sldf_hour_cycle_t sldf_hour_cycle_records[] = {
     { .key="zu-ZA", .preferred="H", .allowed="H hB hb h" }
 };
 
+static const sldf_calendar_preference_t sldf_calendar_preference_records[] = {
+    { .territory="001", .ordering="gregorian" },
+    { .territory="AE", .ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla" },
+    { .territory="AF", .ordering="persian gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="AL", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="AZ", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="BD", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="BH", .ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla" },
+    { .territory="CN", .ordering="gregorian chinese" },
+    { .territory="CX", .ordering="gregorian chinese" },
+    { .territory="DJ", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="DZ", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="EG", .ordering="gregorian coptic islamic islamic-civil islamic-tbla" },
+    { .territory="EH", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="ER", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="ET", .ordering="gregorian ethiopic" },
+    { .territory="HK", .ordering="gregorian chinese" },
+    { .territory="ID", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="IL", .ordering="gregorian hebrew islamic islamic-civil islamic-tbla" },
+    { .territory="IN", .ordering="gregorian indian" },
+    { .territory="IQ", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="IR", .ordering="persian gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="JO", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="JP", .ordering="gregorian japanese" },
+    { .territory="KM", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="KR", .ordering="gregorian dangi" },
+    { .territory="KW", .ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla" },
+    { .territory="LB", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="LY", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="MA", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="MO", .ordering="gregorian chinese" },
+    { .territory="MR", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="MV", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="MY", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="NE", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="OM", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="PK", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="PS", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="QA", .ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla" },
+    { .territory="SA", .ordering="gregorian islamic-umalqura islamic islamic-rgsa" },
+    { .territory="SD", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="SG", .ordering="gregorian chinese" },
+    { .territory="SY", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="TD", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="TH", .ordering="buddhist gregorian" },
+    { .territory="TJ", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="TM", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="TN", .ordering="gregorian islamic islamic-civil islamic-tbla" },
+    { .territory="TR", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="TW", .ordering="gregorian roc chinese" },
+    { .territory="UZ", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="XK", .ordering="gregorian islamic-civil islamic-tbla" },
+    { .territory="YE", .ordering="gregorian islamic islamic-civil islamic-tbla" }
+};
+
 const sldf_supplemental_generated_t suts_sldf_supplemental_generated = {
- sldf_likely_subtag_records, (size_t)7868u, sldf_week_data_records, (size_t)156u, sldf_week_preference_records, (size_t)74u, sldf_numbering_system_records, (size_t)97u, sldf_currency_fraction_records, (size_t)76u, sldf_hour_cycle_records, (size_t)277u, "1.0","1.0"
+ sldf_likely_subtag_records, (size_t)7868u, sldf_week_data_records, (size_t)156u, sldf_week_preference_records, (size_t)74u, sldf_numbering_system_records, (size_t)97u, sldf_currency_fraction_records, (size_t)76u, sldf_hour_cycle_records, (size_t)277u, sldf_calendar_preference_records, (size_t)52u, "1.0","1.0"
 };

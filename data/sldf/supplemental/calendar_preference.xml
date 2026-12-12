@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from Unicode CLDR supplementalData calendarPreference; Unicode License v3. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <calendar-preference territory="001" ordering="gregorian"/>
+  <calendar-preference territory="AE" ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="AF" ordering="persian gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="AL" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="AZ" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="BD" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="BH" ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="CN" ordering="gregorian chinese"/>
+  <calendar-preference territory="CX" ordering="gregorian chinese"/>
+  <calendar-preference territory="DJ" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="DZ" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="EG" ordering="gregorian coptic islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="EH" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="ER" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="ET" ordering="gregorian ethiopic"/>
+  <calendar-preference territory="HK" ordering="gregorian chinese"/>
+  <calendar-preference territory="ID" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="IL" ordering="gregorian hebrew islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="IN" ordering="gregorian indian"/>
+  <calendar-preference territory="IQ" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="IR" ordering="persian gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="JO" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="JP" ordering="gregorian japanese"/>
+  <calendar-preference territory="KM" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="KR" ordering="gregorian dangi"/>
+  <calendar-preference territory="KW" ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="LB" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="LY" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="MA" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="MO" ordering="gregorian chinese"/>
+  <calendar-preference territory="MR" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="MV" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="MY" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="NE" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="OM" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="PK" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="PS" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="QA" ordering="gregorian islamic-umalqura islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="SA" ordering="gregorian islamic-umalqura islamic islamic-rgsa"/>
+  <calendar-preference territory="SD" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="SG" ordering="gregorian chinese"/>
+  <calendar-preference territory="SY" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="TD" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="TH" ordering="buddhist gregorian"/>
+  <calendar-preference territory="TJ" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="TM" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="TN" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+  <calendar-preference territory="TR" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="TW" ordering="gregorian roc chinese"/>
+  <calendar-preference territory="UZ" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="XK" ordering="gregorian islamic-civil islamic-tbla"/>
+  <calendar-preference territory="YE" ordering="gregorian islamic islamic-civil islamic-tbla"/>
+</sldf-dataset>
