@@ -391,6 +391,49 @@ const sldf_week_preference_t *sldf_supplemental_week_preference_for_locale(const
   return sup_week_pref_find("und");
 }
 
+static const sldf_numbering_system_info_t *sup_numsys_find(const char *id) {
+  const sldf_numbering_system_info_t *records =
+      suts_sldf_supplemental_generated.numbering_systems;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.numbering_system_count;
+  if (!id || !records)
+    return NULL;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].id, id);
+    if (c == 0)
+      return &records[mid];
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return NULL;
+}
+
+size_t sldf_supplemental_numbering_system_count(void) {
+  return suts_sldf_supplemental_generated.numbering_system_count;
+}
+
+const sldf_numbering_system_info_t *sldf_supplemental_numbering_system_at(size_t index) {
+  return index < sldf_supplemental_numbering_system_count()
+             ? &suts_sldf_supplemental_generated.numbering_systems[index]
+             : NULL;
+}
+
+const sldf_numbering_system_info_t *sldf_supplemental_numbering_system_exact(const char *id) {
+  char normalized[SUP_TAG_BUF];
+  size_t n, i;
+  if (!id || !id[0])
+    return NULL;
+  n = sup_len(id);
+  if (n >= sizeof(normalized))
+    return NULL;
+  for (i = 0u; i < n; i++)
+    normalized[i] = sup_lower(id[i]);
+  normalized[n] = '\0';
+  return sup_numsys_find(normalized);
+}
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   const sldf_likely_subtag_t *records =
       suts_sldf_supplemental_generated.likely_subtags;
@@ -404,7 +447,8 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
     return SUTS_SLDF_ERR_INVALID_DATA;
   if (!records ||
       (count == 0u && suts_sldf_supplemental_generated.week_data_count == 0u &&
-       suts_sldf_supplemental_generated.week_preference_count == 0u))
+       suts_sldf_supplemental_generated.week_preference_count == 0u &&
+       suts_sldf_supplemental_generated.numbering_system_count == 0u))
     return SUTS_SLDF_ERR_INVALID_DATA;
   for (i = 0u; i < count; i++) {
     size_t j;
@@ -481,6 +525,42 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
       }
       if (!sup_week_pref_find("und"))
         return SUTS_SLDF_ERR_INVALID_DATA;
+    }
+  }
+  {
+    const sldf_numbering_system_info_t *systems =
+        suts_sldf_supplemental_generated.numbering_systems;
+    size_t scount = suts_sldf_supplemental_generated.numbering_system_count;
+    if (scount > 0u) {
+      if (!systems)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+      for (i = 0u; i < scount; i++) {
+        size_t j, codepoints = 0u;
+        if (!systems[i].id || !systems[i].id[0])
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        for (j = 0u; systems[i].id[j]; j++) {
+          char c = systems[i].id[j];
+          if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')))
+            return SUTS_SLDF_ERR_INVALID_DATA;
+        }
+        if (systems[i].type == SUTS_SLDF_NUMBERING_SYSTEM_NUMERIC) {
+          const unsigned char *p;
+          if (!systems[i].digits || systems[i].rules)
+            return SUTS_SLDF_ERR_INVALID_DATA;
+          for (p = (const unsigned char *)systems[i].digits; *p; p++)
+            if ((*p & 0xC0u) != 0x80u)
+              codepoints++;
+          if (codepoints != 10u)
+            return SUTS_SLDF_ERR_INVALID_DATA;
+        } else if (systems[i].type == SUTS_SLDF_NUMBERING_SYSTEM_ALGORITHMIC) {
+          if (!systems[i].rules || !systems[i].rules[0] || systems[i].digits)
+            return SUTS_SLDF_ERR_INVALID_DATA;
+        } else {
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        }
+        if (i > 0u && sup_cmp(systems[i - 1u].id, systems[i].id) >= 0)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+      }
     }
   }
   return SUTS_SLDF_OK;

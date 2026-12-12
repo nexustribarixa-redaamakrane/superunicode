@@ -227,6 +227,42 @@ int main(void) {
     }
   }
 
+  { /* Phase 6 numbering-system metadata. */
+    const sldf_numbering_system_info_t *ns;
+    assert(sldf_supplemental_numbering_system_count() == 97u);
+    assert(sldf_supplemental_numbering_system_at(0) != NULL);
+    assert(sldf_supplemental_numbering_system_at(97u) == NULL);
+    ns = sldf_supplemental_numbering_system_exact("latn");
+    assert(ns && ns->type == SUTS_SLDF_NUMBERING_SYSTEM_NUMERIC);
+    assert(ns->digits && strcmp(ns->digits, "0123456789") == 0);
+    assert(ns->rules == NULL);
+    ns = sldf_supplemental_numbering_system_exact("LATN");
+    assert(ns && strcmp(ns->id, "latn") == 0);
+    ns = sldf_supplemental_numbering_system_exact("arab");
+    assert(ns && ns->digits &&
+           strcmp(ns->digits, "٠١٢٣٤٥٦٧٨٩") == 0);
+    ns = sldf_supplemental_numbering_system_exact("armn");
+    assert(ns && ns->type == SUTS_SLDF_NUMBERING_SYSTEM_ALGORITHMIC);
+    assert(ns->digits == NULL && ns->rules &&
+           strcmp(ns->rules, "armenian-upper") == 0);
+    ns = sldf_supplemental_numbering_system_exact("hebr");
+    assert(ns && ns->rules && strcmp(ns->rules, "hebrew") == 0);
+    assert(sldf_supplemental_numbering_system_exact("bogus") == NULL);
+    assert(sldf_supplemental_numbering_system_exact(NULL) == NULL);
+    assert(sldf_supplemental_numbering_system_exact("") == NULL);
+    {
+      const sldf_numbering_system_info_t *p =
+          sldf_supplemental_numbering_system_at(0);
+      size_t k;
+      for (k = 1u; k < sldf_supplemental_numbering_system_count(); k++) {
+        const sldf_numbering_system_info_t *c =
+            sldf_supplemental_numbering_system_at(k);
+        assert(strcmp(p->id, c->id) < 0);
+        p = c;
+      }
+    }
+  }
+
   printf("All SUTS-003 Phase 6 Supplemental tests passed.\n");
   return 0;
 }

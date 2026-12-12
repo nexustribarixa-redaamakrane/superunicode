@@ -9,6 +9,7 @@ Outputs:
   likely_subtags.xml     unchanged likely-subtag records
   week_data.xml          merged effective weekData records by territory
   week_preference.xml    weekOfPreference ordering by locale
+  numbering_systems.xml  numberingSystem id/type/digits/rules metadata
 
 weekData merging follows CLDR primary entries only: elements carrying an
 `alt` attribute (variants) are skipped. Missing aspects inherit the world
@@ -135,3 +136,32 @@ for locale_name in sorted(week_preferences):
 pout.append('</sldf-dataset>')
 (out_dir / 'week_preference.xml').write_text('\n'.join(pout) + '\n', encoding='utf-8')
 print(f'wrote {len(week_preferences)} week-preference records')
+
+# --- numberingSystems metadata ---
+ns_root = ET.parse(src / 'numberingSystems.xml').getroot()
+ns_systems = []
+for node in ns_root.iter('numberingSystem'):
+    system_id = node.attrib.get('id', '')
+    system_type = node.attrib.get('type', '')
+    if not system_id or system_type not in ('numeric', 'algorithmic'):
+        continue
+    ns_systems.append((system_id, dict(node.attrib)))
+ns_systems.sort(key=lambda item: item[0])
+
+nout = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR numberingSystems; Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+for system_id, attrs in ns_systems:
+    extra = ''
+    if 'digits' in attrs:
+        extra += f' digits="{escape(attrs["digits"], Q)}"'
+    if 'rules' in attrs:
+        extra += f' rules="{escape(attrs["rules"], Q)}"'
+    nout.append(
+        f'  <numbering-system id="{escape(system_id, Q)}" type="{escape(attrs["type"], Q)}"{extra}/>'
+    )
+nout.append('</sldf-dataset>')
+(out_dir / 'numbering_systems.xml').write_text('\n'.join(nout) + '\n', encoding='utf-8')
+print(f'wrote {len(ns_systems)} numbering-system records')

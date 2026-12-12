@@ -80,6 +80,22 @@ const sldf_week_preference_t* sldf_supplemental_week_preference_exact(const char
  * then `und`. Returns NULL only for NULL/malformed locale or no `und`. */
 const sldf_week_preference_t* sldf_supplemental_week_preference_for_locale(const char* locale);
 
+enum {
+    SUTS_SLDF_NUMBERING_SYSTEM_NUMERIC = 0,
+    SUTS_SLDF_NUMBERING_SYSTEM_ALGORITHMIC = 1
+};
+
+typedef struct {
+    const char* id;
+    uint8_t type;        /* SUTS_SLDF_NUMBERING_SYSTEM_* */
+    const char* digits;  /* numeric: ten UTF-8 digits; algorithmic: NULL */
+    const char* rules;   /* algorithmic: CLDR rules name; numeric: NULL */
+} sldf_numbering_system_info_t;
+
+size_t sldf_supplemental_numbering_system_count(void);
+const sldf_numbering_system_info_t* sldf_supplemental_numbering_system_at(size_t index);
+const sldf_numbering_system_info_t* sldf_supplemental_numbering_system_exact(const char* id);
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void);
 
 #ifdef __cplusplus
