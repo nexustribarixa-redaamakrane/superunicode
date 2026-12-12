@@ -12,7 +12,8 @@ enum {
   PN_MONOGRAM = 2,
   PN_MONOGRAM_ALLCAPS = 3,
   PN_ALLCAPS = 4,
-  PN_INITIAL_ALLCAPS = 5
+  PN_INITIAL_ALLCAPS = 5,
+  PN_INITIAL_RETAIN = 6
 };
 
 static size_t pn_len(const char *s) {
@@ -276,6 +277,35 @@ static void pn_put_value(sucs_ex_char_t **out, size_t cap, size_t *len,
   size_t i;
   if (pn_empty(v))
     return;
+  if (mode == PN_INITIAL_RETAIN) {
+    size_t k = 0u;
+    int at_start = 1;
+    while (k < v.length) {
+      sucs_ex_char_t c = v.value[k];
+      if (at_start && c != (sucs_ex_char_t)' ' && c != (sucs_ex_char_t)'-') {
+        pn_put(out, cap, len, c, emitting);
+        pn_put(out, cap, len, (sucs_ex_char_t)'.', emitting);
+        at_start = 0;
+        k++;
+        continue;
+      }
+      if (c == (sucs_ex_char_t)' ' || c == (sucs_ex_char_t)'-') {
+        size_t j = k + 1u;
+        while (j < v.length &&
+               (v.value[j] == (sucs_ex_char_t)' ' ||
+                v.value[j] == (sucs_ex_char_t)'-'))
+          j++;
+        if (j < v.length) {
+          pn_put(out, cap, len, c, emitting);
+          at_start = 1;
+        }
+        k++;
+        continue;
+      }
+      k++;
+    }
+    return;
+  }
   if (mode == PN_INITIAL || mode == PN_INITIAL_ALLCAPS) {
     sucs_ex_char_t first = v.value[0];
     if (mode == PN_INITIAL_ALLCAPS && first >= (sucs_ex_char_t)'a' &&
@@ -370,6 +400,10 @@ static void pn_emit_token(sucs_ex_char_t **out, size_t cap, size_t *len,
     pn_emit_field(out, cap, len, "given", f, PN_MONOGRAM, emitting);
     return;
   }
+  if (pn_streq(token, "given-initial-retain")) {
+    pn_emit_field(out, cap, len, "given", f, PN_INITIAL_RETAIN, emitting);
+    return;
+  }
   if (pn_streq(token, "given-initial")) {
     pn_emit_field(out, cap, len, "given", f, PN_INITIAL, emitting);
     return;
@@ -386,6 +420,10 @@ static void pn_emit_token(sucs_ex_char_t **out, size_t cap, size_t *len,
     pn_emit_field(out, cap, len, "given2", f, PN_MONOGRAM, emitting);
     return;
   }
+  if (pn_streq(token, "given2-initial-retain")) {
+    pn_emit_field(out, cap, len, "given2", f, PN_INITIAL_RETAIN, emitting);
+    return;
+  }
   if (pn_streq(token, "given2-initial")) {
     pn_emit_field(out, cap, len, "given2", f, PN_INITIAL, emitting);
     return;
@@ -398,6 +436,10 @@ static void pn_emit_token(sucs_ex_char_t **out, size_t cap, size_t *len,
     pn_emit_field(out, cap, len, "surname", f, PN_MONOGRAM, emitting);
     return;
   }
+  if (pn_streq(token, "surname-initial-retain")) {
+    pn_emit_field(out, cap, len, "surname", f, PN_INITIAL_RETAIN, emitting);
+    return;
+  }
   if (pn_streq(token, "surname-initial")) {
     pn_emit_field(out, cap, len, "surname", f, PN_INITIAL, emitting);
     return;
@@ -408,6 +450,11 @@ static void pn_emit_token(sucs_ex_char_t **out, size_t cap, size_t *len,
   }
   if (pn_streq(token, "surname-core-initial-allCaps")) {
     pn_emit_field(out, cap, len, "surname-core", f, PN_INITIAL_ALLCAPS,
+                  emitting);
+    return;
+  }
+  if (pn_streq(token, "surname-core-initial-retain")) {
+    pn_emit_field(out, cap, len, "surname-core", f, PN_INITIAL_RETAIN,
                   emitting);
     return;
   }

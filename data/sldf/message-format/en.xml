@@ -19,6 +19,12 @@ windows {{Settings}}
 * {{Preferences}}"/>
     <message id="input-quoted" value=".input {$name}
 {{Hello, {$name}!}}"/>
+    <message id="local-match" value=".local $os = {$platform :string}
+.match $os
+windows {{Settings}}
+* {{Preferences}}"/>
+    <message id="local-literal" value=".local $greeting = {|Hello|}
+{{{$greeting}}}"/>
     <message id="greeting" value=".match $formality
 formal {{Good day, {$name}.}}
 informal {{Hi, {$name}.}}

@@ -90,7 +90,7 @@ int main(void) {
   assert(strcmp(sldf_person_names_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_person_names_schema_version(), "1.0") == 0);
   assert(sldf_person_names_data_version()[0]);
-  assert(sldf_person_name_registry_count() == 96u);
+  assert(sldf_person_name_registry_count() == 132u);
   assert(sldf_person_name_record_at(0) != NULL);
   assert(sldf_person_name_record_at(sldf_person_name_registry_count()) == NULL);
   assert(sldf_person_name_registry_validate() == SUTS_SLDF_OK);
@@ -158,6 +158,22 @@ int main(void) {
   format_expect("de", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
                 SLDF_PERSON_LENGTH_SHORT, SLDF_PERSON_USAGE_ADDRESSING,
                 SLDF_PERSON_FORMALITY_FORMAL, "Dr. Smith");
+  /* Converted CLDR fr patterns + -initial-retain hyphen preservation. */
+  format_expect("fr", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_REFERRING,
+                SLDF_PERSON_FORMALITY_FORMAL,
+                "Dr. Robert James Smith Jr., MD");
+  {
+    sldf_person_name_fields_t hf;
+    sucs_ex_char_t hg[32], hg2[32], hs[32];
+    memset(&hf, 0, sizeof(hf));
+    hf.given = ascii("Anne-Marie", hg, 32);
+    hf.given2 = ascii("Jean-Luc", hg2, 32);
+    hf.surname = ascii("Smith", hs, 32);
+    format_expect("fr", &hf, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                  SLDF_PERSON_LENGTH_SHORT, SLDF_PERSON_USAGE_REFERRING,
+                  SLDF_PERSON_FORMALITY_FORMAL, "A.-M. J.-L. Smith");
+  }
   format_expect("root", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
                 SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
                 SLDF_PERSON_FORMALITY_FORMAL, "Robert Smith");

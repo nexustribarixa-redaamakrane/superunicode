@@ -265,6 +265,10 @@ mf_arg(const sldf_messageformat_arg_t *args, size_t arg_count, const char *name,
 typedef struct {
   char name[MF_TOKEN_BUF];
   const sldf_messageformat_arg_t *src;
+  /* Owned literal value for `.local $x = {|...|}` bindings. */
+  sucs_ex_char_t literal_buf[MF_TOKEN_BUF];
+  sldf_messageformat_arg_t literal_arg;
+  int is_literal;
 } mf_decl_t;
 
 #define MF_MAX_DECLS 16
@@ -546,12 +550,122 @@ suts_sldf_status_t sldf_messageformat_format(
     const char *body = rec->pattern;
     const char *end = rec->pattern + mf_len(rec->pattern);
     body = mf_skip_ws(body, end);
-    /* Optional `.input {$name}` / `.input {$name :string}` declarations. */
-    while ((size_t)(end - body) > 7u && mf_starts(body, ".input") &&
-           mf_space(body[6])) {
+    /* Optional `.input {$name}` / `.input {$name :string}` declarations and
+     * `.local $name = {$src}` / `.local $name = {|literal|}` declarations. */
+    while ((size_t)(end - body) > 7u &&
+           ((mf_starts(body, ".input") && mf_space(body[6])) ||
+            (mf_starts(body, ".local") && mf_space(body[6])))) {
       char namebuf[MF_TOKEN_BUF];
       size_t nn = 0u;
       size_t d;
+      if (mf_starts(body, ".local")) {
+        mf_decl_t *slot;
+        body = mf_skip_ws(body + 6, end);
+        if (body >= end || *body != '$')
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        body++;
+        while (body < end && mf_name_char(*body)) {
+          if (nn + 1u >= sizeof(namebuf))
+            return SUTS_SLDF_ERR_INVALID_ARG;
+          namebuf[nn++] = *body++;
+        }
+        namebuf[nn] = '\0';
+        if (nn == 0u || !mf_name_ok(namebuf))
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        if (decl_count >= MF_MAX_DECLS)
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        for (d = 0u; d < decl_count; d++)
+          if (mf_streq(decls[d].name, namebuf))
+            return SUTS_SLDF_ERR_INVALID_ARG;
+        body = mf_skip_ws(body, end);
+        if (body >= end || *body != '=')
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        body = mf_skip_ws(body + 1, end);
+        if (body >= end || *body != '{')
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        body = mf_skip_ws(body + 1, end);
+        slot = &decls[decl_count];
+        {
+          unsigned char *raw = (unsigned char *)slot;
+          size_t zb;
+          for (zb = 0u; zb < sizeof(*slot); zb++)
+            raw[zb] = 0u;
+        }
+        {
+          size_t k;
+          for (k = 0u; k < nn; k++)
+            slot->name[k] = namebuf[k];
+          slot->name[nn] = '\0';
+        }
+        if (body < end && *body == '|') {
+          size_t ln = 0u;
+          body++;
+          while (body < end && *body != '|') {
+            uint32_t cp = 0u;
+            if (*body == '\\' && body + 1 < end &&
+                (body[1] == '|' || body[1] == '\\' || body[1] == '{' ||
+                 body[1] == '}')) {
+              cp = (uint32_t)(unsigned char)body[1];
+              body += 2;
+            } else if ((unsigned char)*body < 0x80u) {
+              cp = (uint32_t)(unsigned char)*body++;
+            } else if (mf_utf8_next(&body, end, &cp) <= 0) {
+              return SUTS_SLDF_ERR_INVALID_ARG;
+            }
+            if (ln >= MF_TOKEN_BUF)
+              return SUTS_SLDF_ERR_INVALID_ARG;
+            slot->literal_buf[ln++] = (sucs_ex_char_t)cp;
+          }
+          if (body >= end || *body != '|')
+            return SUTS_SLDF_ERR_INVALID_ARG;
+          body = mf_skip_ws(body + 1, end);
+          if (body >= end || *body != '}')
+            return SUTS_SLDF_ERR_INVALID_ARG;
+          body++;
+          slot->is_literal = 1;
+          slot->literal_arg.name = slot->name;
+          slot->literal_arg.value = slot->literal_buf;
+          slot->literal_arg.value_length = ln;
+          slot->src = &slot->literal_arg;
+        } else if (body < end && *body == '$') {
+          char srcbuf[MF_TOKEN_BUF];
+          size_t sn = 0u;
+          body++;
+          while (body < end && mf_name_char(*body)) {
+            if (sn + 1u >= sizeof(srcbuf))
+              return SUTS_SLDF_ERR_INVALID_ARG;
+            srcbuf[sn++] = *body++;
+          }
+          srcbuf[sn] = '\0';
+          if (sn == 0u || !mf_name_ok(srcbuf) || mf_streq(srcbuf, namebuf))
+            return SUTS_SLDF_ERR_INVALID_ARG;
+          body = mf_skip_ws(body, end);
+          if (body < end && *body == ':') {
+            char fn[MF_TOKEN_BUF];
+            size_t fnn = 0u;
+            body = mf_skip_ws(body + 1, end);
+            while (body < end && mf_name_char(*body)) {
+              if (fnn + 1u >= sizeof(fn))
+                return SUTS_SLDF_ERR_INVALID_ARG;
+              fn[fnn++] = *body++;
+            }
+            fn[fnn] = '\0';
+            if (!mf_streq(fn, "string"))
+              return SUTS_SLDF_ERR_INVALID_ARG;
+            body = mf_skip_ws(body, end);
+          }
+          if (body >= end || *body != '}')
+            return SUTS_SLDF_ERR_INVALID_ARG;
+          body++;
+          slot->src = mf_resolve_arg(args, arg_count, decls, decl_count,
+                                     srcbuf, sn);
+        } else {
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        }
+        decl_count++;
+        body = mf_skip_ws(body, end);
+        continue;
+      }
       body = mf_skip_ws(body + 6, end);
       if (body >= end || *body != '{')
         return SUTS_SLDF_ERR_INVALID_ARG;
@@ -596,6 +710,7 @@ suts_sldf_status_t sldf_messageformat_format(
         for (k = 0u; k < nn; k++)
           decls[decl_count].name[k] = namebuf[k];
         decls[decl_count].name[nn] = '\0';
+        decls[decl_count].is_literal = 0;
         decls[decl_count].src = mf_arg(args, arg_count, namebuf, nn);
         decl_count++;
       }
