@@ -332,6 +332,65 @@ const sldf_week_data_t *sldf_supplemental_week_data_for_locale(const char *local
   return rec ? rec : sup_week_find("001");
 }
 
+static const sldf_week_preference_t *sup_week_pref_find(const char *locale) {
+  const sldf_week_preference_t *records =
+      suts_sldf_supplemental_generated.week_preferences;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.week_preference_count;
+  if (!locale || !records)
+    return NULL;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].locale, locale);
+    if (c == 0)
+      return &records[mid];
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return NULL;
+}
+
+size_t sldf_supplemental_week_preference_count(void) {
+  return suts_sldf_supplemental_generated.week_preference_count;
+}
+
+const sldf_week_preference_t *sldf_supplemental_week_preference_at(size_t index) {
+  return index < sldf_supplemental_week_preference_count()
+             ? &suts_sldf_supplemental_generated.week_preferences[index]
+             : NULL;
+}
+
+const sldf_week_preference_t *sldf_supplemental_week_preference_exact(const char *locale) {
+  char canonical[SUP_TAG_BUF];
+  if (!locale || !locale[0])
+    return NULL;
+  if (sldf_locale_canonicalize(locale, canonical, sizeof(canonical)) != SUTS_SLDF_OK)
+    return NULL;
+  return sup_week_pref_find(canonical);
+}
+
+const sldf_week_preference_t *sldf_supplemental_week_preference_for_locale(const char *locale) {
+  char canonical[SUP_TAG_BUF];
+  sldf_locale_id_t id;
+  const sldf_week_preference_t *rec;
+  if (!locale || !locale[0])
+    return NULL;
+  if (sldf_locale_canonicalize(locale, canonical, sizeof(canonical)) != SUTS_SLDF_OK)
+    return NULL;
+  rec = sup_week_pref_find(canonical);
+  if (rec)
+    return rec;
+  if (sldf_locale_id_parse(canonical, &id) != SUTS_SLDF_OK)
+    return sup_week_pref_find("und");
+  if (!id.is_root && id.language[0]) {
+    rec = sup_week_pref_find(id.language);
+    if (rec)
+      return rec;
+  }
+  return sup_week_pref_find("und");
+}
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   const sldf_likely_subtag_t *records =
       suts_sldf_supplemental_generated.likely_subtags;
@@ -344,7 +403,8 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
       !suts_sldf_supplemental_generated.data_version[0])
     return SUTS_SLDF_ERR_INVALID_DATA;
   if (!records ||
-      (count == 0u && suts_sldf_supplemental_generated.week_data_count == 0u))
+      (count == 0u && suts_sldf_supplemental_generated.week_data_count == 0u &&
+       suts_sldf_supplemental_generated.week_preference_count == 0u))
     return SUTS_SLDF_ERR_INVALID_DATA;
   for (i = 0u; i < count; i++) {
     size_t j;
@@ -402,6 +462,24 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
           return SUTS_SLDF_ERR_INVALID_DATA;
       }
       if (!sup_week_find("001"))
+        return SUTS_SLDF_ERR_INVALID_DATA;
+    }
+  }
+  {
+    const sldf_week_preference_t *prefs =
+        suts_sldf_supplemental_generated.week_preferences;
+    size_t pcount = suts_sldf_supplemental_generated.week_preference_count;
+    if (pcount > 0u) {
+      if (!prefs)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+      for (i = 0u; i < pcount; i++) {
+        if (!prefs[i].locale || !prefs[i].locale[0] || !prefs[i].ordering ||
+            !prefs[i].ordering[0])
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (i > 0u && sup_cmp(prefs[i - 1u].locale, prefs[i].locale) >= 0)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+      }
+      if (!sup_week_pref_find("und"))
         return SUTS_SLDF_ERR_INVALID_DATA;
     }
   }

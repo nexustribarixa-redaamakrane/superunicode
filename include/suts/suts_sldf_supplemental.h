@@ -68,6 +68,18 @@ const sldf_week_data_t* sldf_supplemental_week_data_exact(const char* territory)
  * unknown, or unlisted territories. Returns NULL only for NULL/malformed. */
 const sldf_week_data_t* sldf_supplemental_week_data_for_locale(const char* locale);
 
+typedef struct {
+    const char* locale;
+    const char* ordering; /* space-separated weekOf* tokens */
+} sldf_week_preference_t;
+
+size_t sldf_supplemental_week_preference_count(void);
+const sldf_week_preference_t* sldf_supplemental_week_preference_at(size_t index);
+const sldf_week_preference_t* sldf_supplemental_week_preference_exact(const char* locale);
+/* Canonical locale lookup: exact canonical locale, then language-only,
+ * then `und`. Returns NULL only for NULL/malformed locale or no `und`. */
+const sldf_week_preference_t* sldf_supplemental_week_preference_for_locale(const char* locale);
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void);
 
 #ifdef __cplusplus

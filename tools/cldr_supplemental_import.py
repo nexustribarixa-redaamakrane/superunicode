@@ -8,6 +8,7 @@ Environment:
 Outputs:
   likely_subtags.xml     unchanged likely-subtag records
   week_data.xml          merged effective weekData records by territory
+  week_preference.xml    weekOfPreference ordering by locale
 
 weekData merging follows CLDR primary entries only: elements carrying an
 `alt` attribute (variants) are skipped. Missing aspects inherit the world
@@ -75,6 +76,28 @@ if week_data is not None:
             for territory in territories:
                 put(territory, 'weekend-end', node.attrib.get('day', ''))
 
+def normalize_locale(name):
+    parts = name.replace('_', '-').split('-')
+    out = []
+    for index, part in enumerate(parts):
+        if index == 0:
+            out.append(part.lower())
+        elif len(part) == 4 and part.isalpha():
+            out.append(part.capitalize())
+        elif (len(part) == 2 and part.isalpha()) or (len(part) == 3 and part.isdigit()):
+            out.append(part.upper())
+        else:
+            out.append(part.lower())
+    return '-'.join(out)
+
+
+week_preferences = {}
+if week_data is not None:
+    for node in week_data.findall('weekOfPreference'):
+        ordering = node.attrib.get('ordering', '')
+        for locale_name in (node.attrib.get('locales') or '').split():
+            week_preferences.setdefault(normalize_locale(locale_name), ordering)
+
 world = records.get('001', {})
 merged = {}
 for territory in sorted(records):
@@ -98,3 +121,17 @@ for territory in sorted(merged):
 wout.append('</sldf-dataset>')
 (out_dir / 'week_data.xml').write_text('\n'.join(wout) + '\n', encoding='utf-8')
 print(f'wrote {len(merged)} week-data records')
+
+pout = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR supplementalData weekOfPreference; Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+for locale_name in sorted(week_preferences):
+    ordering = week_preferences[locale_name]
+    pout.append(
+        f'  <week-preference locale="{escape(locale_name, Q)}" ordering="{escape(ordering, Q)}"/>'
+    )
+pout.append('</sldf-dataset>')
+(out_dir / 'week_preference.xml').write_text('\n'.join(pout) + '\n', encoding='utf-8')
+print(f'wrote {len(week_preferences)} week-preference records')

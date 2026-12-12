@@ -185,6 +185,48 @@ int main(void) {
     }
   }
 
+  { /* Phase 6 weekOfPreference: exact canonical, language, then und. */
+    const sldf_week_preference_t *pref;
+    assert(sldf_supplemental_week_preference_count() == 74u);
+    assert(sldf_supplemental_week_preference_at(0) != NULL);
+    assert(sldf_supplemental_week_preference_at(74u) == NULL);
+    pref = sldf_supplemental_week_preference_exact("und");
+    assert(pref && strcmp(pref->ordering, "weekOfYear") == 0);
+    pref = sldf_supplemental_week_preference_exact("EN_us");
+    assert(pref == NULL); /* exact is canonical-machine locale en-US, not listed */
+    pref = sldf_supplemental_week_preference_for_locale("en_US");
+    assert(pref && strcmp(pref->locale, "en") == 0);
+    assert(strcmp(pref->ordering, "weekOfDate weekOfMonth") == 0);
+    pref = sldf_supplemental_week_preference_for_locale("de-DE");
+    assert(pref && strcmp(pref->locale, "de") == 0);
+    assert(strcmp(pref->ordering,
+                  "weekOfDate weekOfMonth weekOfInterval") == 0);
+    pref = sldf_supplemental_week_preference_exact("zh_TW");
+    assert(pref && strcmp(pref->locale, "zh-TW") == 0);
+    assert(strcmp(pref->ordering, "weekOfYear weekOfDate weekOfMonth") == 0);
+    pref = sldf_supplemental_week_preference_for_locale("fr-FR");
+    assert(pref && strcmp(pref->ordering, "weekOfDate") == 0);
+    assert(sldf_supplemental_week_preference_for_locale("xx-YY") ==
+           sldf_supplemental_week_preference_exact("und"));
+    assert(sldf_supplemental_week_preference_for_locale("root") ==
+           sldf_supplemental_week_preference_exact("und"));
+    assert(sldf_supplemental_week_preference_exact(NULL) == NULL);
+    assert(sldf_supplemental_week_preference_exact("") == NULL);
+    assert(sldf_supplemental_week_preference_exact("not a tag") == NULL);
+    assert(sldf_supplemental_week_preference_for_locale(NULL) == NULL);
+    assert(sldf_supplemental_week_preference_for_locale("not a tag") == NULL);
+    {
+      const sldf_week_preference_t *p = sldf_supplemental_week_preference_at(0);
+      size_t k;
+      for (k = 1u; k < sldf_supplemental_week_preference_count(); k++) {
+        const sldf_week_preference_t *c =
+            sldf_supplemental_week_preference_at(k);
+        assert(strcmp(p->locale, c->locale) < 0);
+        p = c;
+      }
+    }
+  }
+
   printf("All SUTS-003 Phase 6 Supplemental tests passed.\n");
   return 0;
 }

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from Unicode CLDR supplementalData weekOfPreference; Unicode License v3. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <week-preference locale="af" ordering="weekOfDate weekOfInterval weekOfMonth"/>
+  <week-preference locale="am" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="ar" ordering="weekOfMonth"/>
+  <week-preference locale="az" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="be" ordering="weekOfInterval weekOfMonth"/>
+  <week-preference locale="bg" ordering="weekOfDate weekOfMonth weekOfInterval"/>
+  <week-preference locale="bn" ordering="weekOfDate weekOfMonth"/>
+  <week-preference locale="bs" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="ca" ordering="weekOfDate"/>
+  <week-preference locale="cs" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="cy" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="da" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="de" ordering="weekOfDate weekOfMonth weekOfInterval"/>
+  <week-preference locale="el" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="en" ordering="weekOfDate weekOfMonth"/>
+  <week-preference locale="es" ordering="weekOfDate"/>
+  <week-preference locale="et" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="eu" ordering="weekOfMonth weekOfDate"/>
+  <week-preference locale="fa" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="fi" ordering="weekOfYear weekOfDate weekOfMonth"/>
+  <week-preference locale="fil" ordering="weekOfMonth"/>
+  <week-preference locale="fr" ordering="weekOfDate"/>
+  <week-preference locale="gl" ordering="weekOfDate"/>
+  <week-preference locale="gu" ordering="weekOfMonth"/>
+  <week-preference locale="he" ordering="weekOfDate weekOfMonth weekOfInterval"/>
+  <week-preference locale="hi" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="hr" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="hu" ordering="weekOfMonth"/>
+  <week-preference locale="hy" ordering="weekOfMonth"/>
+  <week-preference locale="id" ordering="weekOfMonth"/>
+  <week-preference locale="is" ordering="weekOfYear weekOfMonth weekOfInterval"/>
+  <week-preference locale="it" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="ja" ordering="weekOfDate weekOfMonth"/>
+  <week-preference locale="ka" ordering="weekOfDate weekOfMonth"/>
+  <week-preference locale="kk" ordering="weekOfMonth"/>
+  <week-preference locale="km" ordering="weekOfMonth weekOfYear"/>
+  <week-preference locale="kn" ordering="weekOfMonth weekOfDate weekOfYear"/>
+  <week-preference locale="ko" ordering="weekOfMonth"/>
+  <week-preference locale="ky" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="lo" ordering="weekOfMonth weekOfInterval weekOfDate weekOfYear"/>
+  <week-preference locale="lt" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="lv" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="mk" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="ml" ordering="weekOfMonth weekOfDate weekOfYear"/>
+  <week-preference locale="mn" ordering="weekOfYear weekOfMonth weekOfInterval"/>
+  <week-preference locale="mr" ordering="weekOfMonth weekOfYear"/>
+  <week-preference locale="ms" ordering="weekOfMonth weekOfYear weekOfInterval weekOfDate"/>
+  <week-preference locale="nb" ordering="weekOfYear weekOfMonth weekOfInterval"/>
+  <week-preference locale="nl" ordering="weekOfDate weekOfYear weekOfMonth"/>
+  <week-preference locale="no" ordering="weekOfYear weekOfMonth weekOfInterval"/>
+  <week-preference locale="pa" ordering="weekOfMonth weekOfDate weekOfYear"/>
+  <week-preference locale="pl" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="pt" ordering="weekOfDate weekOfMonth weekOfInterval"/>
+  <week-preference locale="ro" ordering="weekOfInterval weekOfMonth"/>
+  <week-preference locale="ru" ordering="weekOfInterval weekOfMonth"/>
+  <week-preference locale="si" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="sk" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="sl" ordering="weekOfInterval"/>
+  <week-preference locale="sq" ordering="weekOfMonth weekOfInterval weekOfDate weekOfYear"/>
+  <week-preference locale="sr" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="sv" ordering="weekOfYear weekOfMonth weekOfInterval"/>
+  <week-preference locale="sw" ordering="weekOfMonth weekOfInterval weekOfYear"/>
+  <week-preference locale="ta" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="te" ordering="weekOfMonth weekOfInterval weekOfYear"/>
+  <week-preference locale="th" ordering="weekOfYear weekOfMonth"/>
+  <week-preference locale="tr" ordering="weekOfMonth weekOfYear weekOfInterval weekOfDate"/>
+  <week-preference locale="uk" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="und" ordering="weekOfYear"/>
+  <week-preference locale="ur" ordering="weekOfDate weekOfMonth weekOfInterval"/>
+  <week-preference locale="uz" ordering="weekOfMonth weekOfInterval"/>
+  <week-preference locale="vi" ordering="weekOfYear weekOfMonth weekOfInterval"/>
+  <week-preference locale="zh" ordering="weekOfDate weekOfMonth weekOfInterval"/>
+  <week-preference locale="zh-TW" ordering="weekOfYear weekOfDate weekOfMonth"/>
+  <week-preference locale="zu" ordering="weekOfYear weekOfInterval"/>
+</sldf-dataset>

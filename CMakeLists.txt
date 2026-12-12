@@ -420,7 +420,8 @@ endforeach()
 
 # Phase 6 Supplemental rejection fixtures.
 foreach(_case duplicate_from bad_namespace missing_from missing_to
-               duplicate_week_territory bad_weekday bad_min_days)
+               duplicate_week_territory bad_weekday bad_min_days
+               duplicate_week_preference bad_week_ordering)
     add_test(NAME test_sldf_xmlc_reject_supplemental_${_case}
         COMMAND sldf-xmlc --check
             -o ${CMAKE_CURRENT_BINARY_DIR}/sldf_xmlc_reject/${_case}
