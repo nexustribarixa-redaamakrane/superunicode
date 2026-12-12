@@ -90,7 +90,7 @@ int main(void) {
   assert(strcmp(sldf_person_names_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_person_names_schema_version(), "1.0") == 0);
   assert(sldf_person_names_data_version()[0]);
-  assert(sldf_person_name_registry_count() == 62u);
+  assert(sldf_person_name_registry_count() == 96u);
   assert(sldf_person_name_record_at(0) != NULL);
   assert(sldf_person_name_record_at(sldf_person_name_registry_count()) == NULL);
   assert(sldf_person_name_registry_validate() == SUTS_SLDF_OK);
@@ -147,6 +147,17 @@ int main(void) {
              "ja", SLDF_PERSON_ORDER_SURNAME_FIRST, SLDF_PERSON_LENGTH_LONG,
              SLDF_PERSON_USAGE_REFERRING, SLDF_PERSON_FORMALITY_FORMAL) !=
          NULL);
+  /* Converted CLDR de patterns. */
+  format_expect("de", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_REFERRING,
+                SLDF_PERSON_FORMALITY_FORMAL,
+                "Dr. Robert James Smith Jr. MD");
+  format_expect("de-DE", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
+                SLDF_PERSON_FORMALITY_FORMAL, "Robert J. Smith Jr. MD");
+  format_expect("de", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_SHORT, SLDF_PERSON_USAGE_ADDRESSING,
+                SLDF_PERSON_FORMALITY_FORMAL, "Dr. Smith");
   format_expect("root", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
                 SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
                 SLDF_PERSON_FORMALITY_FORMAL, "Robert Smith");

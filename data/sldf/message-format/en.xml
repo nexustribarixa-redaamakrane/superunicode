@@ -10,6 +10,9 @@
     <message id="os" value=".match $os
 windows {{Settings}}
 * {{Preferences}}"/>
+    <message id="os-literal" value=".match $os
+|*| {{Literal star}}
+* {{Fallback}}"/>
     <message id="greeting" value=".match $formality
 formal {{Good day, {$name}.}}
 informal {{Hi, {$name}.}}

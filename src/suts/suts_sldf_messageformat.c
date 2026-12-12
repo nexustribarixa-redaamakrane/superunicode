@@ -336,9 +336,36 @@ static int mf_take_word(const char **p, const char *end, char *word,
   *p = s;
   return 1;
 }
-static int mf_take_key(const char **p, const char *end, char *key, size_t cap) {
+static int mf_take_key(const char **p, const char *end, char *key, size_t cap,
+                       int *is_literal) {
   size_t n = 0u;
   const char *s = *p;
+  if (is_literal)
+    *is_literal = 0;
+  if (s < end && *s == '|') { /* MF2 literal key |...|; `|*|` is not fallback */
+    s++;
+    while (s < end && *s != '|') {
+      char c = *s;
+      if (c == '\\' && s + 1 < end &&
+          (s[1] == '|' || s[1] == '\\' || s[1] == '{' || s[1] == '}')) {
+        c = s[1];
+        s += 2;
+      } else {
+        s++;
+      }
+      if (n + 1u >= cap)
+        return 0;
+      key[n++] = c;
+    }
+    if (s >= end || *s != '|')
+      return 0;
+    s++;
+    key[n] = '\0';
+    *p = s;
+    if (is_literal)
+      *is_literal = 1;
+    return 1;
+  }
   if (s < end && *s == '*') {
     key[0] = '*';
     key[1] = '\0';
@@ -357,9 +384,9 @@ static int mf_take_key(const char **p, const char *end, char *key, size_t cap) {
   return 1;
 }
 static int mf_key_matches(const sldf_messageformat_arg_t *arg,
-                          const char *key) {
+                          const char *key, int is_literal) {
   size_t klen;
-  if (mf_streq(key, "*"))
+  if (!is_literal && mf_streq(key, "*"))
     return 1;
   klen = mf_len(key);
   if (!arg || !arg->value || arg->value_length != klen)
@@ -403,10 +430,11 @@ static int mf_match_render(const char *pattern,
   arg = mf_arg(args, arg_count, varname, mf_len(varname));
   while (p < end) {
     char key[MF_TOKEN_BUF];
+    int is_literal = 0;
     p = mf_skip_ws(p, end);
     if (p >= end)
       break;
-    if (!mf_take_key(&p, end, key, sizeof(key)))
+    if (!mf_take_key(&p, end, key, sizeof(key), &is_literal))
       return SUTS_SLDF_ERR_INVALID_ARG;
     p = mf_skip_ws(p, end);
     if (p + 1 >= end || p[0] != '{' || p[1] != '{')
@@ -419,11 +447,12 @@ static int mf_match_render(const char *pattern,
         close++;
       if (close + 1 >= end)
         return SUTS_SLDF_ERR_INVALID_ARG;
-      if (mf_streq(key, "*")) {
+      if (!is_literal && mf_streq(key, "*")) {
         fallback = body;
         fallback_len = (size_t)(close - body);
       }
-      if (!selected && !mf_streq(key, "*") && mf_key_matches(arg, key)) {
+      if (!selected && (is_literal || !mf_streq(key, "*")) &&
+          mf_key_matches(arg, key, is_literal)) {
         selected = body;
         selected_len = (size_t)(close - body);
       }

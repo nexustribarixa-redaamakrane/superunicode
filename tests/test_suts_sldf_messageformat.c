@@ -63,7 +63,7 @@ int main(void) {
   assert(strcmp(sldf_messageformat_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_messageformat_schema_version(), "1.0") == 0);
   assert(sldf_messageformat_data_version()[0]);
-  assert(sldf_messageformat_registry_count() == 8u);
+  assert(sldf_messageformat_registry_count() == 9u);
   assert(sldf_messageformat_record_at(0) != NULL);
   assert(sldf_messageformat_record_at(sldf_messageformat_registry_count()) ==
          NULL);
@@ -96,6 +96,11 @@ int main(void) {
     expect("en", "os", other, 1u, "Preferences");
     other[0] = arg("os", "linux", scratch, 32);
     expect("en", "os", other, 1u, "Preferences");
+    /* MF2 literal key: |*| is a literal asterisk, not the fallback. */
+    other[0] = arg("os", "*", scratch, 32);
+    expect("en", "os-literal", other, 1u, "Literal star");
+    other[0] = arg("os", "mac", scratch, 32);
+    expect("en", "os-literal", other, 1u, "Fallback");
   }
   {
     sldf_messageformat_arg_t choice[2];

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- French AZERTY sparse letter override (QWERTY-position key names).
+     Punctuation positions such as QWERTY ';' (AZERTY 'm') are not named
+     letter keys in this model and are not represented here. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:keyboards:1.0"
+              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <locale id="fr">
+    <keyboard id="standard">
+      <mapping layer="base" key="q" output="a"/>
+      <mapping layer="base" key="w" output="z"/>
+      <mapping layer="base" key="a" output="q"/>
+      <mapping layer="base" key="z" output="w"/>
+      <mapping layer="shift" key="q" output="A"/>
+      <mapping layer="shift" key="w" output="Z"/>
+      <mapping layer="shift" key="a" output="Q"/>
+      <mapping layer="shift" key="z" output="W"/>
+    </keyboard>
+  </locale>
+</sldf-dataset>

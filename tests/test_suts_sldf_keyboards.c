@@ -44,13 +44,15 @@ int main(void) {
   assert(strcmp(sldf_keyboards_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_keyboards_schema_version(), "1.0") == 0);
   assert(sldf_keyboards_data_version()[0] != '\0');
-  assert(sldf_keyboard_registry_count() == 2u);
-  assert(sldf_keyboard_mapping_count() == 78u);
+  assert(sldf_keyboard_registry_count() == 3u);
+  assert(sldf_keyboard_mapping_count() == 86u);
   assert(sldf_keyboard_record_at(0) != NULL &&
          strcmp(sldf_keyboard_record_at(0)->tag, "de") == 0);
   assert(sldf_keyboard_record_at(1u) != NULL &&
-         strcmp(sldf_keyboard_record_at(1u)->tag, "root") == 0);
-  assert(sldf_keyboard_record_at(2u) == NULL);
+         strcmp(sldf_keyboard_record_at(1u)->tag, "fr") == 0);
+  assert(sldf_keyboard_record_at(2u) != NULL &&
+         strcmp(sldf_keyboard_record_at(2u)->tag, "root") == 0);
+  assert(sldf_keyboard_record_at(3u) == NULL);
   assert(sldf_keyboard_mapping_at(0) != NULL);
   assert(sldf_keyboard_mapping_at(sldf_keyboard_mapping_count()) == NULL);
   assert(sldf_keyboard_registry_validate() == SUTS_SLDF_OK);
@@ -80,6 +82,14 @@ int main(void) {
   expect_key("de", "standard", "shift", "z", (sucs_ex_char_t)'Y');
   expect_key("de-AT", "standard", "base", "y", (sucs_ex_char_t)'z');
   expect_key("de", "standard", "base", "a", (sucs_ex_char_t)'a'); /* root fallback per mapping */
+  /* French AZERTY sparse letter override (QWERTY-position key names). */
+  expect_key("fr", "standard", "base", "q", (sucs_ex_char_t)'a');
+  expect_key("fr", "standard", "base", "w", (sucs_ex_char_t)'z');
+  expect_key("fr", "standard", "base", "a", (sucs_ex_char_t)'q');
+  expect_key("fr", "standard", "base", "z", (sucs_ex_char_t)'w');
+  expect_key("fr-FR", "standard", "shift", "q", (sucs_ex_char_t)'A');
+  expect_key("fr", "standard", "shift", "z", (sucs_ex_char_t)'W');
+  expect_key("fr", "standard", "base", "e", (sucs_ex_char_t)'e'); /* root fallback */
   expect_key("en", NULL, NULL, "a", (sucs_ex_char_t)'a');
   expect_key("en-US", "standard", "base", "z", (sucs_ex_char_t)'z');
   expect_key("EN_US", "standard", "shift", "a", (sucs_ex_char_t)'A');

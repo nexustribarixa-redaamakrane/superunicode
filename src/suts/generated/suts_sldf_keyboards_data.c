@@ -6,83 +6,92 @@ static const sucs_ex_char_t kbd_mapping_0_output[] = {(sucs_ex_char_t)122u};
 static const sucs_ex_char_t kbd_mapping_1_output[] = {(sucs_ex_char_t)121u};
 static const sucs_ex_char_t kbd_mapping_2_output[] = {(sucs_ex_char_t)90u};
 static const sucs_ex_char_t kbd_mapping_3_output[] = {(sucs_ex_char_t)89u};
-static const sucs_ex_char_t kbd_mapping_4_output[] = {(sucs_ex_char_t)48u};
-static const sucs_ex_char_t kbd_mapping_5_output[] = {(sucs_ex_char_t)49u};
-static const sucs_ex_char_t kbd_mapping_6_output[] = {(sucs_ex_char_t)50u};
-static const sucs_ex_char_t kbd_mapping_7_output[] = {(sucs_ex_char_t)51u};
-static const sucs_ex_char_t kbd_mapping_8_output[] = {(sucs_ex_char_t)52u};
-static const sucs_ex_char_t kbd_mapping_9_output[] = {(sucs_ex_char_t)53u};
-static const sucs_ex_char_t kbd_mapping_10_output[] = {(sucs_ex_char_t)54u};
-static const sucs_ex_char_t kbd_mapping_11_output[] = {(sucs_ex_char_t)55u};
-static const sucs_ex_char_t kbd_mapping_12_output[] = {(sucs_ex_char_t)56u};
-static const sucs_ex_char_t kbd_mapping_13_output[] = {(sucs_ex_char_t)57u};
-static const sucs_ex_char_t kbd_mapping_14_output[] = {(sucs_ex_char_t)97u};
-static const sucs_ex_char_t kbd_mapping_15_output[] = {(sucs_ex_char_t)98u};
-static const sucs_ex_char_t kbd_mapping_16_output[] = {(sucs_ex_char_t)99u};
-static const sucs_ex_char_t kbd_mapping_17_output[] = {(sucs_ex_char_t)100u};
-static const sucs_ex_char_t kbd_mapping_18_output[] = {(sucs_ex_char_t)101u};
-static const sucs_ex_char_t kbd_mapping_19_output[] = {(sucs_ex_char_t)102u};
-static const sucs_ex_char_t kbd_mapping_20_output[] = {(sucs_ex_char_t)103u};
-static const sucs_ex_char_t kbd_mapping_21_output[] = {(sucs_ex_char_t)104u};
-static const sucs_ex_char_t kbd_mapping_22_output[] = {(sucs_ex_char_t)105u};
-static const sucs_ex_char_t kbd_mapping_23_output[] = {(sucs_ex_char_t)106u};
-static const sucs_ex_char_t kbd_mapping_24_output[] = {(sucs_ex_char_t)107u};
-static const sucs_ex_char_t kbd_mapping_25_output[] = {(sucs_ex_char_t)108u};
-static const sucs_ex_char_t kbd_mapping_26_output[] = {(sucs_ex_char_t)109u};
-static const sucs_ex_char_t kbd_mapping_27_output[] = {(sucs_ex_char_t)110u};
-static const sucs_ex_char_t kbd_mapping_28_output[] = {(sucs_ex_char_t)111u};
-static const sucs_ex_char_t kbd_mapping_29_output[] = {(sucs_ex_char_t)112u};
-static const sucs_ex_char_t kbd_mapping_30_output[] = {(sucs_ex_char_t)113u};
-static const sucs_ex_char_t kbd_mapping_31_output[] = {(sucs_ex_char_t)114u};
-static const sucs_ex_char_t kbd_mapping_32_output[] = {(sucs_ex_char_t)115u};
-static const sucs_ex_char_t kbd_mapping_33_output[] = {(sucs_ex_char_t)32u};
-static const sucs_ex_char_t kbd_mapping_34_output[] = {(sucs_ex_char_t)116u};
-static const sucs_ex_char_t kbd_mapping_35_output[] = {(sucs_ex_char_t)117u};
-static const sucs_ex_char_t kbd_mapping_36_output[] = {(sucs_ex_char_t)118u};
-static const sucs_ex_char_t kbd_mapping_37_output[] = {(sucs_ex_char_t)119u};
-static const sucs_ex_char_t kbd_mapping_38_output[] = {(sucs_ex_char_t)120u};
-static const sucs_ex_char_t kbd_mapping_39_output[] = {(sucs_ex_char_t)121u};
-static const sucs_ex_char_t kbd_mapping_40_output[] = {(sucs_ex_char_t)122u};
-static const sucs_ex_char_t kbd_mapping_41_output[] = {(sucs_ex_char_t)41u};
-static const sucs_ex_char_t kbd_mapping_42_output[] = {(sucs_ex_char_t)33u};
-static const sucs_ex_char_t kbd_mapping_43_output[] = {(sucs_ex_char_t)64u};
-static const sucs_ex_char_t kbd_mapping_44_output[] = {(sucs_ex_char_t)35u};
-static const sucs_ex_char_t kbd_mapping_45_output[] = {(sucs_ex_char_t)36u};
-static const sucs_ex_char_t kbd_mapping_46_output[] = {(sucs_ex_char_t)37u};
-static const sucs_ex_char_t kbd_mapping_47_output[] = {(sucs_ex_char_t)94u};
-static const sucs_ex_char_t kbd_mapping_48_output[] = {(sucs_ex_char_t)38u};
-static const sucs_ex_char_t kbd_mapping_49_output[] = {(sucs_ex_char_t)42u};
-static const sucs_ex_char_t kbd_mapping_50_output[] = {(sucs_ex_char_t)40u};
-static const sucs_ex_char_t kbd_mapping_51_output[] = {(sucs_ex_char_t)65u};
-static const sucs_ex_char_t kbd_mapping_52_output[] = {(sucs_ex_char_t)66u};
-static const sucs_ex_char_t kbd_mapping_53_output[] = {(sucs_ex_char_t)67u};
-static const sucs_ex_char_t kbd_mapping_54_output[] = {(sucs_ex_char_t)68u};
-static const sucs_ex_char_t kbd_mapping_55_output[] = {(sucs_ex_char_t)69u};
-static const sucs_ex_char_t kbd_mapping_56_output[] = {(sucs_ex_char_t)70u};
-static const sucs_ex_char_t kbd_mapping_57_output[] = {(sucs_ex_char_t)71u};
-static const sucs_ex_char_t kbd_mapping_58_output[] = {(sucs_ex_char_t)72u};
-static const sucs_ex_char_t kbd_mapping_59_output[] = {(sucs_ex_char_t)73u};
-static const sucs_ex_char_t kbd_mapping_60_output[] = {(sucs_ex_char_t)74u};
-static const sucs_ex_char_t kbd_mapping_61_output[] = {(sucs_ex_char_t)75u};
-static const sucs_ex_char_t kbd_mapping_62_output[] = {(sucs_ex_char_t)76u};
-static const sucs_ex_char_t kbd_mapping_63_output[] = {(sucs_ex_char_t)77u};
-static const sucs_ex_char_t kbd_mapping_64_output[] = {(sucs_ex_char_t)78u};
-static const sucs_ex_char_t kbd_mapping_65_output[] = {(sucs_ex_char_t)79u};
-static const sucs_ex_char_t kbd_mapping_66_output[] = {(sucs_ex_char_t)80u};
-static const sucs_ex_char_t kbd_mapping_67_output[] = {(sucs_ex_char_t)81u};
-static const sucs_ex_char_t kbd_mapping_68_output[] = {(sucs_ex_char_t)82u};
-static const sucs_ex_char_t kbd_mapping_69_output[] = {(sucs_ex_char_t)83u};
-static const sucs_ex_char_t kbd_mapping_70_output[] = {(sucs_ex_char_t)32u};
-static const sucs_ex_char_t kbd_mapping_71_output[] = {(sucs_ex_char_t)84u};
-static const sucs_ex_char_t kbd_mapping_72_output[] = {(sucs_ex_char_t)85u};
-static const sucs_ex_char_t kbd_mapping_73_output[] = {(sucs_ex_char_t)86u};
-static const sucs_ex_char_t kbd_mapping_74_output[] = {(sucs_ex_char_t)87u};
-static const sucs_ex_char_t kbd_mapping_75_output[] = {(sucs_ex_char_t)88u};
-static const sucs_ex_char_t kbd_mapping_76_output[] = {(sucs_ex_char_t)89u};
-static const sucs_ex_char_t kbd_mapping_77_output[] = {(sucs_ex_char_t)90u};
+static const sucs_ex_char_t kbd_mapping_4_output[] = {(sucs_ex_char_t)113u};
+static const sucs_ex_char_t kbd_mapping_5_output[] = {(sucs_ex_char_t)97u};
+static const sucs_ex_char_t kbd_mapping_6_output[] = {(sucs_ex_char_t)122u};
+static const sucs_ex_char_t kbd_mapping_7_output[] = {(sucs_ex_char_t)119u};
+static const sucs_ex_char_t kbd_mapping_8_output[] = {(sucs_ex_char_t)81u};
+static const sucs_ex_char_t kbd_mapping_9_output[] = {(sucs_ex_char_t)65u};
+static const sucs_ex_char_t kbd_mapping_10_output[] = {(sucs_ex_char_t)90u};
+static const sucs_ex_char_t kbd_mapping_11_output[] = {(sucs_ex_char_t)87u};
+static const sucs_ex_char_t kbd_mapping_12_output[] = {(sucs_ex_char_t)48u};
+static const sucs_ex_char_t kbd_mapping_13_output[] = {(sucs_ex_char_t)49u};
+static const sucs_ex_char_t kbd_mapping_14_output[] = {(sucs_ex_char_t)50u};
+static const sucs_ex_char_t kbd_mapping_15_output[] = {(sucs_ex_char_t)51u};
+static const sucs_ex_char_t kbd_mapping_16_output[] = {(sucs_ex_char_t)52u};
+static const sucs_ex_char_t kbd_mapping_17_output[] = {(sucs_ex_char_t)53u};
+static const sucs_ex_char_t kbd_mapping_18_output[] = {(sucs_ex_char_t)54u};
+static const sucs_ex_char_t kbd_mapping_19_output[] = {(sucs_ex_char_t)55u};
+static const sucs_ex_char_t kbd_mapping_20_output[] = {(sucs_ex_char_t)56u};
+static const sucs_ex_char_t kbd_mapping_21_output[] = {(sucs_ex_char_t)57u};
+static const sucs_ex_char_t kbd_mapping_22_output[] = {(sucs_ex_char_t)97u};
+static const sucs_ex_char_t kbd_mapping_23_output[] = {(sucs_ex_char_t)98u};
+static const sucs_ex_char_t kbd_mapping_24_output[] = {(sucs_ex_char_t)99u};
+static const sucs_ex_char_t kbd_mapping_25_output[] = {(sucs_ex_char_t)100u};
+static const sucs_ex_char_t kbd_mapping_26_output[] = {(sucs_ex_char_t)101u};
+static const sucs_ex_char_t kbd_mapping_27_output[] = {(sucs_ex_char_t)102u};
+static const sucs_ex_char_t kbd_mapping_28_output[] = {(sucs_ex_char_t)103u};
+static const sucs_ex_char_t kbd_mapping_29_output[] = {(sucs_ex_char_t)104u};
+static const sucs_ex_char_t kbd_mapping_30_output[] = {(sucs_ex_char_t)105u};
+static const sucs_ex_char_t kbd_mapping_31_output[] = {(sucs_ex_char_t)106u};
+static const sucs_ex_char_t kbd_mapping_32_output[] = {(sucs_ex_char_t)107u};
+static const sucs_ex_char_t kbd_mapping_33_output[] = {(sucs_ex_char_t)108u};
+static const sucs_ex_char_t kbd_mapping_34_output[] = {(sucs_ex_char_t)109u};
+static const sucs_ex_char_t kbd_mapping_35_output[] = {(sucs_ex_char_t)110u};
+static const sucs_ex_char_t kbd_mapping_36_output[] = {(sucs_ex_char_t)111u};
+static const sucs_ex_char_t kbd_mapping_37_output[] = {(sucs_ex_char_t)112u};
+static const sucs_ex_char_t kbd_mapping_38_output[] = {(sucs_ex_char_t)113u};
+static const sucs_ex_char_t kbd_mapping_39_output[] = {(sucs_ex_char_t)114u};
+static const sucs_ex_char_t kbd_mapping_40_output[] = {(sucs_ex_char_t)115u};
+static const sucs_ex_char_t kbd_mapping_41_output[] = {(sucs_ex_char_t)32u};
+static const sucs_ex_char_t kbd_mapping_42_output[] = {(sucs_ex_char_t)116u};
+static const sucs_ex_char_t kbd_mapping_43_output[] = {(sucs_ex_char_t)117u};
+static const sucs_ex_char_t kbd_mapping_44_output[] = {(sucs_ex_char_t)118u};
+static const sucs_ex_char_t kbd_mapping_45_output[] = {(sucs_ex_char_t)119u};
+static const sucs_ex_char_t kbd_mapping_46_output[] = {(sucs_ex_char_t)120u};
+static const sucs_ex_char_t kbd_mapping_47_output[] = {(sucs_ex_char_t)121u};
+static const sucs_ex_char_t kbd_mapping_48_output[] = {(sucs_ex_char_t)122u};
+static const sucs_ex_char_t kbd_mapping_49_output[] = {(sucs_ex_char_t)41u};
+static const sucs_ex_char_t kbd_mapping_50_output[] = {(sucs_ex_char_t)33u};
+static const sucs_ex_char_t kbd_mapping_51_output[] = {(sucs_ex_char_t)64u};
+static const sucs_ex_char_t kbd_mapping_52_output[] = {(sucs_ex_char_t)35u};
+static const sucs_ex_char_t kbd_mapping_53_output[] = {(sucs_ex_char_t)36u};
+static const sucs_ex_char_t kbd_mapping_54_output[] = {(sucs_ex_char_t)37u};
+static const sucs_ex_char_t kbd_mapping_55_output[] = {(sucs_ex_char_t)94u};
+static const sucs_ex_char_t kbd_mapping_56_output[] = {(sucs_ex_char_t)38u};
+static const sucs_ex_char_t kbd_mapping_57_output[] = {(sucs_ex_char_t)42u};
+static const sucs_ex_char_t kbd_mapping_58_output[] = {(sucs_ex_char_t)40u};
+static const sucs_ex_char_t kbd_mapping_59_output[] = {(sucs_ex_char_t)65u};
+static const sucs_ex_char_t kbd_mapping_60_output[] = {(sucs_ex_char_t)66u};
+static const sucs_ex_char_t kbd_mapping_61_output[] = {(sucs_ex_char_t)67u};
+static const sucs_ex_char_t kbd_mapping_62_output[] = {(sucs_ex_char_t)68u};
+static const sucs_ex_char_t kbd_mapping_63_output[] = {(sucs_ex_char_t)69u};
+static const sucs_ex_char_t kbd_mapping_64_output[] = {(sucs_ex_char_t)70u};
+static const sucs_ex_char_t kbd_mapping_65_output[] = {(sucs_ex_char_t)71u};
+static const sucs_ex_char_t kbd_mapping_66_output[] = {(sucs_ex_char_t)72u};
+static const sucs_ex_char_t kbd_mapping_67_output[] = {(sucs_ex_char_t)73u};
+static const sucs_ex_char_t kbd_mapping_68_output[] = {(sucs_ex_char_t)74u};
+static const sucs_ex_char_t kbd_mapping_69_output[] = {(sucs_ex_char_t)75u};
+static const sucs_ex_char_t kbd_mapping_70_output[] = {(sucs_ex_char_t)76u};
+static const sucs_ex_char_t kbd_mapping_71_output[] = {(sucs_ex_char_t)77u};
+static const sucs_ex_char_t kbd_mapping_72_output[] = {(sucs_ex_char_t)78u};
+static const sucs_ex_char_t kbd_mapping_73_output[] = {(sucs_ex_char_t)79u};
+static const sucs_ex_char_t kbd_mapping_74_output[] = {(sucs_ex_char_t)80u};
+static const sucs_ex_char_t kbd_mapping_75_output[] = {(sucs_ex_char_t)81u};
+static const sucs_ex_char_t kbd_mapping_76_output[] = {(sucs_ex_char_t)82u};
+static const sucs_ex_char_t kbd_mapping_77_output[] = {(sucs_ex_char_t)83u};
+static const sucs_ex_char_t kbd_mapping_78_output[] = {(sucs_ex_char_t)32u};
+static const sucs_ex_char_t kbd_mapping_79_output[] = {(sucs_ex_char_t)84u};
+static const sucs_ex_char_t kbd_mapping_80_output[] = {(sucs_ex_char_t)85u};
+static const sucs_ex_char_t kbd_mapping_81_output[] = {(sucs_ex_char_t)86u};
+static const sucs_ex_char_t kbd_mapping_82_output[] = {(sucs_ex_char_t)87u};
+static const sucs_ex_char_t kbd_mapping_83_output[] = {(sucs_ex_char_t)88u};
+static const sucs_ex_char_t kbd_mapping_84_output[] = {(sucs_ex_char_t)89u};
+static const sucs_ex_char_t kbd_mapping_85_output[] = {(sucs_ex_char_t)90u};
 
 static const sldf_keyboard_record_t sldf_keyboard_records[] = {
     { .tag="de", .keyboard="standard" },
+    { .tag="fr", .keyboard="standard" },
     { .tag="root", .keyboard="standard" }
 };
 
@@ -91,80 +100,88 @@ static const sldf_keyboard_mapping_t sldf_keyboard_mappings[] = {
     { .tag="de", .keyboard="standard", .layer="base", .key="z", .output=kbd_mapping_1_output, .output_length=1u },
     { .tag="de", .keyboard="standard", .layer="shift", .key="y", .output=kbd_mapping_2_output, .output_length=1u },
     { .tag="de", .keyboard="standard", .layer="shift", .key="z", .output=kbd_mapping_3_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="0", .output=kbd_mapping_4_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="1", .output=kbd_mapping_5_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="2", .output=kbd_mapping_6_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="3", .output=kbd_mapping_7_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="4", .output=kbd_mapping_8_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="5", .output=kbd_mapping_9_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="6", .output=kbd_mapping_10_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="7", .output=kbd_mapping_11_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="8", .output=kbd_mapping_12_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="9", .output=kbd_mapping_13_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="a", .output=kbd_mapping_14_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="b", .output=kbd_mapping_15_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="c", .output=kbd_mapping_16_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="d", .output=kbd_mapping_17_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="e", .output=kbd_mapping_18_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="f", .output=kbd_mapping_19_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="g", .output=kbd_mapping_20_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="h", .output=kbd_mapping_21_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="i", .output=kbd_mapping_22_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="j", .output=kbd_mapping_23_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="k", .output=kbd_mapping_24_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="l", .output=kbd_mapping_25_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="m", .output=kbd_mapping_26_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="n", .output=kbd_mapping_27_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="o", .output=kbd_mapping_28_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="p", .output=kbd_mapping_29_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="q", .output=kbd_mapping_30_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="r", .output=kbd_mapping_31_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="s", .output=kbd_mapping_32_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="space", .output=kbd_mapping_33_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="t", .output=kbd_mapping_34_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="u", .output=kbd_mapping_35_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="v", .output=kbd_mapping_36_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="w", .output=kbd_mapping_37_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="x", .output=kbd_mapping_38_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="y", .output=kbd_mapping_39_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="base", .key="z", .output=kbd_mapping_40_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="0", .output=kbd_mapping_41_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="1", .output=kbd_mapping_42_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="2", .output=kbd_mapping_43_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="3", .output=kbd_mapping_44_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="4", .output=kbd_mapping_45_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="5", .output=kbd_mapping_46_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="6", .output=kbd_mapping_47_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="7", .output=kbd_mapping_48_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="8", .output=kbd_mapping_49_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="9", .output=kbd_mapping_50_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="a", .output=kbd_mapping_51_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="b", .output=kbd_mapping_52_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="c", .output=kbd_mapping_53_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="d", .output=kbd_mapping_54_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="e", .output=kbd_mapping_55_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="f", .output=kbd_mapping_56_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="g", .output=kbd_mapping_57_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="h", .output=kbd_mapping_58_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="i", .output=kbd_mapping_59_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="j", .output=kbd_mapping_60_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="k", .output=kbd_mapping_61_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="l", .output=kbd_mapping_62_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="m", .output=kbd_mapping_63_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="n", .output=kbd_mapping_64_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="o", .output=kbd_mapping_65_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="p", .output=kbd_mapping_66_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="q", .output=kbd_mapping_67_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="r", .output=kbd_mapping_68_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="s", .output=kbd_mapping_69_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="space", .output=kbd_mapping_70_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="t", .output=kbd_mapping_71_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="u", .output=kbd_mapping_72_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="v", .output=kbd_mapping_73_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="w", .output=kbd_mapping_74_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="x", .output=kbd_mapping_75_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="y", .output=kbd_mapping_76_output, .output_length=1u },
-    { .tag="root", .keyboard="standard", .layer="shift", .key="z", .output=kbd_mapping_77_output, .output_length=1u }
+    { .tag="fr", .keyboard="standard", .layer="base", .key="a", .output=kbd_mapping_4_output, .output_length=1u },
+    { .tag="fr", .keyboard="standard", .layer="base", .key="q", .output=kbd_mapping_5_output, .output_length=1u },
+    { .tag="fr", .keyboard="standard", .layer="base", .key="w", .output=kbd_mapping_6_output, .output_length=1u },
+    { .tag="fr", .keyboard="standard", .layer="base", .key="z", .output=kbd_mapping_7_output, .output_length=1u },
+    { .tag="fr", .keyboard="standard", .layer="shift", .key="a", .output=kbd_mapping_8_output, .output_length=1u },
+    { .tag="fr", .keyboard="standard", .layer="shift", .key="q", .output=kbd_mapping_9_output, .output_length=1u },
+    { .tag="fr", .keyboard="standard", .layer="shift", .key="w", .output=kbd_mapping_10_output, .output_length=1u },
+    { .tag="fr", .keyboard="standard", .layer="shift", .key="z", .output=kbd_mapping_11_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="0", .output=kbd_mapping_12_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="1", .output=kbd_mapping_13_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="2", .output=kbd_mapping_14_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="3", .output=kbd_mapping_15_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="4", .output=kbd_mapping_16_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="5", .output=kbd_mapping_17_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="6", .output=kbd_mapping_18_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="7", .output=kbd_mapping_19_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="8", .output=kbd_mapping_20_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="9", .output=kbd_mapping_21_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="a", .output=kbd_mapping_22_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="b", .output=kbd_mapping_23_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="c", .output=kbd_mapping_24_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="d", .output=kbd_mapping_25_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="e", .output=kbd_mapping_26_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="f", .output=kbd_mapping_27_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="g", .output=kbd_mapping_28_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="h", .output=kbd_mapping_29_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="i", .output=kbd_mapping_30_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="j", .output=kbd_mapping_31_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="k", .output=kbd_mapping_32_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="l", .output=kbd_mapping_33_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="m", .output=kbd_mapping_34_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="n", .output=kbd_mapping_35_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="o", .output=kbd_mapping_36_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="p", .output=kbd_mapping_37_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="q", .output=kbd_mapping_38_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="r", .output=kbd_mapping_39_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="s", .output=kbd_mapping_40_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="space", .output=kbd_mapping_41_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="t", .output=kbd_mapping_42_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="u", .output=kbd_mapping_43_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="v", .output=kbd_mapping_44_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="w", .output=kbd_mapping_45_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="x", .output=kbd_mapping_46_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="y", .output=kbd_mapping_47_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="base", .key="z", .output=kbd_mapping_48_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="0", .output=kbd_mapping_49_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="1", .output=kbd_mapping_50_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="2", .output=kbd_mapping_51_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="3", .output=kbd_mapping_52_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="4", .output=kbd_mapping_53_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="5", .output=kbd_mapping_54_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="6", .output=kbd_mapping_55_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="7", .output=kbd_mapping_56_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="8", .output=kbd_mapping_57_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="9", .output=kbd_mapping_58_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="a", .output=kbd_mapping_59_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="b", .output=kbd_mapping_60_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="c", .output=kbd_mapping_61_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="d", .output=kbd_mapping_62_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="e", .output=kbd_mapping_63_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="f", .output=kbd_mapping_64_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="g", .output=kbd_mapping_65_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="h", .output=kbd_mapping_66_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="i", .output=kbd_mapping_67_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="j", .output=kbd_mapping_68_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="k", .output=kbd_mapping_69_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="l", .output=kbd_mapping_70_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="m", .output=kbd_mapping_71_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="n", .output=kbd_mapping_72_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="o", .output=kbd_mapping_73_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="p", .output=kbd_mapping_74_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="q", .output=kbd_mapping_75_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="r", .output=kbd_mapping_76_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="s", .output=kbd_mapping_77_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="space", .output=kbd_mapping_78_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="t", .output=kbd_mapping_79_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="u", .output=kbd_mapping_80_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="v", .output=kbd_mapping_81_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="w", .output=kbd_mapping_82_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="x", .output=kbd_mapping_83_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="y", .output=kbd_mapping_84_output, .output_length=1u },
+    { .tag="root", .keyboard="standard", .layer="shift", .key="z", .output=kbd_mapping_85_output, .output_length=1u }
 };
 
 const sldf_keyboards_generated_t suts_sldf_keyboards_generated = { sldf_keyboard_records, sizeof(sldf_keyboard_records)/sizeof(sldf_keyboard_records[0]), sldf_keyboard_mappings, sizeof(sldf_keyboard_mappings)/sizeof(sldf_keyboard_mappings[0]), "1.0","1.0" };
