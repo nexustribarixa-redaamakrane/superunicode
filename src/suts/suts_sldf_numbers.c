@@ -602,7 +602,7 @@ static int num_emit_number(sucs_ex_char_t* out, size_t cap, size_t* pos,
                            const num_decimal_t* d, const num_pattern_t* pat,
                            size_t scale, sucs_ex_char_t decimal_cp,
                            sucs_ex_char_t group_cp,
-                           const sucs_ex_char_t digits[10])
+                           const sucs_ex_char_t digits[10], int rounding_mode)
 {
     size_t iSrcLen = d->int_len + scale;
     size_t iSrcStart = iSrcLen, k, render_pos = 0u;
@@ -623,18 +623,37 @@ static int num_emit_number(sucs_ex_char_t* out, size_t cap, size_t* pos,
         if (rounding_active) {
             size_t disc = retained_total;
             char first = num_iSrc(d, disc);
-            if (first > '5') {
-                round_up = 1;
-            } else if (first == '5') {
+            {
                 int any_nonzero = 0;
                 for (p = disc + 1u; p < d->int_len + d->frac_len; p++) {
                     if (num_iSrc(d, p) != '0') { any_nonzero = 1; break; }
                 }
-                if (any_nonzero) {
-                    round_up = 1;
-                } else {
-                    char last = retained_total > 0u ? num_iSrc(d, retained_total - 1u) : '0';
-                    if (((last - '0') & 1) != 0) round_up = 1;
+                switch (rounding_mode) {
+                case SUTS_SLDF_NUMBER_ROUND_DOWN:
+                    round_up = 0;
+                    break;
+                case SUTS_SLDF_NUMBER_ROUND_UP:
+                    round_up = (first != '0' || any_nonzero) ? 1 : 0;
+                    break;
+                case SUTS_SLDF_NUMBER_ROUND_HALF_UP:
+                    round_up = (first >= '5') ? 1 : 0;
+                    break;
+                case SUTS_SLDF_NUMBER_ROUND_HALF_DOWN:
+                    round_up = (first > '5' || (first == '5' && any_nonzero)) ? 1 : 0;
+                    break;
+                case SUTS_SLDF_NUMBER_ROUND_HALF_EVEN:
+                default:
+                    if (first > '5') {
+                        round_up = 1;
+                    } else if (first == '5') {
+                        if (any_nonzero) {
+                            round_up = 1;
+                        } else {
+                            char last = retained_total > 0u ? num_iSrc(d, retained_total - 1u) : '0';
+                            if (((last - '0') & 1) != 0) round_up = 1;
+                        }
+                    }
+                    break;
                 }
             }
             if (round_up) {
@@ -722,7 +741,7 @@ static int num_render_pattern(sucs_ex_char_t* out, size_t cap, size_t* pos,
                               const char* currency_symbol,
                               const char* currency_name,
                               uint8_t inherited_p, uint8_t inherited_s,
-                              const sucs_ex_char_t digits[10])
+                              const sucs_ex_char_t digits[10], int rounding_mode)
 {
     num_pattern_t pat;
     size_t i = 0u;
@@ -734,7 +753,7 @@ static int num_render_pattern(sucs_ex_char_t* out, size_t cap, size_t* pos,
         if (!num_done && i == pat.num_start) {
             if (auto_minus) ok &= num_emit(out, cap, pos, minus_cp);
             ok &= num_emit_number(out, cap, pos, value, &pat, scale,
-                                  decimal_cp, group_cp, digits);
+                                  decimal_cp, group_cp, digits, rounding_mode);
             i = pat.num_end; num_done = 1; continue;
         }
         if (pattern[i] == '%') {
@@ -769,7 +788,7 @@ static int num_render_pattern(sucs_ex_char_t* out, size_t cap, size_t* pos,
 
 static suts_sldf_status_t num_format_with_pattern(
     const char* locale, const char* number_system, const char* value,
-    const char* pattern, const char* currency_code,
+    const char* pattern, const char* currency_code, int rounding_mode,
     sucs_ex_char_t* out, size_t cap, size_t* out_len)
 {
     num_decimal_t d;
@@ -848,7 +867,7 @@ static suts_sldf_status_t num_format_with_pattern(
                                    minus_cp, percent_cp, per_mille_cp,
                                    currency_display_code, currency_symbol,
                                    currency_name, inherited_p, inherited_s,
-                                   digits_sys->digits);
+                                   digits_sys->digits, rounding_mode);
     if (out_len) *out_len = pos;
     if (!render_ok) return SUTS_SLDF_ERR_OVERFLOW;
     if (pos >= cap) return SUTS_SLDF_ERR_OVERFLOW;
@@ -858,17 +877,29 @@ static suts_sldf_status_t num_format_with_pattern(
 
 /* ── Public formatting ─────────────────────────────────────────────── */
 
-suts_sldf_status_t sldf_numbers_format_decimal(
+suts_sldf_status_t sldf_numbers_format_decimal_mode(
     const char* locale, const char* number_system, const char* value,
+    sldf_number_rounding_mode_t mode,
     sucs_ex_char_t* out, size_t cap, size_t* out_len)
 {
     const char* pattern;
     if (!locale || !value || !out) return SUTS_SLDF_ERR_INVALID_ARG;
+    if ((int)mode < 0 || (int)mode > (int)SUTS_SLDF_NUMBER_ROUND_UP)
+        return SUTS_SLDF_ERR_INVALID_ARG;
     if (cap == 0u) return SUTS_SLDF_ERR_OVERFLOW;
     pattern = num_get_pattern(locale, number_system, PAT_DECIMAL);
     if (!pattern) return SUTS_SLDF_NOT_FOUND;
     return num_format_with_pattern(locale, number_system, value, pattern,
-                                   NULL, out, cap, out_len);
+                                   NULL, (int)mode, out, cap, out_len);
+}
+
+suts_sldf_status_t sldf_numbers_format_decimal(
+    const char* locale, const char* number_system, const char* value,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    return sldf_numbers_format_decimal_mode(locale, number_system, value,
+                                            SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
+                                            out, cap, out_len);
 }
 
 suts_sldf_status_t sldf_numbers_format_percent(
@@ -881,7 +912,8 @@ suts_sldf_status_t sldf_numbers_format_percent(
     pattern = num_get_pattern(locale, number_system, PAT_PERCENT);
     if (!pattern) return SUTS_SLDF_NOT_FOUND;
     return num_format_with_pattern(locale, number_system, value, pattern,
-                                   NULL, out, cap, out_len);
+                                   NULL, (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
+                                   out, cap, out_len);
 }
 
 suts_sldf_status_t sldf_numbers_format_per_mille(
@@ -903,7 +935,8 @@ suts_sldf_status_t sldf_numbers_format_per_mille(
     patbuf[len++] = (char)0xB0;
     patbuf[len] = '\0';
     return num_format_with_pattern(locale, number_system, value, patbuf,
-                                   NULL, out, cap, out_len);
+                                   NULL, (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
+                                   out, cap, out_len);
 }
 
 suts_sldf_status_t sldf_numbers_format_currency(
@@ -918,7 +951,9 @@ suts_sldf_status_t sldf_numbers_format_currency(
     pattern = num_get_pattern(locale, number_system, PAT_CURRENCY);
     if (!pattern) return SUTS_SLDF_NOT_FOUND;
     return num_format_with_pattern(locale, number_system, value, pattern,
-                                   currency_code, out, cap, out_len);
+                                   currency_code,
+                                   (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
+                                   out, cap, out_len);
 }
 
 suts_sldf_status_t sldf_numbers_format_currency_accounting(
@@ -935,7 +970,9 @@ suts_sldf_status_t sldf_numbers_format_currency_accounting(
         pattern = num_get_pattern(locale, number_system, PAT_CURRENCY);
     if (!pattern) return SUTS_SLDF_NOT_FOUND;
     return num_format_with_pattern(locale, number_system, value, pattern,
-                                   currency_code, out, cap, out_len);
+                                   currency_code,
+                                   (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
+                                   out, cap, out_len);
 }
 
 static int num_special_common(const char* locale, const char* number_system,

@@ -27,7 +27,7 @@ static void test_registry(void)
     const sldf_general_record_t* r;
     size_t n = sldf_general_registry_count();
 
-    assert(n == 12u); /* root + en + de + fr + ja + ar + he + zh + sr + pt + ko + ... */
+    assert(n == 14u); /* root + 13 locales incl. sr/pt/ko/nl/uk */
     assert(sldf_general_record_at(n) == NULL);
 
     r = sldf_general_record("en");
@@ -127,6 +127,12 @@ static void test_format_locale(void)
     assert(sldf_general_format_locale("ko", "ko-Hang-KR", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
     assert(strcmp(buf, "한국어 (한글, 대한민국)") == 0);
+    assert(sldf_general_format_locale("nl", "nl-NL", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "Nederlands (Nederland)") == 0);
+    assert(sldf_general_format_locale("uk", "uk-UA", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "українська (Україна)") == 0);
 
     assert(sldf_general_format_locale("fr", "de-DE", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
@@ -327,6 +333,67 @@ static void test_validation(void)
     printf("[PASS] test_validation\n");
 }
 
+static void test_segmentation(void)
+{
+    sucs_ex_char_t grapheme[3] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)0x0301u,
+                                  (sucs_ex_char_t)'b'};
+    sucs_ex_char_t words[11];
+    sucs_ex_char_t sentence[7] = {(sucs_ex_char_t)'H', (sucs_ex_char_t)'i',
+                                  (sucs_ex_char_t)'.', (sucs_ex_char_t)' ',
+                                  (sucs_ex_char_t)'B', (sucs_ex_char_t)'y',
+                                  (sucs_ex_char_t)'e'};
+    size_t offs[16];
+    size_t count = 99u;
+    size_t i;
+    const char* w = "hello world";
+    for (i = 0u; i < 11u; i++)
+        words[i] = (sucs_ex_char_t)(unsigned char)w[i];
+    /* grapheme: a + combining acute is one cluster, then b; len sentinel. */
+    assert(sldf_general_segment_boundaries("en", SUTS_SLDF_SEG_GRAPHEME,
+                                           grapheme, 3u, offs, 16u,
+                                           &count) == SUTS_SLDF_OK);
+    assert(count == 2u && offs[0] == 2u && offs[1] == 3u);
+    /* word: boundaries at the space and at 'w', plus end sentinel. */
+    assert(sldf_general_segment_boundaries("en", SUTS_SLDF_SEG_WORD, words,
+                                           11u, offs, 16u, &count) == SUTS_SLDF_OK);
+    assert(count == 3u && offs[0] == 5u && offs[1] == 6u && offs[2] == 11u);
+    /* sentence: at least one internal boundary, always end sentinel. */
+    assert(sldf_general_segment_boundaries("en", SUTS_SLDF_SEG_SENTENCE,
+                                           sentence, 7u, offs, 16u,
+                                           &count) == SUTS_SLDF_OK);
+    assert(count >= 2u && offs[count - 1u] == 7u);
+    for (i = 1u; i < count; i++)
+        assert(offs[i] > offs[i - 1u]);
+    /* empty text */
+    count = 99u;
+    assert(sldf_general_segment_boundaries("en", SUTS_SLDF_SEG_WORD, words, 0u,
+                                           offs, 16u, &count) == SUTS_SLDF_OK);
+    assert(count == 0u);
+    /* errors leave count unchanged */
+    count = 123u;
+    offs[0] = 77u;
+    assert(sldf_general_segment_boundaries("en", SUTS_SLDF_SEG_WORD, words,
+                                           11u, offs, 2u, &count) ==
+           SUTS_SLDF_ERR_OVERFLOW);
+    assert(count == 123u);
+    assert(sldf_general_segment_boundaries(NULL, SUTS_SLDF_SEG_WORD, words,
+                                           11u, offs, 16u, &count) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_general_segment_boundaries("en", (sldf_general_segment_level_t)9,
+                                           words, 11u, offs, 16u, &count) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_general_segment_boundaries("not a tag", SUTS_SLDF_SEG_WORD,
+                                           words, 11u, offs, 16u, &count) ==
+           SUTS_SLDF_ERR_BAD_TAG);
+    assert(sldf_general_segment_boundaries("en", SUTS_SLDF_SEG_WORD, NULL, 1u,
+                                           offs, 16u, &count) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_general_segment_boundaries("en", SUTS_SLDF_SEG_WORD, words,
+                                           11u, NULL, 16u, &count) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    printf("[PASS] test_segmentation\n");
+}
+
 int main(void)
 {
     test_versions();
@@ -337,6 +404,7 @@ int main(void)
     test_exemplars();
     test_delimiters_and_lists();
     test_units_and_annotations();
+    test_segmentation();
     test_validation();
     printf("All SUTS-003 Phase 2 General tests passed.\n");
     return 0;

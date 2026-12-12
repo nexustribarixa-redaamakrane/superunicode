@@ -913,10 +913,12 @@ NULL means no inherited entry.
 
 **Unsupported / deferred (not in Phase 2, no partial claims).**
 
-- **Segmentation data** (CLDR Part 2 / `segmentation`: UAX #29 word/sentence
-  grapheme break rules, `segmentationTests`, dictionaries, `SB`, `WB`, `GB`
-  classes, locale-tailored break iteration): no XML, generated data, runtime
-  API, or tests in this phase. No `segmentation/` directory is created.
+- **Segmentation:** `sldf_general_segment_boundaries` delegates to the
+  SuperUnicode **SUAS-006 STS** grapheme/word/sentence engine (no generated
+  segmentation data, no `segmentation/` directory). Locale is validated but
+  STS rules are not locale-tailored; CLDR `segmentation` rules/dictionaries/
+  `segmentationTests` are not imported. Grammatical features and transforms
+  below remain unimplemented.
 - **Grammatical features** (CLDR `grammaticalFeatures`: case, gender, number,
   definiteness, plural, grammatical targets, inflections, `inflectionPatterns`):
   no XML, generated data, runtime API, or tests in this phase. No
@@ -1107,8 +1109,9 @@ small. Symbols subset excludes `list`, `currencyDecimal`, `currencyGroup`,
 `timeSeparator`, `approximately`, `superscriptingExponent`, `patternDigit`,
 `zeroDigit`, separate `exponential`, and alternate NaN/Infinity output forms.
 Patterns implement basic CLDR-shaped rendering; `max_frac` half-even rounding
-is implemented, but other rounding modes/increments and significant digits are
-deferred. `min_int` padding exists but full CLDR pattern grammar, quoted literals,
+is implemented; `sldf_numbers_format_decimal_mode` additionally offers
+half-up/half-down/down/up for decimal only. Rounding increments and significant
+digits are deferred. `min_int` padding exists but full CLDR pattern grammar, quoted literals,
 prefix/suffix scientific literals, affix spacing, `formatLength`, `pattern`
 count/width variants, `pattern` `rtl`, `pad`, `positivePrefix`, and
 `negativePrefix` are deferred. Currency implemented only simple `symbol` /
@@ -1124,7 +1127,7 @@ smaller than full CLDR.
 alternative traditional Chinese/Roman/Ethiopic/Coptic etc.); `type="algorithmic"`;
 `numberSystem` alias `native`, `traditional`, `finance`, `nu=...`; UnicodeSet
 digits; digit substitution; bidi rendering;
-rounding modes other than pattern half-even (`halfUp`, ...), `roundingIncrement`, significant
+pattern-option rounding modes beyond the explicit decimal-mode API, `roundingIncrement`, significant
 digits (`@`), `*`, `+`, `!`, `'` quoting, `E+`, exponent padding nuance,
 `superscriptingExponent`, plural-selected patterns; arbitrary input exponent /
 `NaN` / infinity; **RBNF** (rule-based number formatting); spellout, ordinal
@@ -1226,6 +1229,8 @@ week-year/week; false + unchanged outputs for invalid dates/NULL),
 `sldf_dates_iso_weekday` (Mon=1..Sun=7 or `-1`),
 `sldf_dates_add_months`/`sldf_dates_add_years` clamp day to target month end.
 Invalid/NULL/int32-overflow arithmetic fails without modifying outputs.
+Proleptic Julian <-> Gregorian conversion is provided via Julian Day Numbers
+(no historical adoption cutovers, no other calendars, no named zones/DST).
 `sldf_datetime_t`: year/month/day + hour/minute/second +
 nanosecond + `timezone_offset_minutes`. Proleptic Gregorian; years including
 BCE; 24-hour time; no leap seconds; timezone offset range `-1439..1439`; no
@@ -1336,16 +1341,19 @@ When inherited `numeric=true`, `sldf_collation_compare` additionally orders
 embedded integer and decimal runs numerically using the locale numbering-system
 digits (ASCII fallback retained; leading zeros ignored; integer then
 right-zero-padded fraction, then SUCA tie-break);
-`sldf_collation_key` emits only ordinary SUCA keys, not numeric expanded
-keys. No SUCA `numeric` knob is added. Input `sucs_ex_char_t`; `result`
+`sldf_collation_key` transforms digit runs to a sortable fixed-width-length
+encoding (bounded 4096-codepoint transform buffer and significant length
+< 10000, else `OVERFLOW`) and runs SUCA once over the transformed text. No
+SUCA `numeric` knob is added. Input `sucs_ex_char_t`; `result`
 ordering integer. Shipped data root + `en`
 numeric + `en` dictionary (secondary) + `en` search (primary) + Arabic numeric +
 French backwards + German phonebook shell.
 
 **CLDR boundary:** raw CLDR `<rules>` are recorded but **not evaluated**;
-`reorder` recorded but not applied; `numeric` implemented only for embedded
-integer/decimal runs in `sldf_collation_compare` using locale digits, not full
-CLDR numeric ordering + `sldf_collation_key` or SUCA numeric extension;
+`reorder` recorded but not applied; `numeric` implemented for embedded
+integer/decimal runs in both `sldf_collation_compare` and
+`sldf_collation_key` using locale digits, not full CLDR numeric ordering or
+SUCA numeric extension;
 no CLDR collation syntax conversion (`&`, `<`, `<<`, `<<<`, `=`,
 `<<<<`, `=<<`, contractions, expansions, context-before, `x`, `extend`,
 `prefix`, `reset`, `p/c/s/t/i`, `pc/sc/tc/ic`, `suppressContractions`,
@@ -1473,6 +1481,11 @@ territories or canonical locales). Runtime
 `sldf_supplemental_hour_cycle_count/at/exact/for_locale` (exact locale, then
 territory, then `001`). Tokens validated against `H`/`h`/`K`/`k`/`hb`/`hB`.
 
+Calendar preferences are converted to **52** `<calendar-preference territory
+ordering>` records in `data/sldf/supplemental/calendar_preference.xml`.
+Runtime `sldf_supplemental_calendar_preference_count/at/exact/for_locale`
+(territory, falling back to `001`).
+
 Global numbering-system metadata is converted to **97**
 `<numbering-system id type digits|rules>` records in
 `data/sldf/supplemental/numbering_systems.xml`. Numeric systems require
@@ -1485,7 +1498,7 @@ id). This metadata does not add algorithmic rendering to Phase 3.
 
 Completed: generated full converted `likelySubtags` + effective `weekData` +
 `weekOfPreference` + numbering-system metadata + currency fractions +
-hour-cycle preferences, schema, validation, sorted
+hour-cycle preferences + calendar preferences, schema, validation, sorted
 emission, registry, normalization, exact + component truncation + `und`
 matching, week territory/locale lookup, week-preference lookup, `root`,
 `NOT_FOUND`, `OVERFLOW`, invalid data checks, negative fixtures
@@ -1494,14 +1507,16 @@ matching, week territory/locale lookup, week-preference lookup, `root`,
 `bad_min_days`, `duplicate_week_preference`, `bad_week_ordering`,
 `duplicate_numbering_system`, `bad_numbering_system_type`,
 `missing_numbering_digits`, `duplicate_currency_fraction`,
-`bad_currency_digits`, `duplicate_hour_cycle`, `bad_hour_cycle_token`),
+`bad_currency_digits`, `duplicate_hour_cycle`, `bad_hour_cycle_token`,
+`duplicate_calendar_preference`, `bad_calendar_ordering`),
 `tests/test_suts_sldf_supplemental.c`,
 `unified/test_unified.c`.
 Partial: Phase 6 implements `likelySubtags` + `weekData` (+ preference) +
-numbering-system metadata + currency fractions + hour-cycle preferences only.
+numbering-system metadata + currency fractions + hour-cycle preferences +
+calendar preferences only.
 Unsupported/deferred: `parentLocale`, `aliases`, `territoryInfo`,
-`territories`, `territoryContainment`, `calendar` + calendar preference +
-calendar aliases, currency territory/date-range data,
+`territories`, `territoryContainment`, calendar data/aliases,
+currency territory/date-range data,
 `dayPeriod`, `measurementData`, `unitPreferences`,
 `ordinals`, `plurals`, `pluralRanges`, `rbnf`, `transforms`, `metadata`,
 `supplementalMetadata`, `timeZone`, `zone`, `metaZones`, `windowsZones`,
@@ -1560,6 +1575,12 @@ geometry + not full keyboard. Tests include `en`/`de`/`de-AT`/`fr` inheritance,
 shift + base letters + digits + punctuation + space, invalid + overflow +
 registry order.
 
+Unconditional transform rules `<transform from to>` are applied by
+`sldf_keyboard_transform` root-first through the locale chain (sequential
+non-overlapping replacements, bounded intermediate buffer). Shipped German
+digraphs: `ae`→ä, `oe`→ö, `ue`→ü, `ss`→ß. CLDR context transforms
+(before/after, markers, variables) are **not** implemented.
+
 **CLDR Keyboards boundary.** SLDF `keymap` syntax is **not** CLDR Keyboard 3.0
 XML. No upstream converter; no importing `keyboards/3.0`, `keys`, `key`
 elements, `display`, `names`, `settings`, `version`, `locales`, `conformsTo`,
@@ -1617,7 +1638,8 @@ CLDR `ja` patterns for supported keys (24 records; `↑↑↑` inheritance patte
 skipped so markers never leak), converted CLDR `de` patterns (34 records),
 converted CLDR `fr` patterns (36 records, incl. `-initial-retain`),
 converted CLDR `ko` patterns (26 records) +
-root fallback records (2). Converter
+converted CLDR root patterns (36 records, same-file `<alias>` entries
+resolved by the converter) + root fallback. Converter
 `tools/cldr_person_names_import.py` reads upstream CLDR `common/main`,
 `CLDR_MAIN`, `CLDR_LOCALE`, `SLDF_PERSON_NAMES_OUT`; it filters to supported
 order + converted patterns and skips unresolved `↑↑↑` patterns. Keys whose
@@ -1654,12 +1676,13 @@ renderer-supported `given-monogram`, `given-informal-monogram`,
 `surname-core-initial`, `surname-core-initial-allCaps`, `surname-core-monogram-allCaps`,
 plus `-initial-retain` variants for `given`/`given2`/`surname`/`surname-core`.
 `sldf-xmlc` accepts renderer-supported fields; conversion does not introduce
-unsupported CLDR fields. `-initial` renders first scalar + `.`; hard-coded, not
+unsupported CLDR fields. `-initial`/`-monogram` render the first
+SUAS-006 STS grapheme cluster (initial adds `.`); hard-coded, not
 generated CLDR `initialPattern`. `-initial-retain` renders an initial + `.` per
 space/hyphen segment, retaining separators (`Anne-Marie` → `A.-M.`).
 `-monogram` renders first `sucs_ex_char_t`;
 `-monogram-allCaps`, `-initial-allCaps`, `-allCaps` case conversion is **ASCII
-only**. No Unicode case mapping + no grapheme-cluster initials. Literal XML
+only**. No Unicode case mapping. Literal XML
 UTF-8 output is widened to `sucs_ex_char_t`.
 
 **Output.** `sucs_ex_char_t* out`, `cap`, `size_t* out_len`; required output
@@ -1672,7 +1695,7 @@ truncation, no NUL reservation, output + `out_len` unchanged on error.
 `initialPattern`, `initialSequence`, space removal for missing fields,
 punctuation trimming, double-space collapse, empty-field punctuation removal,
 contextual comma removal, `{{` + `}}`, punctuation normalization, title-case/
-lower-case, Unicode casing + grapheme cluster segmentation, `-alt`, `-w`, `-n`,
+lower-case, Unicode casing, `-alt`, `-w`, `-n`,
 `-m`, `-formal`, `-style`, `-full`, `-short`, `-long`, `-prefix`, `-core` as
 universal modifiers; support is per explicitly listed token. No CLDR PersonNames
 `<alias>`, `sorting`, `givenFirstOnly`, `surnameFirstOnly`, `monogramOnly`;
@@ -1707,10 +1730,12 @@ namespace + version mismatch rejected. Unknown elements + attrs rejected. Empty
 CLDR MessageFormat messages are **not** accepted by this `sldf-xmlc`. Shipped
 `root` + `en`. `en` `welcome`,
 `user`, `escaped`, `quoted`, `os`, `os-literal`, `input-match`, `input-quoted`,
-`local-match`, `local-literal`, `literal-placeholder`, `greeting`; root fallback
+`local-match`, `local-literal`, `literal-placeholder`, `named`, `count`,
+`greeting`; root fallback
 `welcome`,`user`.
 
-**Simple patterns.** Literal text + `{$name}` named arguments + MF2 literal
+**Simple patterns.** Literal text + `{$name}` named arguments (optional
+no-option `:string` identity or `:number` Phase 3 decimal formatting) + MF2 literal
 placeholders `{|...|}` (escapes `\|`, `\\`, `\{`, `\}` decoded). A whole message
 `{{...}}` is a quoted pattern: only the inner span renders (inner `{$name}` +
 escapes still apply). Argument `name`
@@ -1774,7 +1799,8 @@ message conversion + no CLDR PersonNames + number + date + time formatting
 integration; no ICU MessageFormat + no `ChoiceFormat`; no MF2 `.let`,
 `.match` multiple selectors,
 quoted pattern escaped forms beyond whole-message `{{...}}`,
-placeholder functions + `:` functions except declaration identity `:string`,
+placeholder functions + `:` functions except identity `:string` and no-option
+`:number` (Phase 3 decimal formatting in the message locale),
 `:number`,
 `:integer`,
 `:date`, `:time`, `:datetime`, `:plural`, `:ordinal`, `:select`, `:choose`,

@@ -175,6 +175,16 @@ bool sldf_dates_add_months(const sldf_datetime_t* value, int64_t delta_months,
                            sldf_datetime_t* out);
 bool sldf_dates_add_years(const sldf_datetime_t* value, int64_t delta_years,
                           sldf_datetime_t* out);
+/* Proleptic Julian calendar <-> Gregorian conversion (same absolute day).
+ * Historical adoption cutovers are NOT modeled. Outputs unchanged on
+ * invalid date/NULL. Time/tz fields are copied from the source datetime
+ * for the datetime-based year/month/day forms below. */
+bool sldf_dates_gregorian_to_julian(int32_t year, uint8_t month, uint8_t day,
+                                    int32_t* out_year, uint8_t* out_month,
+                                    uint8_t* out_day);
+bool sldf_dates_julian_to_gregorian(int32_t year, uint8_t month, uint8_t day,
+                                    int32_t* out_year, uint8_t* out_month,
+                                    uint8_t* out_day);
 bool sldf_dates_valid(const sldf_datetime_t* value);
 int  sldf_dates_weekday(int32_t year, uint8_t month, uint8_t day); /* 0=Sun */
 

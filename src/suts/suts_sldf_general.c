@@ -20,6 +20,7 @@
 #include "suts/suts_sldf_general.h"
 #include "suts/suts_sldf_core.h"
 #include "generated/suts_sldf_general_data.h"
+#include "suas/suas_sts.h"
 
 #define SLDF_GENERAL_INDEX_EMPTY ((uint16_t)0xFFFFu)
 #define SLDF_GENERAL_TAG_BUF     (SUTS_SLDF_CORE_MAX_TAG_LEN + 1u)
@@ -772,6 +773,58 @@ suts_sldf_status_t sldf_general_format_locale(
 
     if (!gen_apply_variants(lang, &id, display_locale, out, cap))
         return SUTS_SLDF_ERR_OVERFLOW;
+    return SUTS_SLDF_OK;
+}
+
+suts_sldf_status_t sldf_general_segment_boundaries(
+    const char* locale, sldf_general_segment_level_t level,
+    const sucs_ex_char_t* text, size_t len,
+    size_t* out_offsets, size_t cap, size_t* out_count)
+{
+    char canon[SLDF_GENERAL_TAG_BUF];
+    suas_sts_level_t sts_level;
+    suas_sts_state_t state;
+    size_t i, count = 0u, written = 0u;
+    if (!locale || !out_count)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    if (len > 0u && !text)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    if (cap > 0u && !out_offsets)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    if ((int)level < 0 || (int)level > 2)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    if (sldf_locale_canonicalize(locale, canon, sizeof(canon)) != SUTS_SLDF_OK)
+        return SUTS_SLDF_ERR_BAD_TAG;
+    if (!gen_core_anchor(canon))
+        return SUTS_SLDF_NOT_FOUND;
+    sts_level = level == SUTS_SLDF_SEG_GRAPHEME ? SUAS_STS_LEVEL_GRAPHEME :
+                level == SUTS_SLDF_SEG_WORD ? SUAS_STS_LEVEL_WORD :
+                                              SUAS_STS_LEVEL_SENTENCE;
+    suas_sts_init(&state, sts_level);
+    for (i = 0u; i < len; i++) {
+        suas_sts_boundary_t b = suas_sts_evaluate(&state, text[i]);
+        if (i > 0u && b != SUAS_STS_BOUNDARY_NONE)
+            count++;
+    }
+    if (len > 0u) {
+        (void)suas_sts_flush(&state);
+        count++; /* end sentinel at len */
+    }
+    if (count > cap)
+        return SUTS_SLDF_ERR_OVERFLOW;
+    if (len == 0u) {
+        *out_count = 0u;
+        return SUTS_SLDF_OK;
+    }
+    suas_sts_init(&state, sts_level);
+    for (i = 0u; i < len; i++) {
+        suas_sts_boundary_t b = suas_sts_evaluate(&state, text[i]);
+        if (i > 0u && b != SUAS_STS_BOUNDARY_NONE)
+            out_offsets[written++] = i;
+    }
+    (void)suas_sts_flush(&state);
+    out_offsets[written++] = len;
+    *out_count = written;
     return SUTS_SLDF_OK;
 }
 

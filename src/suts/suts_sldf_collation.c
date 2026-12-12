@@ -340,6 +340,78 @@ suts_sldf_status_t sldf_collation_key(const char *locale, const char *type,
   key->data = scratch;
   key->capacity = scratch_cap;
   key->length = 0u;
+  {
+    uint8_t numeric = 0u;
+    if (col_uint(locale, type, 4, &numeric) && numeric) {
+      /* Numeric-aware key: transform digit runs to a sortable encoding
+       * (fixed-width significant-length prefix + significant digits, then
+       * optional `.` + fraction digits), then run ordinary SUCA key
+       * generation once over the transformed codepoints. The transform
+       * buffer is bounded; oversized transforms return OVERFLOW. */
+      sucs_ex_char_t digits[SUTS_SLDF_NUMBERS_DIGIT_COUNT];
+      sucs_ex_char_t transformed[4096];
+      size_t tlen = 0u, ti = 0u;
+      int di;
+      int bad = 0;
+      for (di = 0; di < 10; di++)
+        digits[di] = (sucs_ex_char_t)('0' + di);
+      (void)sldf_numbers_digits(locale, NULL, digits);
+      while (ti < text_len && !bad) {
+        if (col_is_digit(text[ti], digits)) {
+          size_t istart = ti, iend = ti, fstart = 0u, fend = 0u, sig;
+          size_t siglen, k;
+          while (iend < text_len && col_is_digit(text[iend], digits))
+            iend++;
+          if (iend + 1u < text_len && text[iend] == (sucs_ex_char_t)'.' &&
+              col_is_digit(text[iend + 1u], digits)) {
+            fstart = iend + 1u;
+            fend = fstart;
+            while (fend < text_len && col_is_digit(text[fend], digits))
+              fend++;
+          }
+          sig = istart;
+          while (sig < iend && col_digit_value(text[sig], digits) == 0)
+            sig++;
+          siglen = iend - sig;
+          if (siglen > 9999u) { bad = 1; break; }
+          {
+            int divv;
+            for (divv = 1000; divv >= 1 && !bad; divv /= 10) {
+              if (tlen >= sizeof(transformed) / sizeof(transformed[0])) { bad = 1; break; }
+              transformed[tlen++] = (sucs_ex_char_t)('0' + (int)((siglen / (size_t)divv) % 10u));
+            }
+          }
+          if (!bad) {
+            if (siglen == 0u) {
+              if (tlen >= sizeof(transformed) / sizeof(transformed[0])) bad = 1;
+              else transformed[tlen++] = text[iend - 1u];
+            } else {
+              for (k = sig; k < iend && !bad; k++) {
+                if (tlen >= sizeof(transformed) / sizeof(transformed[0])) bad = 1;
+                else transformed[tlen++] = text[k];
+              }
+            }
+          }
+          if (!bad && fstart) {
+            if (tlen >= sizeof(transformed) / sizeof(transformed[0])) bad = 1;
+            else transformed[tlen++] = (sucs_ex_char_t)'.';
+            for (k = fstart; k < fend && !bad; k++) {
+              if (tlen >= sizeof(transformed) / sizeof(transformed[0])) bad = 1;
+              else transformed[tlen++] = text[k];
+            }
+          }
+          ti = fstart ? fend : iend;
+        } else {
+          if (tlen >= sizeof(transformed) / sizeof(transformed[0])) { bad = 1; break; }
+          transformed[tlen++] = text[ti++];
+        }
+      }
+      if (bad)
+        return SUTS_SLDF_ERR_OVERFLOW;
+      st = suts_suca_key(transformed, tlen, &options, key);
+      return col_status(st);
+    }
+  }
   st = suts_suca_key(text, text_len, &options, key);
   return col_status(st);
 }

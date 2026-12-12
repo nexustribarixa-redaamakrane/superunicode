@@ -2700,7 +2700,7 @@ static void mf_validate_simple_span(mf_t*m,const char*s,const char*end)
     while(s<end){
         if(*s=='\\'&&s+1<end&&(s[1]=='{'||s[1]=='}'||s[1]=='\\')){s+=2;continue;}
         if(*s=='{'&&s+1<end&&s[1]=='|'){const char*r=s+2;while(r<end&&*r!='|'){if(*r=='\\'&&r+1<end&&(r[1]=='|'||r[1]=='\\'||r[1]=='{'||r[1]=='}'))r+=2;else r++;}if(r>=end||r+1>=end||r[1]!='}'){g_file=m->file;fail_at(m->line,"unterminated MessageFormat literal placeholder");}s=r+2;continue;}
-        if(*s=='{'){const char*e=s+2;size_t n;if(s+1>=end||s[1]!='$'){g_file=m->file;fail_at(m->line,"MessageFormat only supports `{$name}` placeholders");}while(e<end&&*e!='}')e++;if(e>=end){g_file=m->file;fail_at(m->line,"unterminated MessageFormat placeholder");}n=(size_t)(e-s-2);if(n==0u||n>=64u){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}{size_t i;char name[64];for(i=0u;i<n;i++)name[i]=s[i+2u];name[n]='\0';if(!mf_name_ok(name)){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}}s=e+1;continue;}
+        if(*s=='{'){const char*e;size_t n;if(s+1>=end||s[1]!='$'){g_file=m->file;fail_at(m->line,"MessageFormat only supports `{$name}` placeholders");}e=s+2;while(e<end&&mf_name_char(*e))e++;n=(size_t)(e-(s+2));if(n==0u||n>=64u){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}{size_t i;char name[64];for(i=0u;i<n;i++)name[i]=s[i+2u];name[n]='\0';if(!mf_name_ok(name)){g_file=m->file;fail_at(m->line,"invalid MessageFormat argument name");}}while(e<end&&mf_space_char(*e))e++;if(e<end&&*e==':'){const char*f;e++;while(e<end&&mf_space_char(*e))e++;f=e;while(e<end&&mf_name_char(*e))e++;if(!((e-f==6u&&(!strncmp(f,"string",6u)||!strncmp(f,"number",6u))))){g_file=m->file;fail_at(m->line,"unsupported MessageFormat placeholder function");}while(e<end&&mf_space_char(*e))e++;}if(e>=end||*e!='}'){g_file=m->file;fail_at(m->line,"invalid MessageFormat placeholder");}s=e+1;continue;}
         if(*s=='}'){g_file=m->file;fail_at(m->line,"unmatched '}' in MessageFormat pattern");}s++;
     }
 }
@@ -2899,8 +2899,16 @@ typedef struct {
     uint32_t* output; size_t output_len; int line; char* file;
 } kbd_map_t;
 
+typedef struct {
+    char* tag; char* keyboard;
+    uint32_t* from; size_t from_len;
+    uint32_t* to; size_t to_len;
+    int line; char* file;
+} kbd_trans_t;
+
 static kbd_board_t* g_kbd_boards=NULL; static size_t g_kbd_board_count=0u,g_kbd_board_cap=0u;
 static kbd_map_t* g_kbd_maps=NULL; static size_t g_kbd_map_count=0u,g_kbd_map_cap=0u;
+static kbd_trans_t* g_kbd_trans=NULL; static size_t g_kbd_trans_count=0u,g_kbd_trans_cap=0u;
 static char* g_kbd_schema_version=NULL; static char* g_kbd_data_version=NULL;
 
 #define SLDF_KEYBOARDS_NS "urn:superunicode:sldf:keyboards:1.0"
@@ -2909,6 +2917,8 @@ static kbd_board_t* add_kbd_board(void)
 {if(g_kbd_board_count==g_kbd_board_cap){size_t cap=g_kbd_board_cap?g_kbd_board_cap*2u:16u;g_kbd_boards=(kbd_board_t*)xrealloc(g_kbd_boards,cap*sizeof(*g_kbd_boards));g_kbd_board_cap=cap;}memset(&g_kbd_boards[g_kbd_board_count],0,sizeof(kbd_board_t));g_kbd_boards[g_kbd_board_count].file=xstrdup(g_file);g_kbd_boards[g_kbd_board_count].line=g_line;return&g_kbd_boards[g_kbd_board_count++];}
 static kbd_map_t* add_kbd_map(void)
 {if(g_kbd_map_count==g_kbd_map_cap){size_t cap=g_kbd_map_cap?g_kbd_map_cap*2u:32u;g_kbd_maps=(kbd_map_t*)xrealloc(g_kbd_maps,cap*sizeof(*g_kbd_maps));g_kbd_map_cap=cap;}memset(&g_kbd_maps[g_kbd_map_count],0,sizeof(kbd_map_t));g_kbd_maps[g_kbd_map_count].file=xstrdup(g_file);g_kbd_maps[g_kbd_map_count].line=g_line;return&g_kbd_maps[g_kbd_map_count++];}
+static kbd_trans_t* add_kbd_trans(void)
+{if(g_kbd_trans_count==g_kbd_trans_cap){size_t cap=g_kbd_trans_cap?g_kbd_trans_cap*2u:16u;g_kbd_trans=(kbd_trans_t*)xrealloc(g_kbd_trans,cap*sizeof(*g_kbd_trans));g_kbd_trans_cap=cap;}memset(&g_kbd_trans[g_kbd_trans_count],0,sizeof(kbd_trans_t));g_kbd_trans[g_kbd_trans_count].file=xstrdup(g_file);g_kbd_trans[g_kbd_trans_count].line=g_line;return&g_kbd_trans[g_kbd_trans_count++];}
 
 static int kbd_utf8_next(const char** s,uint32_t* out)
 {
@@ -2945,6 +2955,15 @@ static void parse_keyboard_dataset(xml_node_t* root)
         for(item=locale->first;item;item=item->next){
             const xml_node_t* m;kbd_board_t* b;const char* keyboard_id;if(strcmp(item->name,"keyboard")!=0)fail_at(item->line,"unexpected element <%s> in <locale>",item->name);check_attrs(item,(const char* const[]){ "id",NULL });keyboard_id=req_attr(item,"id");if(strlen(keyboard_id)>31u)fail_at(item->line,"keyboard id too long");b=add_kbd_board();b->tag=xstrdup(tag);b->keyboard=xstrdup(keyboard_id);b->line=item->line;
             for(m=item->first;m;m=m->next){
+                if(strcmp(m->name,"transform")==0){
+                    kbd_trans_t* tr;const char* from;const char* to;size_t from_len=0u,to_len=0u;
+                    check_attrs(m,(const char* const[]){ "from","to",NULL });
+                    from=req_attr(m,"from");to=req_attr(m,"to");
+                    tr=add_kbd_trans();tr->tag=xstrdup(tag);tr->keyboard=xstrdup(keyboard_id);
+                    tr->from=kbd_copy_output(from,&from_len,m->line);tr->from_len=from_len;
+                    tr->to=kbd_copy_output(to,&to_len,m->line);tr->to_len=to_len;
+                    tr->line=m->line;continue;
+                }
                 kbd_map_t* km;const char* layer;const char* key;const char* output;size_t output_len=0u;if(strcmp(m->name,"mapping")!=0)fail_at(m->line,"unexpected element <%s> in <keyboard>",m->name);check_attrs(m,(const char* const[]){ "layer","key","output",NULL });layer=req_attr(m,"layer");key=req_attr(m,"key");output=req_attr(m,"output");if(strlen(layer)>31u)fail_at(m->line,"keyboard layer too long");if(strlen(key)>31u)fail_at(m->line,"keyboard key too long");km=add_kbd_map();km->tag=xstrdup(tag);km->keyboard=xstrdup(keyboard_id);km->layer=xstrdup(layer);km->key=xstrdup(key);km->output=kbd_copy_output(output,&output_len,m->line);km->output_len=output_len;km->line=m->line;
             }
         }free(tag);
@@ -2985,6 +3004,9 @@ static sup_currency_t* g_sup_currencies=NULL; static size_t g_sup_currency_count
 
 typedef struct { char* key; char* preferred; char* allowed; int line; char* file; } sup_hours_t;
 static sup_hours_t* g_sup_hours=NULL; static size_t g_sup_hours_count=0u,g_sup_hours_cap=0u;
+
+typedef struct { char* territory; char* ordering; int line; char* file; } sup_calpref_t;
+static sup_calpref_t* g_sup_calprefs=NULL; static size_t g_sup_calpref_count=0u,g_sup_calpref_cap=0u;
 
 static sup_t* add_sup(void)
 {
@@ -3175,6 +3197,35 @@ static void sup_validate_hours_value(const char* s, int line, int single)
     }
 }
 
+static sup_calpref_t* add_sup_calpref(int line)
+{
+    sup_calpref_t* c;
+    if(g_sup_calpref_count==g_sup_calpref_cap){size_t cap=g_sup_calpref_cap?g_sup_calpref_cap*2u:32u;g_sup_calprefs=(sup_calpref_t*)xrealloc(g_sup_calprefs,cap*sizeof(*g_sup_calprefs));g_sup_calpref_cap=cap;}
+    c=&g_sup_calprefs[g_sup_calpref_count++];
+    memset(c,0,sizeof(*c));
+    c->file=xstrdup(g_file); c->line=line;
+    return c;
+}
+
+static void sup_validate_cal_ordering(const char* s, int line)
+{
+    const char* p=s;
+    if(!s||!s[0]||s[0]==' '||s[strlen(s)-1u]==' ') fail_at(line,"invalid calendar-preference ordering");
+    while(*p){
+        const char* e=strchr(p,' ');
+        size_t n=e?(size_t)(e-p):strlen(p);
+        size_t i;
+        if(n==0u) fail_at(line,"invalid calendar-preference ordering '%s'",s);
+        for(i=0u;i<n;i++){
+            unsigned char ch=(unsigned char)p[i];
+            if(!((ch>='a'&&ch<='z')||(ch>='0'&&ch<='9')||ch=='-'))
+                fail_at(line,"invalid calendar-preference ordering token");
+        }
+        if(!e) break;
+        p=e+1;
+    }
+}
+
 static void parse_supplemental_dataset(xml_node_t* root)
 {
     const xml_node_t* child; const char* schema_version; const char* data_version;
@@ -3183,6 +3234,26 @@ static void parse_supplemental_dataset(xml_node_t* root)
     if(!g_sup_schema_version){g_sup_schema_version=xstrdup(schema_version);g_sup_data_version=xstrdup(data_version);}
     else if(strcmp(g_sup_schema_version,schema_version)!=0||strcmp(g_sup_data_version,data_version)!=0)fail_at(root->line,"Supplemental dataset version mismatch");
     for(child=root->first;child;child=child->next){
+        if(strcmp(child->name,"calendar-preference")==0){
+            sup_calpref_t* cp;
+            const char* territory;
+            const char* ordering;
+            size_t tlen,i;
+            check_attrs(child,(const char* const[]){ "territory","ordering",NULL });
+            territory=req_attr(child,"territory");
+            ordering=req_attr(child,"ordering");
+            tlen=strlen(territory);
+            if(tlen<2u||tlen>3u)fail_at(child->line,"invalid calendar-preference territory '%s'",territory);
+            for(i=0u;i<tlen;i++){
+                unsigned char ch=(unsigned char)territory[i];
+                if(!((ch>='A'&&ch<='Z')||(ch>='a'&&ch<='z')||(ch>='0'&&ch<='9')))fail_at(child->line,"invalid calendar-preference territory '%s'",territory);
+            }
+            sup_validate_cal_ordering(ordering,child->line);
+            cp=add_sup_calpref(child->line);
+            cp->territory=xstrdup(territory);sup_upper(cp->territory);
+            cp->ordering=xstrdup(ordering);
+            continue;
+        }
         if(strcmp(child->name,"hour-cycle")==0){
             sup_hours_t* h;
             const char* key;
@@ -3312,13 +3383,16 @@ static int kbd_board_cmp(const void* a,const void* b)
 {const kbd_board_t* x=(const kbd_board_t*)a;const kbd_board_t* y=(const kbd_board_t*)b;int t=strcmp(x->tag,y->tag);if(t)return t;return strcmp(x->keyboard,y->keyboard);}
 static int kbd_map_cmp(const void* a,const void* b)
 {const kbd_map_t* x=(const kbd_map_t*)a;const kbd_map_t* y=(const kbd_map_t*)b;int t=strcmp(x->tag,y->tag);if(t)return t;t=strcmp(x->keyboard,y->keyboard);if(t)return t;t=strcmp(x->layer,y->layer);if(t)return t;return strcmp(x->key,y->key);}
+static int kbd_trans_cmp(const void* a,const void* b)
+{const kbd_trans_t* x=(const kbd_trans_t*)a;const kbd_trans_t* y=(const kbd_trans_t*)b;int t=strcmp(x->tag,y->tag);if(t)return t;t=strcmp(x->keyboard,y->keyboard);if(t)return t;{size_t i=0u,n=x->from_len<y->from_len?x->from_len:y->from_len;for(i=0u;i<n;i++){if(x->from[i]!=y->from[i])return x->from[i]<y->from[i]?-1:1;}return x->from_len<y->from_len?-1:(x->from_len>y->from_len?1:0);}}
 
 static void validate_keyboards(void)
 {
-    size_t i;if(!g_kbd_map_count&&!g_kbd_board_count)return;if(!g_kbd_schema_version||strcmp(g_kbd_schema_version,"1.0")!=0)fail("unsupported Keyboards schema-version");if(!g_kbd_data_version||!g_kbd_data_version[0])fail("Keyboards dataset has empty data-version");
-    qsort(g_kbd_boards,g_kbd_board_count,sizeof(kbd_board_t),kbd_board_cmp);qsort(g_kbd_maps,g_kbd_map_count,sizeof(kbd_map_t),kbd_map_cmp);
+    size_t i;if(!g_kbd_map_count&&!g_kbd_board_count&&!g_kbd_trans_count)return;if(!g_kbd_schema_version||strcmp(g_kbd_schema_version,"1.0")!=0)fail("unsupported Keyboards schema-version");if(!g_kbd_data_version||!g_kbd_data_version[0])fail("Keyboards dataset has empty data-version");
+    qsort(g_kbd_boards,g_kbd_board_count,sizeof(kbd_board_t),kbd_board_cmp);qsort(g_kbd_maps,g_kbd_map_count,sizeof(kbd_map_t),kbd_map_cmp);qsort(g_kbd_trans,g_kbd_trans_count,sizeof(kbd_trans_t),kbd_trans_cmp);
     for(i=0u;i<g_kbd_board_count;i++){kbd_board_t* b=&g_kbd_boards[i];if(!b->tag[0]||!b->keyboard[0]){g_file=b->file;fail_at(b->line,"empty keyboard tag/id");}if(find_locale_index(b->tag)<0){g_file=b->file;fail_at(b->line,"Keyboard locale '%s' is not a Phase 1 Core locale",b->tag);}if(i>0u&&kbd_board_cmp(&g_kbd_boards[i-1u],b)==0){g_file=b->file;fail_at(b->line,"duplicate keyboard '%s' id '%s'",b->tag,b->keyboard);}}
     for(i=0u;i<g_kbd_map_count;i++){kbd_map_t* m=&g_kbd_maps[i];if(!m->tag[0]||!m->keyboard[0]||!m->layer[0]||!m->key[0]){g_file=m->file;fail_at(m->line,"empty keyboard mapping field");}if(!m->output||m->output_len==0u){g_file=m->file;fail_at(m->line,"empty keyboard output");}if(i>0u&&kbd_map_cmp(&g_kbd_maps[i-1u],m)==0){g_file=m->file;fail_at(m->line,"duplicate keyboard mapping '%s' keyboard '%s' layer '%s' key '%s'",m->tag,m->keyboard,m->layer,m->key);}}
+    for(i=0u;i<g_kbd_trans_count;i++){kbd_trans_t* tr=&g_kbd_trans[i];if(!tr->tag[0]||!tr->keyboard[0]||!tr->from||tr->from_len==0u||!tr->to||tr->to_len==0u){g_file=tr->file;fail_at(tr->line,"empty keyboard transform field");}if(find_locale_index(tr->tag)<0){g_file=tr->file;fail_at(tr->line,"Keyboard transform locale '%s' is not a Phase 1 Core locale",tr->tag);}if(i>0u&&kbd_trans_cmp(&g_kbd_trans[i-1u],tr)==0){g_file=tr->file;fail_at(tr->line,"duplicate keyboard transform for '%s' keyboard '%s'",tr->tag,tr->keyboard);}}
 }
 
 static void emit_keyboards_header(sbuf_t* out)
@@ -3329,6 +3403,7 @@ static void emit_keyboards_header(sbuf_t* out)
       "#include <stddef.h>\n#include \"suts/suts_sldf_keyboards.h\"\n"
       "typedef struct {\n const sldf_keyboard_record_t* records; size_t record_count;\n"
       " const sldf_keyboard_mapping_t* mappings; size_t mapping_count;\n"
+      " const sldf_keyboard_transform_t* transforms; size_t transform_count;\n"
       " const char* schema_version; const char* data_version;\n} sldf_keyboards_generated_t;\n"
       "extern const sldf_keyboards_generated_t suts_sldf_keyboards_generated;\n#endif\n",SLDF_XMLC_VERSION);
 }
@@ -3336,9 +3411,11 @@ static void emit_keyboards_source(sbuf_t* out)
 {
     size_t i;sb_printf(out,"/* Generated by sldf-xmlc %s from data/sldf/keyboards — DO NOT EDIT. */\n#include \"suts/suts_sldf_keyboards.h\"\n#include \"suts_sldf_keyboards_data.h\"\n\n",SLDF_XMLC_VERSION);
     for(i=0u;i<g_kbd_map_count;i++){size_t j;sb_printf(out,"static const sucs_ex_char_t kbd_mapping_%lu_output[] = {",(unsigned long)i);for(j=0u;j<g_kbd_maps[i].output_len;j++)sb_printf(out,"%s(sucs_ex_char_t)%luu",j?",":"",(unsigned long)g_kbd_maps[i].output[j]);sb_puts(out,"};\n");}
+    for(i=0u;i<g_kbd_trans_count;i++){size_t j;sb_printf(out,"static const sucs_ex_char_t kbd_transform_%lu_from[] = {",(unsigned long)i);for(j=0u;j<g_kbd_trans[i].from_len;j++)sb_printf(out,"%s(sucs_ex_char_t)%luu",j?",":"",(unsigned long)g_kbd_trans[i].from[j]);sb_puts(out,"};\n");sb_printf(out,"static const sucs_ex_char_t kbd_transform_%lu_to[] = {",(unsigned long)i);for(j=0u;j<g_kbd_trans[i].to_len;j++)sb_printf(out,"%s(sucs_ex_char_t)%luu",j?",":"",(unsigned long)g_kbd_trans[i].to[j]);sb_puts(out,"};\n");}
     sb_puts(out,"\nstatic const sldf_keyboard_record_t sldf_keyboard_records[] = {\n");for(i=0u;i<g_kbd_board_count;i++){sb_puts(out,"    { .tag=");emit_c_string(out,g_kbd_boards[i].tag);sb_puts(out,", .keyboard=");emit_c_string(out,g_kbd_boards[i].keyboard);sb_puts(out," }");sb_puts(out,i+1u<g_kbd_board_count?",\n":"\n");}sb_puts(out,"};\n\nstatic const sldf_keyboard_mapping_t sldf_keyboard_mappings[] = {\n");
     for(i=0u;i<g_kbd_map_count;i++){kbd_map_t* m=&g_kbd_maps[i];sb_puts(out,"    { .tag=");emit_c_string(out,m->tag);sb_puts(out,", .keyboard=");emit_c_string(out,m->keyboard);sb_puts(out,", .layer=");emit_c_string(out,m->layer);sb_puts(out,", .key=");emit_c_string(out,m->key);sb_printf(out,", .output=kbd_mapping_%lu_output, .output_length=%luu }",(unsigned long)i,(unsigned long)m->output_len);sb_puts(out,i+1u<g_kbd_map_count?",\n":"\n");}sb_puts(out,"};\n\n");
-    sb_printf(out,"const sldf_keyboards_generated_t suts_sldf_keyboards_generated = { sldf_keyboard_records, sizeof(sldf_keyboard_records)/sizeof(sldf_keyboard_records[0]), sldf_keyboard_mappings, sizeof(sldf_keyboard_mappings)/sizeof(sldf_keyboard_mappings[0]), ");emit_c_string(out,g_kbd_schema_version);sb_puts(out,",");emit_c_string(out,g_kbd_data_version);sb_puts(out," };\n");
+    if(g_kbd_trans_count){sb_puts(out,"static const sldf_keyboard_transform_t sldf_keyboard_transforms[] = {\n");for(i=0u;i<g_kbd_trans_count;i++){kbd_trans_t* tr=&g_kbd_trans[i];sb_puts(out,"    { .tag=");emit_c_string(out,tr->tag);sb_puts(out,", .keyboard=");emit_c_string(out,tr->keyboard);sb_printf(out,", .from=kbd_transform_%lu_from, .from_length=%luu, .to=kbd_transform_%lu_to, .to_length=%luu }",(unsigned long)i,(unsigned long)tr->from_len,(unsigned long)i,(unsigned long)tr->to_len);sb_puts(out,i+1u<g_kbd_trans_count?",\n":"\n");}sb_puts(out,"};\n\n");}else{sb_puts(out,"static const sldf_keyboard_transform_t sldf_keyboard_transforms[1] = { { NULL, NULL, NULL, 0u, NULL, 0u } };\n\n");}
+    sb_printf(out,"const sldf_keyboards_generated_t suts_sldf_keyboards_generated = { sldf_keyboard_records, sizeof(sldf_keyboard_records)/sizeof(sldf_keyboard_records[0]), sldf_keyboard_mappings, sizeof(sldf_keyboard_mappings)/sizeof(sldf_keyboard_mappings[0]), sldf_keyboard_transforms, (size_t)%uu, ",(unsigned)g_kbd_trans_count);emit_c_string(out,g_kbd_schema_version);sb_puts(out,",");emit_c_string(out,g_kbd_data_version);sb_puts(out," };\n");
 }
 
 static int sup_cmp(const void* a, const void* b)
@@ -3383,10 +3460,17 @@ static int sup_hours_cmp(const void* a, const void* b)
     return strcmp(ha->key, hb->key);
 }
 
+static int sup_calpref_cmp(const void* a, const void* b)
+{
+    const sup_calpref_t* ca=(const sup_calpref_t*)a;
+    const sup_calpref_t* cb=(const sup_calpref_t*)b;
+    return strcmp(ca->territory, cb->territory);
+}
+
 static void validate_supplemental(void)
 {
     size_t i;
-    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count && !g_sup_numsys_count && !g_sup_currency_count && !g_sup_hours_count)return;
+    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count && !g_sup_numsys_count && !g_sup_currency_count && !g_sup_hours_count && !g_sup_calpref_count)return;
     if(!g_sup_schema_version||strcmp(g_sup_schema_version,"1.0")!=0)
         fail("unsupported Supplemental schema-version '%s'",g_sup_schema_version?g_sup_schema_version:"(null)");
     if(!g_sup_data_version||!g_sup_data_version[0])fail("Supplemental dataset has empty data-version");
@@ -3450,6 +3534,14 @@ static void validate_supplemental(void)
             if(i>0u&&strcmp(g_sup_hours[i-1u].key,h->key)==0){g_file=h->file;fail_at(h->line,"duplicate hour-cycle key '%s'",h->key);}
         }
     }
+    if(g_sup_calpref_count){
+        qsort(g_sup_calprefs,g_sup_calpref_count,sizeof(sup_calpref_t),sup_calpref_cmp);
+        for(i=0u;i<g_sup_calpref_count;i++){
+            sup_calpref_t* cp=&g_sup_calprefs[i];
+            if(!cp->territory||!cp->territory[0]||!cp->ordering||!cp->ordering[0]){g_file=cp->file;fail_at(cp->line,"empty calendar-preference field");}
+            if(i>0u&&strcmp(g_sup_calprefs[i-1u].territory,cp->territory)==0){g_file=cp->file;fail_at(cp->line,"duplicate calendar-preference territory '%s'",cp->territory);}
+        }
+    }
 }
 
 static void emit_supplemental_header(sbuf_t* out)
@@ -3467,6 +3559,7 @@ static void emit_supplemental_header(sbuf_t* out)
       "    const sldf_numbering_system_info_t* numbering_systems; size_t numbering_system_count;\n"
       "    const sldf_currency_fraction_t* currencies; size_t currency_count;\n"
       "    const sldf_hour_cycle_t* hour_cycles; size_t hour_cycle_count;\n"
+      "    const sldf_calendar_preference_t* calendar_preferences; size_t calendar_preference_count;\n"
       "    const char* schema_version; const char* data_version;\n"
       "} sldf_supplemental_generated_t;\n"
       "extern const sldf_supplemental_generated_t suts_sldf_supplemental_generated;\n"
@@ -3564,9 +3657,20 @@ static void emit_supplemental_source(sbuf_t* out)
     }else{
         sb_puts(out,"\nstatic const sldf_hour_cycle_t sldf_hour_cycle_records[1] = { { NULL, NULL, NULL } };\n");
     }
+    if(g_sup_calpref_count){
+        sb_puts(out,"\nstatic const sldf_calendar_preference_t sldf_calendar_preference_records[] = {\n");
+        for(i=0u;i<g_sup_calpref_count;i++){
+            const sup_calpref_t* cp=&g_sup_calprefs[i];
+            sb_puts(out,"    { .territory=");emit_c_string(out,cp->territory);sb_puts(out,", .ordering=");emit_c_string(out,cp->ordering);sb_puts(out," }");
+            sb_puts(out,i+1u<g_sup_calpref_count?",\n":"\n");
+        }
+        sb_puts(out,"};\n");
+    }else{
+        sb_puts(out,"\nstatic const sldf_calendar_preference_t sldf_calendar_preference_records[1] = { { NULL, NULL } };\n");
+    }
     sb_printf(out,"\nconst sldf_supplemental_generated_t suts_sldf_supplemental_generated = {\n"
-                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, sldf_numbering_system_records, (size_t)%uu, sldf_currency_fraction_records, (size_t)%uu, sldf_hour_cycle_records, (size_t)%uu, ",
-                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count,(unsigned)g_sup_numsys_count,(unsigned)g_sup_currency_count,(unsigned)g_sup_hours_count);
+                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, sldf_numbering_system_records, (size_t)%uu, sldf_currency_fraction_records, (size_t)%uu, sldf_hour_cycle_records, (size_t)%uu, sldf_calendar_preference_records, (size_t)%uu, ",
+                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count,(unsigned)g_sup_numsys_count,(unsigned)g_sup_currency_count,(unsigned)g_sup_hours_count,(unsigned)g_sup_calpref_count);
     emit_c_string(out,g_sup_schema_version);sb_puts(out,",");emit_c_string(out,g_sup_data_version);sb_puts(out,"\n};\n");
 }
 
@@ -5553,7 +5657,7 @@ int main(int argc, char** argv)
         validate_keyboards();
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
         validate_supplemental();
     }
 
@@ -5649,7 +5753,7 @@ int main(int argc, char** argv)
         ksource_path = NULL;
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
         sb_init(&sheader);
         sb_init(&ssource);
         emit_supplemental_header(&sheader);
@@ -5693,7 +5797,7 @@ int main(int argc, char** argv)
             ok &= check_file(kheader_path, &kheader, "Keyboards header");
             ok &= check_file(ksource_path, &ksource, "Keyboards source");
         }
-        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
+        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
             ok &= check_file(sheader_path, &sheader, "Supplemental header");
             ok &= check_file(ssource_path, &ssource, "Supplemental source");
         }
@@ -5705,7 +5809,7 @@ int main(int argc, char** argv)
                    (unsigned long)g_general_count,
                    (unsigned long)g_num_count,
                    (unsigned long)g_date_count);
-            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, and %lu hour-cycle records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count);
+            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, %lu hour-cycle, and %lu calendar-preference records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count,(unsigned long)g_sup_calpref_count);
         }
         return 0;
     }
@@ -5741,7 +5845,7 @@ int main(int argc, char** argv)
         write_file(kheader_path, &kheader);
         write_file(ksource_path, &ksource);
     }
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
         write_file(sheader_path, &sheader);
         write_file(ssource_path, &ssource);
     }
@@ -5751,7 +5855,7 @@ int main(int argc, char** argv)
                (unsigned long)g_locale_count, (unsigned long)index_size,
                (unsigned long)g_general_count, (unsigned long)gindex_size,
                (unsigned long)g_num_count, (unsigned long)g_date_count, outdir);
-        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, and %lu hour-cycle records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count);
+        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, %lu hour-cycle, and %lu calendar-preference records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count,(unsigned long)g_sup_calpref_count);
         for (i = 0u; i < g_locale_count; i++) {
             printf("  %-12s parent=%-12s depth=%u status=%s source=%s%s%s\n",
                    g_locales[i].tag,

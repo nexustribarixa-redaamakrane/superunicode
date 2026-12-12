@@ -87,6 +87,28 @@ static void test_calendar(void)
     assert(sldf_dates_iso_weekday(2023,1u,2u)==1); /* Monday */
     assert(sldf_dates_iso_weekday(2026,12u,11u)==5); /* Friday */
     assert(sldf_dates_iso_weekday(2023,2u,29u)==-1);
+    {
+        int32_t oy; uint8_t om, od;
+        /* Modern offset is 13 days. */
+        assert(sldf_dates_gregorian_to_julian(2024,12u,11u,&oy,&om,&od));
+        assert(oy==2024 && om==11u && od==28u);
+        assert(sldf_dates_julian_to_gregorian(2024,11u,28u,&oy,&om,&od));
+        assert(oy==2024 && om==12u && od==11u);
+        /* 1582 cutover-era offset is 10 days (proleptic, no adoption modeling). */
+        assert(sldf_dates_gregorian_to_julian(1582,10u,15u,&oy,&om,&od));
+        assert(oy==1582 && om==10u && od==5u);
+        assert(sldf_dates_julian_to_gregorian(1582,10u,4u,&oy,&om,&od));
+        assert(oy==1582 && om==10u && od==14u);
+        /* Julian leap rules differ: 1900-02-29 exists in Julian, not Gregorian. */
+        assert(!sldf_dates_gregorian_to_julian(1900,2u,29u,&oy,&om,&od));
+        assert(sldf_dates_julian_to_gregorian(1900,2u,29u,&oy,&om,&od));
+        assert(oy==1900 && om==3u && od==13u);
+        oy=777; om=9u; od=9u;
+        assert(!sldf_dates_gregorian_to_julian(2023,2u,29u,&oy,&om,&od));
+        assert(oy==777 && om==9u && od==9u); /* unchanged on failure */
+        assert(!sldf_dates_julian_to_gregorian(2023,2u,30u,&oy,&om,&od));
+        assert(!sldf_dates_gregorian_to_julian(2024,1u,1u,NULL,&om,&od));
+    }
     assert(sldf_dates_weekday_of_month(2023,2u,29u)==-1);
     assert(sldf_dates_weekday_of_month(2023,13u,1u)==-1);
     assert(sldf_dates_iso_weeks_in_year(2020)==53u); /* leap, Jan1 Wed */

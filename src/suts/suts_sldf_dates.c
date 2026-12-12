@@ -547,6 +547,87 @@ int sldf_dates_iso_weekday(int32_t year,uint8_t month,uint8_t day)
     return wd==0 ? 7 : wd;
 }
 
+static long long dt_jdn_from_gregorian(int32_t year,unsigned month,unsigned day)
+{
+    long long a=(14-(long long)month)/12;
+    long long y=(long long)year+4800-a;
+    long long m=(long long)month+12*a-3;
+    return (long long)day + dt_floor_div(153*m+2,5) + 365*y + dt_floor_div(y,4) -
+           dt_floor_div(y,100) + dt_floor_div(y,400) - 32045;
+}
+static long long dt_jdn_from_julian(int32_t year,unsigned month,unsigned day)
+{
+    long long a=(14-(long long)month)/12;
+    long long y=(long long)year+4800-a;
+    long long m=(long long)month+12*a-3;
+    return (long long)day + dt_floor_div(153*m+2,5) + 365*y + dt_floor_div(y,4) - 32083;
+}
+static void dt_gregorian_from_jdn(long long jdn,int32_t* year,unsigned* month,unsigned* day,long long* year_ll)
+{
+    long long a=jdn+32044;
+    long long b=dt_floor_div(4*a+3,146097);
+    long long c=a-dt_floor_div(146097*b,4);
+    long long d2=dt_floor_div(4*c+3,1461);
+    long long e=c-dt_floor_div(1461*d2,4);
+    long long m2=dt_floor_div(5*e+2,153);
+    *day=(unsigned)(e-dt_floor_div(153*m2+2,5)+1);
+    *month=(unsigned)(m2+3-12*dt_floor_div(m2,10));
+    *year_ll=100*b+d2-4800+dt_floor_div(m2,10);
+    *year=(int32_t)*year_ll;
+}
+static void dt_julian_from_jdn(long long jdn,int32_t* year,unsigned* month,unsigned* day,long long* year_ll)
+{
+    long long c=jdn+32082;
+    long long d2=dt_floor_div(4*c+3,1461);
+    long long e=c-dt_floor_div(1461*d2,4);
+    long long m2=dt_floor_div(5*e+2,153);
+    *day=(unsigned)(e-dt_floor_div(153*m2+2,5)+1);
+    *month=(unsigned)(m2+3-12*dt_floor_div(m2,10));
+    *year_ll=d2-4800+dt_floor_div(m2,10);
+    *year=(int32_t)*year_ll;
+}
+static int dt_julian_valid(int32_t year,uint8_t month,uint8_t day)
+{
+    static const uint8_t days[12]={31,28,31,30,31,30,31,31,30,31,30,31};
+    uint8_t dim;
+    if(month<1||month>12) return 0;
+    dim=days[month-1u];
+    if(month==2&&(year%4)==0) dim=29u;
+    return day>=1u&&day<=dim;
+}
+
+bool sldf_dates_gregorian_to_julian(int32_t year, uint8_t month, uint8_t day,
+                                    int32_t* out_year, uint8_t* out_month,
+                                    uint8_t* out_day)
+{
+    long long jdn, yll;
+    int32_t y; unsigned m, d;
+    uint8_t dim;
+    if(!out_year||!out_month||!out_day) return false;
+    dim=sldf_dates_days_in_month(year,month);
+    if(dim==0u||day<1u||day>dim) return false;
+    jdn=dt_jdn_from_gregorian(year,month,day);
+    dt_julian_from_jdn(jdn,&y,&m,&d,&yll);
+    if(yll<INT32_MIN||yll>INT32_MAX) return false;
+    *out_year=y; *out_month=(uint8_t)m; *out_day=(uint8_t)d;
+    return true;
+}
+
+bool sldf_dates_julian_to_gregorian(int32_t year, uint8_t month, uint8_t day,
+                                    int32_t* out_year, uint8_t* out_month,
+                                    uint8_t* out_day)
+{
+    long long jdn, yll;
+    int32_t y; unsigned m, d;
+    if(!out_year||!out_month||!out_day) return false;
+    if(!dt_julian_valid(year,month,day)) return false;
+    jdn=dt_jdn_from_julian(year,month,day);
+    dt_gregorian_from_jdn(jdn,&y,&m,&d,&yll);
+    if(yll<INT32_MIN||yll>INT32_MAX) return false;
+    *out_year=y; *out_month=(uint8_t)m; *out_day=(uint8_t)d;
+    return true;
+}
+
 bool sldf_dates_add_months(const sldf_datetime_t* value, int64_t delta_months,
                            sldf_datetime_t* out)
 {

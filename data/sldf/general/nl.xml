@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Dutch (sparse; script/territory display names). -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="nl">
+    <names>
+      <language code="nl" name="Nederlands"/>
+      <language code="en" name="Engels"/>
+      <script code="Latn" name="Latijn"/>
+      <territory code="NL" name="Nederland"/>
+      <territory code="BE" name="België"/>
+    </names>
+    <measurement system="metric"/>
+  </locale>
+</sldf-dataset>

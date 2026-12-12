@@ -303,6 +303,34 @@ static void test_rounding(void)
     /* percent scale interacts with rounding on the scaled value. */
     assert(sldf_numbers_format_percent("en", NULL, "0.12345", buf, 128, NULL) == SUTS_SLDF_OK);
     assert(scps_ascii_eq(buf, "12.34%"));
+    /* Explicit rounding modes at max_frac=3. */
+    assert(sldf_numbers_format_decimal_mode("en", NULL, "1.2345",
+                                            SUTS_SLDF_NUMBER_ROUND_DOWN, buf,
+                                            128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.234"));
+    assert(sldf_numbers_format_decimal_mode("en", NULL, "1.2341",
+                                            SUTS_SLDF_NUMBER_ROUND_UP, buf,
+                                            128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.235")); /* any nonzero discarded -> up */
+    assert(sldf_numbers_format_decimal_mode("en", NULL, "1.2344",
+                                            SUTS_SLDF_NUMBER_ROUND_UP, buf,
+                                            128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.235"));
+    assert(sldf_numbers_format_decimal_mode("en", NULL, "1.2345",
+                                            SUTS_SLDF_NUMBER_ROUND_HALF_UP,
+                                            buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.235"));
+    assert(sldf_numbers_format_decimal_mode("en", NULL, "1.2345",
+                                            SUTS_SLDF_NUMBER_ROUND_HALF_DOWN,
+                                            buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.234")); /* tie -> down */
+    assert(sldf_numbers_format_decimal_mode("en", NULL, "1.23451",
+                                            SUTS_SLDF_NUMBER_ROUND_HALF_DOWN,
+                                            buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "1.235")); /* tie + following nonzero -> up */
+    assert(sldf_numbers_format_decimal_mode(
+               "en", NULL, "1.5", (sldf_number_rounding_mode_t)99, buf, 128,
+               NULL) == SUTS_SLDF_ERR_INVALID_ARG);
     /* Per-mille: ×1000 with inherited ‰ sign (U+2030). */
     {
         size_t n = 0u;

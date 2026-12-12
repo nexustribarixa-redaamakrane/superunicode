@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF Core dataset: Dutch. No legacy formatting block is referenced:
+     identity/inheritance only, until a SuperUnicode formatting block exists. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:core:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="nl" parent="root">
+    <identity language="nl"/>
+  </locale>
+
+  <locale id="nl-NL" parent="nl">
+    <identity language="nl" territory="NL"/>
+  </locale>
+</sldf-dataset>

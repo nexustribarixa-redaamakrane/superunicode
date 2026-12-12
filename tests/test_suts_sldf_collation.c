@@ -156,6 +156,29 @@ int main(void) {
   assert(sldf_collation_key("en", "standard", a, 1u, scratch, 256u, NULL) ==
          SUTS_SLDF_ERR_INVALID_ARG);
 
+  { /* numeric-aware keys (transformed digit runs through SUCA) */
+    suts_suca_weight_t scratch1[256], scratch2[256];
+    sucs_ex_char_t t2[2] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'2'};
+    sucs_ex_char_t t10[3] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'1',
+                             (sucs_ex_char_t)'0'};
+    sucs_ex_char_t d15[4] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'1',
+                             (sucs_ex_char_t)'.', (sucs_ex_char_t)'5'};
+    sucs_ex_char_t d125[5] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'1',
+                              (sucs_ex_char_t)'.', (sucs_ex_char_t)'2',
+                              (sucs_ex_char_t)'5'};
+    suts_suca_key_t k1, k2;
+    assert(sldf_collation_key("en", "standard", t2, 2u, scratch1, 256u,
+                              &k1) == SUTS_SLDF_OK);
+    assert(sldf_collation_key("en", "standard", t10, 3u, scratch2, 256u,
+                              &k2) == SUTS_SLDF_OK);
+    assert(suts_suca_compare_keys(&k1, &k2) < 0); /* a2 < a10 as keys */
+    assert(sldf_collation_key("en", "standard", d15, 4u, scratch1, 256u,
+                              &k1) == SUTS_SLDF_OK);
+    assert(sldf_collation_key("en", "standard", d125, 5u, scratch2, 256u,
+                              &k2) == SUTS_SLDF_OK);
+    assert(suts_suca_compare_keys(&k1, &k2) > 0); /* 1.5 > 1.25 as keys */
+  }
+
   printf("All SUTS-003 Phase 5 Collation tests passed.\n");
   return 0;
 }

@@ -212,6 +212,25 @@ suts_sldf_status_t sldf_general_format_locale(
     const char* display_locale, const char* target_locale,
     char* out, size_t cap);
 
+/* ── Segmentation (SUAS-006 STS engine) ─────────────────────────────── */
+typedef enum {
+    SUTS_SLDF_SEG_GRAPHEME = 0,
+    SUTS_SLDF_SEG_WORD = 1,
+    SUTS_SLDF_SEG_SENTENCE = 2
+} sldf_general_segment_level_t;
+
+/* Segment `text[0..len)` at `level` using the SUAS-006 STS engine.
+ * `out_offsets` receives segment-start offsets in 1..len (len included as
+ * the end sentinel when len > 0); `out_count` receives their number and is
+ * unchanged on error. Locale is validated/canonicalized (unknown valid
+ * locales fall back like other General APIs); STS rules are not yet
+ * locale-tailored. Returns OK, INVALID_ARG, BAD_TAG, NOT_FOUND, or OVERFLOW
+ * when `cap` cannot hold every boundary. Empty text yields count 0. */
+suts_sldf_status_t sldf_general_segment_boundaries(
+    const char* locale, sldf_general_segment_level_t level,
+    const sucs_ex_char_t* text, size_t len,
+    size_t* out_offsets, size_t cap, size_t* out_count);
+
 /* ── Layout, measurement, and context ───────────────────────────────── */
 sldf_general_text_direction_t      sldf_general_text_direction(const char* locale);
 sldf_general_line_orientation_t    sldf_general_line_orientation(const char* locale);

@@ -200,10 +200,26 @@ const char* sldf_numbers_currency_name(const char* locale, const char* code);
  * (see the dedicated special-value APIs). Output precision is determined by
  * inherited patterns: fractional digits beyond pattern `max_frac` are rounded
  * half-even on the exact decimal input (no binary floating point), with carry
- * propagating into the integer part. Other rounding modes/increments are not
- * implemented. */
+ * propagating into the integer part. Use `sldf_numbers_format_decimal_mode`
+ * for other modes; rounding increments are not implemented. */
 suts_sldf_status_t sldf_numbers_format_decimal(
     const char* locale, const char* number_system, const char* value,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+
+typedef enum {
+    SUTS_SLDF_NUMBER_ROUND_HALF_EVEN = 0, /* default */
+    SUTS_SLDF_NUMBER_ROUND_HALF_UP,
+    SUTS_SLDF_NUMBER_ROUND_HALF_DOWN,
+    SUTS_SLDF_NUMBER_ROUND_DOWN, /* toward zero (truncate) */
+    SUTS_SLDF_NUMBER_ROUND_UP    /* away from zero */
+} sldf_number_rounding_mode_t;
+
+/* Decimal formatting with an explicit rounding mode at pattern `max_frac`.
+ * Invalid mode returns INVALID_ARG. Percent/currency/scientific keep
+ * half-even (scientific has its own mantissa rounding). */
+suts_sldf_status_t sldf_numbers_format_decimal_mode(
+    const char* locale, const char* number_system, const char* value,
+    sldf_number_rounding_mode_t mode,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);
 
 suts_sldf_status_t sldf_numbers_format_percent(
