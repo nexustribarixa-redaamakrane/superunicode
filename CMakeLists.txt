@@ -424,7 +424,8 @@ foreach(_case duplicate_from bad_namespace missing_from missing_to
                duplicate_week_preference bad_week_ordering
                duplicate_numbering_system bad_numbering_system_type
                missing_numbering_digits duplicate_currency_fraction
-               bad_currency_digits)
+               bad_currency_digits duplicate_hour_cycle
+               bad_hour_cycle_token)
     add_test(NAME test_sldf_xmlc_reject_supplemental_${_case}
         COMMAND sldf-xmlc --check
             -o ${CMAKE_CURRENT_BINARY_DIR}/sldf_xmlc_reject/${_case}

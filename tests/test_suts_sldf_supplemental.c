@@ -298,6 +298,49 @@ int main(void) {
     }
   }
 
+  { /* Phase 6 timeData hour-cycle preferences. */
+    const sldf_hour_cycle_t *hc;
+    assert(sldf_supplemental_hour_cycle_count() == 277u);
+    assert(sldf_supplemental_hour_cycle_at(0) != NULL);
+    assert(sldf_supplemental_hour_cycle_at(277u) == NULL);
+    hc = sldf_supplemental_hour_cycle_exact("001");
+    assert(hc && strcmp(hc->preferred, "H") == 0 &&
+           strcmp(hc->allowed, "H h") == 0);
+    hc = sldf_supplemental_hour_cycle_exact("us");
+    assert(hc && strcmp(hc->key, "US") == 0 &&
+           strcmp(hc->preferred, "h") == 0 &&
+           strcmp(hc->allowed, "h hb H hB") == 0);
+    hc = sldf_supplemental_hour_cycle_exact("JP");
+    assert(hc && strcmp(hc->allowed, "H K h") == 0);
+    hc = sldf_supplemental_hour_cycle_exact("en_IL");
+    assert(hc && strcmp(hc->key, "en-IL") == 0 &&
+           strcmp(hc->allowed, "H h hb hB") == 0);
+    assert(sldf_supplemental_hour_cycle_exact("ZZ") == NULL);
+    assert(sldf_supplemental_hour_cycle_exact(NULL) == NULL);
+    assert(sldf_supplemental_hour_cycle_exact("") == NULL);
+    assert(sldf_supplemental_hour_cycle_for_locale("en-US") ==
+           sldf_supplemental_hour_cycle_exact("US"));
+    assert(sldf_supplemental_hour_cycle_for_locale("de-DE") ==
+           sldf_supplemental_hour_cycle_exact("DE"));
+    assert(sldf_supplemental_hour_cycle_for_locale("en_IL") ==
+           sldf_supplemental_hour_cycle_exact("en-IL"));
+    assert(sldf_supplemental_hour_cycle_for_locale("root") ==
+           sldf_supplemental_hour_cycle_exact("001"));
+    assert(sldf_supplemental_hour_cycle_for_locale("xx-YY") ==
+           sldf_supplemental_hour_cycle_exact("001"));
+    assert(sldf_supplemental_hour_cycle_for_locale(NULL) == NULL);
+    assert(sldf_supplemental_hour_cycle_for_locale("not a tag") == NULL);
+    {
+      const sldf_hour_cycle_t *p = sldf_supplemental_hour_cycle_at(0);
+      size_t k;
+      for (k = 1u; k < sldf_supplemental_hour_cycle_count(); k++) {
+        const sldf_hour_cycle_t *c = sldf_supplemental_hour_cycle_at(k);
+        assert(strcmp(p->key, c->key) < 0);
+        p = c;
+      }
+    }
+  }
+
   printf("All SUTS-003 Phase 6 Supplemental tests passed.\n");
   return 0;
 }

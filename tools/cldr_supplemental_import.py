@@ -11,6 +11,7 @@ Outputs:
   week_preference.xml    weekOfPreference ordering by locale
   numbering_systems.xml  numberingSystem id/type/digits/rules metadata
   currency_fractions.xml currencyData fractions by ISO code
+  time_data.xml          timeData hour-cycle preferences by key
 
 weekData merging follows CLDR primary entries only: elements carrying an
 `alt` attribute (variants) are skipped. Missing aspects inherit the world
@@ -195,3 +196,30 @@ for code, attrs in currencies:
 cout.append('</sldf-dataset>')
 (out_dir / 'currency_fractions.xml').write_text('\n'.join(cout) + '\n', encoding='utf-8')
 print(f'wrote {len(currencies)} currency-fraction records')
+
+# --- timeData hour-cycle preferences ---
+hour_cycles = {}
+time_data = supp.find('timeData') if supp is not None else None
+if time_data is not None:
+    for node in time_data.findall('hours'):
+        preferred = node.attrib.get('preferred', '')
+        allowed = node.attrib.get('allowed', '')
+        if not preferred or not allowed:
+            continue
+        for key_token in (node.attrib.get('regions') or '').split():
+            key = normalize_locale(key_token) if '_' in key_token else key_token.upper()
+            hour_cycles.setdefault(key, (preferred, allowed))
+
+tout = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR supplementalData timeData; Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+for key in sorted(hour_cycles):
+    preferred, allowed = hour_cycles[key]
+    tout.append(
+        f'  <hour-cycle key="{escape(key, Q)}" preferred="{escape(preferred, Q)}" allowed="{escape(allowed, Q)}"/>'
+    )
+tout.append('</sldf-dataset>')
+(out_dir / 'time_data.xml').write_text('\n'.join(tout) + '\n', encoding='utf-8')
+print(f'wrote {len(hour_cycles)} hour-cycle records')

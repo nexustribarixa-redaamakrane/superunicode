@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from Unicode CLDR supplementalData timeData; Unicode License v3. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+  <hour-cycle key="001" preferred="H" allowed="H h"/>
+  <hour-cycle key="419" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="AC" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="AD" preferred="H" allowed="H hB"/>
+  <hour-cycle key="AE" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="AF" preferred="H" allowed="H hb hB h"/>
+  <hour-cycle key="AG" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="AI" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="AL" preferred="h" allowed="h H hB"/>
+  <hour-cycle key="AM" preferred="H" allowed="H hB"/>
+  <hour-cycle key="AO" preferred="H" allowed="H hB"/>
+  <hour-cycle key="AR" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="AS" preferred="h" allowed="h H"/>
+  <hour-cycle key="AT" preferred="H" allowed="H hB"/>
+  <hour-cycle key="AU" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="AW" preferred="H" allowed="H hB"/>
+  <hour-cycle key="AX" preferred="H" allowed="H"/>
+  <hour-cycle key="AZ" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="BA" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="BB" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="BD" preferred="h" allowed="h hB H"/>
+  <hour-cycle key="BE" preferred="H" allowed="H hB"/>
+  <hour-cycle key="BF" preferred="H" allowed="H hB"/>
+  <hour-cycle key="BG" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="BH" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="BI" preferred="H" allowed="H h"/>
+  <hour-cycle key="BJ" preferred="H" allowed="H hB"/>
+  <hour-cycle key="BL" preferred="H" allowed="H hB"/>
+  <hour-cycle key="BM" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="BN" preferred="h" allowed="hb hB h H"/>
+  <hour-cycle key="BO" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="BQ" preferred="H" allowed="H"/>
+  <hour-cycle key="BR" preferred="H" allowed="H hB"/>
+  <hour-cycle key="BS" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="BT" preferred="h" allowed="h H"/>
+  <hour-cycle key="BW" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="BY" preferred="H" allowed="H h"/>
+  <hour-cycle key="BZ" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="CA" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="CC" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="CD" preferred="H" allowed="hB H"/>
+  <hour-cycle key="CF" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="CG" preferred="H" allowed="H hB"/>
+  <hour-cycle key="CH" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="CI" preferred="H" allowed="H hB"/>
+  <hour-cycle key="CK" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="CL" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="CM" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="CN" preferred="H" allowed="H hB hb h"/>
+  <hour-cycle key="CO" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="CP" preferred="H" allowed="H"/>
+  <hour-cycle key="CR" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="CU" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="CV" preferred="H" allowed="H hB"/>
+  <hour-cycle key="CW" preferred="H" allowed="H hB"/>
+  <hour-cycle key="CX" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="CY" preferred="h" allowed="h H hb hB"/>
+  <hour-cycle key="CZ" preferred="H" allowed="H"/>
+  <hour-cycle key="DE" preferred="H" allowed="H hB"/>
+  <hour-cycle key="DG" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="DJ" preferred="h" allowed="h H"/>
+  <hour-cycle key="DK" preferred="H" allowed="H"/>
+  <hour-cycle key="DM" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="DO" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="DZ" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="EA" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="EC" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="EE" preferred="H" allowed="H hB"/>
+  <hour-cycle key="EG" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="EH" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="ER" preferred="h" allowed="h H"/>
+  <hour-cycle key="ES" preferred="H" allowed="H hB h hb"/>
+  <hour-cycle key="ET" preferred="h" allowed="hB hb h H"/>
+  <hour-cycle key="FI" preferred="H" allowed="H"/>
+  <hour-cycle key="FJ" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="FK" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="FM" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="FO" preferred="H" allowed="H h"/>
+  <hour-cycle key="FR" preferred="H" allowed="H hB"/>
+  <hour-cycle key="GA" preferred="H" allowed="H hB"/>
+  <hour-cycle key="GB" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="GD" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="GE" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="GF" preferred="H" allowed="H hB"/>
+  <hour-cycle key="GG" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="GH" preferred="h" allowed="h H"/>
+  <hour-cycle key="GI" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="GL" preferred="H" allowed="H h"/>
+  <hour-cycle key="GM" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="GN" preferred="H" allowed="H hB"/>
+  <hour-cycle key="GP" preferred="H" allowed="H hB"/>
+  <hour-cycle key="GQ" preferred="H" allowed="H hB h hb"/>
+  <hour-cycle key="GR" preferred="h" allowed="h H hb hB"/>
+  <hour-cycle key="GS" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="GT" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="GU" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="GW" preferred="H" allowed="H hB"/>
+  <hour-cycle key="GY" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="HK" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="HN" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="HR" preferred="H" allowed="H hB"/>
+  <hour-cycle key="HT" preferred="H" allowed="H hB"/>
+  <hour-cycle key="HU" preferred="H" allowed="H h"/>
+  <hour-cycle key="IC" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="ID" preferred="H" allowed="H"/>
+  <hour-cycle key="IE" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="IL" preferred="H" allowed="H hB"/>
+  <hour-cycle key="IM" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="IN" preferred="h" allowed="h H"/>
+  <hour-cycle key="IO" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="IQ" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="IR" preferred="H" allowed="hB H"/>
+  <hour-cycle key="IS" preferred="H" allowed="H"/>
+  <hour-cycle key="IT" preferred="H" allowed="H hB"/>
+  <hour-cycle key="JE" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="JM" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="JO" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="JP" preferred="H" allowed="H K h"/>
+  <hour-cycle key="KE" preferred="H" allowed="hB hb H h"/>
+  <hour-cycle key="KG" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="KH" preferred="h" allowed="hB h H hb"/>
+  <hour-cycle key="KI" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="KM" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="KN" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="KP" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="KR" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="KW" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="KY" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="KZ" preferred="H" allowed="H hB"/>
+  <hour-cycle key="LA" preferred="H" allowed="H hb hB h"/>
+  <hour-cycle key="LB" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="LC" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="LI" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="LK" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="LR" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="LS" preferred="h" allowed="h H"/>
+  <hour-cycle key="LT" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="LU" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="LV" preferred="H" allowed="H hB hb h"/>
+  <hour-cycle key="LY" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="MA" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="MC" preferred="H" allowed="H hB"/>
+  <hour-cycle key="MD" preferred="H" allowed="H hB"/>
+  <hour-cycle key="ME" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="MF" preferred="H" allowed="H hB"/>
+  <hour-cycle key="MG" preferred="H" allowed="H h"/>
+  <hour-cycle key="MH" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="MK" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="ML" preferred="H" allowed="H"/>
+  <hour-cycle key="MM" preferred="H" allowed="hB hb H h"/>
+  <hour-cycle key="MN" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="MO" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="MP" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="MQ" preferred="H" allowed="H hB"/>
+  <hour-cycle key="MR" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="MS" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="MT" preferred="H" allowed="H h"/>
+  <hour-cycle key="MU" preferred="H" allowed="H h"/>
+  <hour-cycle key="MV" preferred="H" allowed="H h"/>
+  <hour-cycle key="MW" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="MX" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="MY" preferred="h" allowed="hb hB h H"/>
+  <hour-cycle key="MZ" preferred="H" allowed="H hB"/>
+  <hour-cycle key="NA" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="NC" preferred="H" allowed="H hB"/>
+  <hour-cycle key="NE" preferred="H" allowed="H"/>
+  <hour-cycle key="NF" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="NG" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="NI" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="NL" preferred="H" allowed="H hB"/>
+  <hour-cycle key="NO" preferred="H" allowed="H h"/>
+  <hour-cycle key="NP" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="NR" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="NU" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="NZ" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="OM" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="PA" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="PE" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="PF" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="PG" preferred="h" allowed="h H"/>
+  <hour-cycle key="PH" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="PK" preferred="h" allowed="h hB H"/>
+  <hour-cycle key="PL" preferred="H" allowed="H h"/>
+  <hour-cycle key="PM" preferred="H" allowed="H hB"/>
+  <hour-cycle key="PN" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="PR" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="PS" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="PT" preferred="H" allowed="H hB"/>
+  <hour-cycle key="PW" preferred="h" allowed="h H"/>
+  <hour-cycle key="PY" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="QA" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="RE" preferred="H" allowed="H hB"/>
+  <hour-cycle key="RO" preferred="H" allowed="H hB"/>
+  <hour-cycle key="RS" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="RU" preferred="H" allowed="H"/>
+  <hour-cycle key="RW" preferred="H" allowed="hB hb H h"/>
+  <hour-cycle key="SA" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="SB" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="SC" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="SD" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="SE" preferred="H" allowed="H"/>
+  <hour-cycle key="SG" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="SH" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="SI" preferred="H" allowed="H hB"/>
+  <hour-cycle key="SJ" preferred="H" allowed="H"/>
+  <hour-cycle key="SK" preferred="H" allowed="H"/>
+  <hour-cycle key="SL" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="SM" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="SN" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="SO" preferred="h" allowed="h H"/>
+  <hour-cycle key="SR" preferred="H" allowed="H hB"/>
+  <hour-cycle key="SS" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="ST" preferred="H" allowed="H hB"/>
+  <hour-cycle key="SV" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="SX" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="SY" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="SZ" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="TA" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="TC" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="TD" preferred="h" allowed="h H hB"/>
+  <hour-cycle key="TF" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="TG" preferred="H" allowed="H hB"/>
+  <hour-cycle key="TH" preferred="H" allowed="H h"/>
+  <hour-cycle key="TJ" preferred="H" allowed="H h"/>
+  <hour-cycle key="TL" preferred="H" allowed="H hB hb h"/>
+  <hour-cycle key="TM" preferred="H" allowed="H h"/>
+  <hour-cycle key="TN" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="TO" preferred="h" allowed="h H"/>
+  <hour-cycle key="TR" preferred="H" allowed="H hB"/>
+  <hour-cycle key="TT" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="TW" preferred="h" allowed="hB hb h H"/>
+  <hour-cycle key="TZ" preferred="H" allowed="hB hb H h"/>
+  <hour-cycle key="UA" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="UG" preferred="H" allowed="hB hb H h"/>
+  <hour-cycle key="UM" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="US" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="UY" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="UZ" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="VA" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="VC" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="VE" preferred="h" allowed="h H hB hb"/>
+  <hour-cycle key="VG" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="VI" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="VN" preferred="H" allowed="H h"/>
+  <hour-cycle key="VU" preferred="h" allowed="h H"/>
+  <hour-cycle key="WF" preferred="H" allowed="H hB"/>
+  <hour-cycle key="WS" preferred="h" allowed="h H"/>
+  <hour-cycle key="XK" preferred="H" allowed="H hB h"/>
+  <hour-cycle key="YE" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="YT" preferred="H" allowed="H hB"/>
+  <hour-cycle key="ZA" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="ZM" preferred="H" allowed="H hB"/>
+  <hour-cycle key="ZW" preferred="H" allowed="H h"/>
+  <hour-cycle key="af-ZA" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="ar-001" preferred="h" allowed="h hB hb H"/>
+  <hour-cycle key="ca-ES" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="en-001" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="en-HK" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="en-IL" preferred="H" allowed="H h hb hB"/>
+  <hour-cycle key="en-MY" preferred="h" allowed="h hb H hB"/>
+  <hour-cycle key="es-BR" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="es-ES" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="es-GQ" preferred="H" allowed="H h hB hb"/>
+  <hour-cycle key="fr-CA" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="gl-ES" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="gu-IN" preferred="h" allowed="hB hb h H"/>
+  <hour-cycle key="hi-IN" preferred="h" allowed="hB h H"/>
+  <hour-cycle key="it-CH" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="it-IT" preferred="H" allowed="H h hB"/>
+  <hour-cycle key="kn-IN" preferred="h" allowed="hB h H"/>
+  <hour-cycle key="ku-SY" preferred="H" allowed="H hB"/>
+  <hour-cycle key="ml-IN" preferred="h" allowed="hB h H"/>
+  <hour-cycle key="mr-IN" preferred="h" allowed="hB hb h H"/>
+  <hour-cycle key="pa-IN" preferred="h" allowed="hB hb h H"/>
+  <hour-cycle key="ta-IN" preferred="h" allowed="hB h hb H"/>
+  <hour-cycle key="te-IN" preferred="h" allowed="hB h H"/>
+  <hour-cycle key="zu-ZA" preferred="H" allowed="H hB hb h"/>
+</sldf-dataset>

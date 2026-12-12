@@ -10,6 +10,7 @@
    <xs:element ref="week-preference"/>
    <xs:element ref="numbering-system"/>
    <xs:element ref="currency-fraction"/>
+   <xs:element ref="hour-cycle"/>
  </xs:choice>
    <xs:attribute name="schema-version" use="required"/>
    <xs:attribute name="data-version" use="required"/>
@@ -42,5 +43,10 @@
    <xs:attribute name="rounding" type="xs:string" use="required"/>
    <xs:attribute name="cash-digits" type="xs:string" use="optional"/>
    <xs:attribute name="cash-rounding" type="xs:string" use="optional"/>
+ </xs:complexType></xs:element>
+ <xs:element name="hour-cycle"><xs:complexType>
+   <xs:attribute name="key" type="xs:string" use="required"/>
+   <xs:attribute name="preferred" type="xs:string" use="required"/>
+   <xs:attribute name="allowed" type="xs:string" use="required"/>
  </xs:complexType></xs:element>
 </xs:schema>

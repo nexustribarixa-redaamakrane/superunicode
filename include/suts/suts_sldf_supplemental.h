@@ -113,6 +113,18 @@ const sldf_currency_fraction_t* sldf_supplemental_currency_fraction_exact(const 
 /* Exact code, falling back to the CLDR `DEFAULT` record. */
 const sldf_currency_fraction_t* sldf_supplemental_currency_fraction_for_code(const char* code);
 
+typedef struct {
+    const char* key;       /* territory ("US"/"001") or canonical locale ("en-IL") */
+    const char* preferred; /* hour-cycle token, e.g. "H"/"h" */
+    const char* allowed;   /* space-separated hour-cycle tokens */
+} sldf_hour_cycle_t;
+
+size_t sldf_supplemental_hour_cycle_count(void);
+const sldf_hour_cycle_t* sldf_supplemental_hour_cycle_at(size_t index);
+const sldf_hour_cycle_t* sldf_supplemental_hour_cycle_exact(const char* key);
+/* Canonical locale, then territory, then "001". NULL only for malformed. */
+const sldf_hour_cycle_t* sldf_supplemental_hour_cycle_for_locale(const char* locale);
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void);
 
 #ifdef __cplusplus

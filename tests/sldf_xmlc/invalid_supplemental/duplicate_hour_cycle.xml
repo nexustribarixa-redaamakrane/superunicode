@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0">
+ <hour-cycle key="US" preferred="h" allowed="h H"/>
+ <hour-cycle key="us" preferred="H" allowed="H h"/>
+</sldf-dataset>

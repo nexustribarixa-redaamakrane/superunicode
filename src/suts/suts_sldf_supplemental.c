@@ -493,6 +493,85 @@ const sldf_currency_fraction_t *sldf_supplemental_currency_fraction_for_code(con
   return rec ? rec : sup_currency_find("DEFAULT");
 }
 
+static const sldf_hour_cycle_t *sup_hours_find(const char *key) {
+  const sldf_hour_cycle_t *records =
+      suts_sldf_supplemental_generated.hour_cycles;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.hour_cycle_count;
+  if (!key || !records)
+    return NULL;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].key, key);
+    if (c == 0)
+      return &records[mid];
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return NULL;
+}
+
+size_t sldf_supplemental_hour_cycle_count(void) {
+  return suts_sldf_supplemental_generated.hour_cycle_count;
+}
+
+const sldf_hour_cycle_t *sldf_supplemental_hour_cycle_at(size_t index) {
+  return index < sldf_supplemental_hour_cycle_count()
+             ? &suts_sldf_supplemental_generated.hour_cycles[index]
+             : NULL;
+}
+
+const sldf_hour_cycle_t *sldf_supplemental_hour_cycle_exact(const char *key) {
+  char canonical[SUP_TAG_BUF];
+  char upper[8];
+  size_t n, i;
+  int has_sep = 0;
+  if (!key || !key[0])
+    return NULL;
+  for (i = 0u; key[i]; i++)
+    if (key[i] == '_' || key[i] == '-')
+      has_sep = 1;
+  if (has_sep) {
+    if (sldf_locale_canonicalize(key, canonical, sizeof(canonical)) != SUTS_SLDF_OK)
+      return NULL;
+    return sup_hours_find(canonical);
+  }
+  n = sup_len(key);
+  if (n < 2u || n > 3u || n + 1u > sizeof(upper))
+    return NULL;
+  for (i = 0u; i < n; i++) {
+    char c = key[i];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+          (c >= '0' && c <= '9')))
+      return NULL;
+    upper[i] = sup_upper(c);
+  }
+  upper[n] = '\0';
+  return sup_hours_find(upper);
+}
+
+const sldf_hour_cycle_t *sldf_supplemental_hour_cycle_for_locale(const char *locale) {
+  char canonical[SUP_TAG_BUF];
+  sldf_locale_id_t id;
+  const sldf_hour_cycle_t *rec;
+  if (!locale || !locale[0])
+    return NULL;
+  if (sldf_locale_canonicalize(locale, canonical, sizeof(canonical)) != SUTS_SLDF_OK)
+    return NULL;
+  rec = sup_hours_find(canonical);
+  if (rec)
+    return rec;
+  if (sldf_locale_id_parse(canonical, &id) != SUTS_SLDF_OK)
+    return sup_hours_find("001");
+  if (!id.is_root && id.territory[0]) {
+    rec = sup_hours_find(id.territory);
+    if (rec)
+      return rec;
+  }
+  return sup_hours_find("001");
+}
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   const sldf_likely_subtag_t *records =
       suts_sldf_supplemental_generated.likely_subtags;
@@ -508,7 +587,8 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
       (count == 0u && suts_sldf_supplemental_generated.week_data_count == 0u &&
        suts_sldf_supplemental_generated.week_preference_count == 0u &&
        suts_sldf_supplemental_generated.numbering_system_count == 0u &&
-       suts_sldf_supplemental_generated.currency_count == 0u))
+       suts_sldf_supplemental_generated.currency_count == 0u &&
+       suts_sldf_supplemental_generated.hour_cycle_count == 0u))
     return SUTS_SLDF_ERR_INVALID_DATA;
   for (i = 0u; i < count; i++) {
     size_t j;
@@ -646,6 +726,45 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
           return SUTS_SLDF_ERR_INVALID_DATA;
       }
       if (!sup_currency_find("DEFAULT"))
+        return SUTS_SLDF_ERR_INVALID_DATA;
+    }
+  }
+  {
+    const sldf_hour_cycle_t *hours =
+        suts_sldf_supplemental_generated.hour_cycles;
+    size_t hcount = suts_sldf_supplemental_generated.hour_cycle_count;
+    if (hcount > 0u) {
+      if (!hours)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+      for (i = 0u; i < hcount; i++) {
+        const char *p;
+        if (!hours[i].key || !hours[i].key[0] || !hours[i].preferred ||
+            !hours[i].allowed)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (!(sup_streq(hours[i].preferred, "H") ||
+              sup_streq(hours[i].preferred, "h") ||
+              sup_streq(hours[i].preferred, "K") ||
+              sup_streq(hours[i].preferred, "k")))
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        for (p = hours[i].allowed; *p;) {
+          const char *e = p;
+          size_t n;
+          while (*e && *e != ' ')
+            e++;
+          n = (size_t)(e - p);
+          if (!((n == 1u && (p[0] == 'H' || p[0] == 'h' || p[0] == 'K' ||
+                             p[0] == 'k')) ||
+                (n == 2u && ((p[0] == 'h' && p[1] == 'b') ||
+                             (p[0] == 'h' && p[1] == 'B')))))
+            return SUTS_SLDF_ERR_INVALID_DATA;
+          p = *e ? e + 1 : e;
+          if (*e && !*p)
+            return SUTS_SLDF_ERR_INVALID_DATA;
+        }
+        if (i > 0u && sup_cmp(hours[i - 1u].key, hours[i].key) >= 0)
+          return SUTS_SLDF_ERR_INVALID_DATA;
+      }
+      if (!sup_hours_find("001"))
         return SUTS_SLDF_ERR_INVALID_DATA;
     }
   }
