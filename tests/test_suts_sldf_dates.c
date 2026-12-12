@@ -118,6 +118,31 @@ static void test_calendar(void)
         assert(!sldf_dates_add_days(&outv,1,NULL));
         assert(!sldf_dates_days_between(&outv,&outv,NULL));
     }
+    {
+        sldf_datetime_t in, outv;
+        memset(&in,0,sizeof(in)); in.year=2024; in.month=1; in.day=31; in.hour=9;
+        assert(sldf_dates_add_months(&in,1,&outv));
+        assert(outv.year==2024 && outv.month==2u && outv.day==29u && outv.hour==9u);
+        in.year=2023;
+        assert(sldf_dates_add_months(&in,1,&outv));
+        assert(outv.year==2023 && outv.month==2u && outv.day==28u);
+        in.year=2024; in.month=3; in.day=31;
+        assert(sldf_dates_add_months(&in,-1,&outv));
+        assert(outv.year==2024 && outv.month==2u && outv.day==29u);
+        in.year=2024; in.month=2; in.day=29;
+        assert(sldf_dates_add_years(&in,1,&outv));
+        assert(outv.year==2025 && outv.month==2u && outv.day==28u);
+        assert(sldf_dates_add_years(&in,4,&outv));
+        assert(outv.year==2028 && outv.month==2u && outv.day==29u);
+        assert(sldf_dates_add_months(&in,12,&outv));
+        assert(outv.year==2025 && outv.month==2u && outv.day==28u);
+        in.month=13; in.day=1;
+        outv.year=1999; outv.month=9; outv.day=9;
+        assert(!sldf_dates_add_months(&in,1,&outv));
+        assert(outv.year==1999 && outv.month==9u && outv.day==9u); /* unchanged */
+        assert(!sldf_dates_add_months(NULL,1,&outv));
+        assert(!sldf_dates_add_years(&outv,1,NULL));
+    }
     (void)y;
     printf("[PASS] test_calendar\n");
 }

@@ -884,6 +884,28 @@ suts_sldf_status_t sldf_numbers_format_percent(
                                    NULL, out, cap, out_len);
 }
 
+suts_sldf_status_t sldf_numbers_format_per_mille(
+    const char* locale, const char* number_system, const char* value,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    const char* pattern;
+    char patbuf[512];
+    size_t len = 0u, i;
+    if (!locale || !value || !out) return SUTS_SLDF_ERR_INVALID_ARG;
+    if (cap == 0u) return SUTS_SLDF_ERR_OVERFLOW;
+    pattern = num_get_pattern(locale, number_system, PAT_DECIMAL);
+    if (!pattern) return SUTS_SLDF_NOT_FOUND;
+    while (pattern[len] && pattern[len] != ';') len++;
+    if (len + 4u >= sizeof(patbuf)) return SUTS_SLDF_ERR_OVERFLOW;
+    for (i = 0u; i < len; i++) patbuf[i] = pattern[i];
+    patbuf[len++] = (char)0xE2;
+    patbuf[len++] = (char)0x80;
+    patbuf[len++] = (char)0xB0;
+    patbuf[len] = '\0';
+    return num_format_with_pattern(locale, number_system, value, patbuf,
+                                   NULL, out, cap, out_len);
+}
+
 suts_sldf_status_t sldf_numbers_format_currency(
     const char* locale, const char* number_system, const char* value,
     const char* currency_code, sucs_ex_char_t* out, size_t cap,

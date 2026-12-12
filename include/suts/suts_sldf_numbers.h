@@ -210,6 +210,12 @@ suts_sldf_status_t sldf_numbers_format_percent(
     const char* locale, const char* number_system, const char* value,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);
 
+/* Per-mille form: decimal pattern with the inherited per-mille sign and
+ * ×1000 scale (positive subpattern used when a pattern has `;`). */
+suts_sldf_status_t sldf_numbers_format_per_mille(
+    const char* locale, const char* number_system, const char* value,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+
 /* `value` is a plain decimal literal and `currency_code`, when non-NULL,
  * names a currency (for example "USD"). Currency amount is not converted;
  * only localized symbols/names and `¤` / `¤¤` / `¤¤¤` substitution are used. */

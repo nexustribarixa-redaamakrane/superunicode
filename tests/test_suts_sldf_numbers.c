@@ -294,6 +294,21 @@ static void test_rounding(void)
     /* percent scale interacts with rounding on the scaled value. */
     assert(sldf_numbers_format_percent("en", NULL, "0.12345", buf, 128, NULL) == SUTS_SLDF_OK);
     assert(scps_ascii_eq(buf, "12.34%"));
+    /* Per-mille: ×1000 with inherited ‰ sign (U+2030). */
+    {
+        size_t n = 0u;
+        assert(sldf_numbers_format_per_mille("en", NULL, "0.12345", buf, 128,
+                                             &n) == SUTS_SLDF_OK);
+        assert(n == 7u); /* "123.45" + U+2030 */
+        assert(buf[0] == (sucs_ex_char_t)'1' && buf[n - 1u] == (sucs_ex_char_t)0x2030u);
+        assert(sldf_numbers_format_per_mille("en", NULL, "1", buf, 128, &n) == SUTS_SLDF_OK);
+        assert(n == 6u); /* "1,000" + U+2030 */
+        assert(buf[5] == (sucs_ex_char_t)0x2030u);
+        assert(sldf_numbers_format_per_mille("en", NULL, "1", buf, 2, &n) ==
+               SUTS_SLDF_ERR_OVERFLOW);
+        assert(sldf_numbers_format_per_mille("en", "bogus", "1", buf, 128,
+                                             &n) == SUTS_SLDF_NOT_FOUND);
+    }
     printf("[PASS] test_rounding\n");
 }
 

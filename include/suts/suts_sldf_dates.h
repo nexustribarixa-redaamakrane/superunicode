@@ -166,6 +166,13 @@ bool sldf_dates_add_days(const sldf_datetime_t* value, int64_t delta_days,
                          sldf_datetime_t* out);
 bool sldf_dates_days_between(const sldf_datetime_t* a,
                              const sldf_datetime_t* b, int64_t* out_days);
+/* Month arithmetic clamps the day to the target month's last day
+ * (Jan 31 + 1 month -> Feb 28/29). Years delegate via months. Both return
+ * false and leave `out` unchanged for invalid input or int32 year overflow. */
+bool sldf_dates_add_months(const sldf_datetime_t* value, int64_t delta_months,
+                           sldf_datetime_t* out);
+bool sldf_dates_add_years(const sldf_datetime_t* value, int64_t delta_years,
+                          sldf_datetime_t* out);
 bool sldf_dates_valid(const sldf_datetime_t* value);
 int  sldf_dates_weekday(int32_t year, uint8_t month, uint8_t day); /* 0=Sun */
 

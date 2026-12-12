@@ -2,6 +2,7 @@
 #include "suts/suts_sldf_collation.h"
 #include "generated/suts_sldf_collation_data.h"
 #include "suts/suts_sldf_core.h"
+#include "suts/suts_sldf_numbers.h"
 
 static int col_streq(const char *a, const char *b) {
   size_t i = 0u;
@@ -192,13 +193,23 @@ static void col_options(const char *locale, const char *type,
     o->variable = (suts_suca_variable_t)v;
 }
 
-static int col_digit(sucs_ex_char_t c) {
-  return c >= (sucs_ex_char_t)'0' && c <= (sucs_ex_char_t)'9';
+static int col_digit_value(sucs_ex_char_t c, const sucs_ex_char_t digits[10]) {
+  int i;
+  for (i = 0; i < 10; i++)
+    if (digits[i] == c)
+      return i;
+  if (c >= (sucs_ex_char_t)'0' && c <= (sucs_ex_char_t)'9')
+    return (int)(c - (sucs_ex_char_t)'0');
+  return -1;
 }
-static size_t col_digit_at(const sucs_ex_char_t *s, size_t n, size_t from) {
+static int col_is_digit(sucs_ex_char_t c, const sucs_ex_char_t digits[10]) {
+  return col_digit_value(c, digits) >= 0;
+}
+static size_t col_digit_at(const sucs_ex_char_t *s, size_t n, size_t from,
+                           const sucs_ex_char_t digits[10]) {
   size_t i;
   for (i = from; i < n; i++)
-    if (col_digit(s[i]))
+    if (col_is_digit(s[i], digits))
       return i;
   return n;
 }
@@ -211,11 +222,12 @@ static int col_suca_span(const sucs_ex_char_t *a, size_t an,
   return SUTS_SUCA_OK;
 }
 static int col_digit_run_cmp(const sucs_ex_char_t *a, size_t an,
-                             const sucs_ex_char_t *b, size_t bn) {
+                             const sucs_ex_char_t *b, size_t bn,
+                             const sucs_ex_char_t digits[10]) {
   size_t az = 0u, bz = 0u, al, bl, k = 0u;
-  while (az < an && a[az] == (sucs_ex_char_t)'0')
+  while (az < an && col_digit_value(a[az], digits) == 0)
     az++;
-  while (bz < bn && b[bz] == (sucs_ex_char_t)'0')
+  while (bz < bn && col_digit_value(b[bz], digits) == 0)
     bz++;
   al = an - az;
   bl = bn - bz;
@@ -224,48 +236,53 @@ static int col_digit_run_cmp(const sucs_ex_char_t *a, size_t an,
   if (al == 0u && bl == 0u)
     return 0;
   while (k < al) {
-    if (a[az + k] != b[bz + k])
-      return a[az + k] < b[bz + k] ? -1 : 1;
+    int va = col_digit_value(a[az + k], digits);
+    int vb = col_digit_value(b[bz + k], digits);
+    if (va != vb)
+      return va < vb ? -1 : 1;
     k++;
   }
   return 0;
 }
 static int col_numeric_compare(const sucs_ex_char_t *a, size_t an,
                                const sucs_ex_char_t *b, size_t bn,
-                               const suts_suca_options_t *o, int *result) {
+                               const suts_suca_options_t *o,
+                               const sucs_ex_char_t digits[10], int *result) {
   size_t i = 0u, j = 0u;
   int st;
   while (i < an && j < bn) {
-    if (col_digit(a[i]) && col_digit(b[j])) {
+    if (col_is_digit(a[i], digits) && col_is_digit(b[j], digits)) {
       size_t ai = i, bj = j, afrac = 0u, bfrac = 0u, aend, bend;
       int c;
-      while (ai < an && col_digit(a[ai]))
+      while (ai < an && col_is_digit(a[ai], digits))
         ai++;
-      while (bj < bn && col_digit(b[bj]))
+      while (bj < bn && col_is_digit(b[bj], digits))
         bj++;
       aend = ai;
       bend = bj;
-      if (ai + 1u < an && a[ai] == (sucs_ex_char_t)'.' && col_digit(a[ai + 1u])) {
+      if (ai + 1u < an && a[ai] == (sucs_ex_char_t)'.' &&
+          col_is_digit(a[ai + 1u], digits)) {
         afrac = ai + 1u;
-        while (afrac < an && col_digit(a[afrac]))
+        while (afrac < an && col_is_digit(a[afrac], digits))
           afrac++;
         aend = afrac;
       }
-      if (bj + 1u < bn && b[bj] == (sucs_ex_char_t)'.' && col_digit(b[bj + 1u])) {
+      if (bj + 1u < bn && b[bj] == (sucs_ex_char_t)'.' &&
+          col_is_digit(b[bj + 1u], digits)) {
         bfrac = bj + 1u;
-        while (bfrac < bn && col_digit(b[bfrac]))
+        while (bfrac < bn && col_is_digit(b[bfrac], digits))
           bfrac++;
         bend = bfrac;
       }
-      c = col_digit_run_cmp(a + i, ai - i, b + j, bj - j);
+      c = col_digit_run_cmp(a + i, ai - i, b + j, bj - j, digits);
       if (!c) { /* compare fractions with right zero-padding */
         size_t alen = afrac ? afrac - (ai + 1u) : 0u;
         size_t blen = bfrac ? bfrac - (bj + 1u) : 0u;
         size_t maxlen = alen > blen ? alen : blen;
         size_t k2;
         for (k2 = 0u; k2 < maxlen; k2++) {
-          char da = k2 < alen ? (char)a[ai + 1u + k2] : '0';
-          char db = k2 < blen ? (char)b[bj + 1u + k2] : '0';
+          int da = k2 < alen ? col_digit_value(a[ai + 1u + k2], digits) : 0;
+          int db = k2 < blen ? col_digit_value(b[bj + 1u + k2], digits) : 0;
           if (da != db) { c = da < db ? -1 : 1; break; }
         }
       }
@@ -277,7 +294,8 @@ static int col_numeric_compare(const sucs_ex_char_t *a, size_t an,
       j = bend;
       continue;
     } else {
-      size_t ai = col_digit_at(a, an, i), bj = col_digit_at(b, bn, j),
+      size_t ai = col_digit_at(a, an, i, digits),
+             bj = col_digit_at(b, bn, j, digits),
              aspan = ai == an ? an - i : ai - i,
              bspan = bj == bn ? bn - j : bj - j;
       int c = 0;
@@ -340,7 +358,14 @@ suts_sldf_status_t sldf_collation_compare(const char *locale, const char *type,
   {
     uint8_t numeric = 0u;
     if (col_uint(locale, type, 4, &numeric) && numeric) {
-      st = col_numeric_compare(a, an, b, bn, &options, result);
+      sucs_ex_char_t digits[SUTS_SLDF_NUMBERS_DIGIT_COUNT];
+      int di;
+      for (di = 0; di < 10; di++)
+        digits[di] = (sucs_ex_char_t)('0' + di);
+      /* Locale numbering-system digits (e.g. Arabic-Indic) when declared;
+       * ASCII fallback is retained inside col_digit_value. */
+      (void)sldf_numbers_digits(locale, NULL, digits);
+      st = col_numeric_compare(a, an, b, bn, &options, digits, result);
     } else {
       st = suts_suca_compare(a, an, b, bn, &options, result);
     }

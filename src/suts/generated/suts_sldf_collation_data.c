@@ -3,6 +3,7 @@
 #include "suts_sldf_collation_data.h"
 
 static const sldf_collation_record_t sldf_collation_records[] = {
+    { .tag="ar", .type="standard", .strength=0u, .backwards=0u, .normalization=0u, .case_first=0u, .numeric=1u, .alternate=0u, .has_strength=0u, .has_backwards=0u, .has_normalization=0u, .has_case_first=0u, .has_numeric=1u, .has_alternate=0u, .reorder=NULL, .rules=NULL },
     { .tag="de", .type="phonebook", .strength=3u, .backwards=0u, .normalization=0u, .case_first=0u, .numeric=0u, .alternate=0u, .has_strength=1u, .has_backwards=0u, .has_normalization=0u, .has_case_first=0u, .has_numeric=0u, .has_alternate=0u, .reorder=NULL, .rules=NULL },
     { .tag="en", .type="dictionary", .strength=2u, .backwards=0u, .normalization=0u, .case_first=0u, .numeric=0u, .alternate=0u, .has_strength=1u, .has_backwards=0u, .has_normalization=0u, .has_case_first=0u, .has_numeric=0u, .has_alternate=0u, .reorder=NULL, .rules=NULL },
     { .tag="en", .type="standard", .strength=0u, .backwards=0u, .normalization=0u, .case_first=0u, .numeric=1u, .alternate=0u, .has_strength=0u, .has_backwards=0u, .has_normalization=0u, .has_case_first=0u, .has_numeric=1u, .has_alternate=0u, .reorder=NULL, .rules=NULL },

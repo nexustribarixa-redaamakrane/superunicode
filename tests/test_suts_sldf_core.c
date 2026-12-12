@@ -161,6 +161,10 @@ static void test_lookup(void)
     assert(strcmp(rec->parent_tag, "sr") == 0);
     assert(rec->has_formatting == 0u); /* identity-only Core record */
     assert(sldf_locale_lookup("EN_US") == sldf_locale_lookup("en-US"));
+    rec = sldf_locale_lookup("pt-BR");
+    assert(rec != NULL && strcmp(rec->tag, "pt-BR") == 0);
+    assert(strcmp(rec->parent_tag, "pt") == 0);
+    assert(rec->has_formatting == 0u);
     assert(sldf_locale_lookup(NULL) == NULL);
 
     rec = sldf_locale_lookup("root");

@@ -19,7 +19,7 @@ int main(void) {
   assert(strcmp(sldf_collation_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_collation_data_version(), "1.0") == 0);
   assert(strcmp(sldf_collation_schema_version(), "1.0") == 0);
-  assert(sldf_collation_registry_count() == 5u);
+  assert(sldf_collation_registry_count() == 6u);
   assert(sldf_collation_record_at(0) != NULL);
   assert(sldf_collation_record_at(99) == NULL);
   assert(sldf_collation_registry_validate() == SUTS_SLDF_OK);
@@ -126,6 +126,16 @@ int main(void) {
       assert(sldf_collation_compare("en", "standard", d2, 5u, d1, 4u,
                                     &result) == SUTS_SLDF_OK);
       assert(result < 0);
+    }
+    { /* numeric runs use locale numbering-system digits (Arabic-Indic) */
+      sucs_ex_char_t one[2] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)0x0661u};
+      sucs_ex_char_t ten[3] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)0x0661u,
+                               (sucs_ex_char_t)0x0660u};
+      rec = sldf_collation_record_exact("ar", "standard");
+      assert(rec != NULL && rec->numeric == 1u && rec->has_numeric == 1u);
+      assert(sldf_collation_compare("ar-EG", "standard", one, 2u, ten, 3u,
+                                    &result) == SUTS_SLDF_OK);
+      assert(result < 0); /* Arabic-Indic 1 < 10 numerically */
     }
   }
   memset(&key, 0, sizeof(key));

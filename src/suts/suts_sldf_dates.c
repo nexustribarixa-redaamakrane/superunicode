@@ -538,6 +538,38 @@ bool sldf_dates_days_between(const sldf_datetime_t* a,
     return true;
 }
 
+bool sldf_dates_add_months(const sldf_datetime_t* value, int64_t delta_months,
+                           sldf_datetime_t* out)
+{
+    int64_t total;
+    long long new_year_ll;
+    unsigned new_month;
+    uint8_t dim;
+    sldf_datetime_t result;
+    if (!value || !out) return false;
+    if (!sldf_dates_valid(value)) return false;
+    /* |year| <= 2^31, so year*12 fits int64 with huge headroom; guard delta. */
+    if (delta_months > 4000000000LL || delta_months < -4000000000LL) return false;
+    total = (int64_t)value->year * 12 + (int64_t)(value->month - 1u) + delta_months;
+    new_year_ll = (long long)(total >= 0 ? total / 12 : -((-total + 11) / 12));
+    if (new_year_ll < INT32_MIN || new_year_ll > INT32_MAX) return false;
+    new_month = (unsigned)(total - (int64_t)new_year_ll * 12) + 1u;
+    dim = sldf_dates_days_in_month((int32_t)new_year_ll, (uint8_t)new_month);
+    result = *value;
+    result.year = (int32_t)new_year_ll;
+    result.month = (uint8_t)new_month;
+    result.day = value->day > dim ? dim : value->day;
+    *out = result;
+    return true;
+}
+
+bool sldf_dates_add_years(const sldf_datetime_t* value, int64_t delta_years,
+                          sldf_datetime_t* out)
+{
+    if (delta_years > 200000000LL || delta_years < -200000000LL) return false;
+    return sldf_dates_add_months(value, delta_years * 12, out);
+}
+
 /* ── pattern scanner and field rendering ───────────────────────────── */
 
 static int dt_alpha(char c){return (c>='A'&&c<='Z')||(c>='a'&&c<='z');}

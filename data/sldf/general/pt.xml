@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Portuguese (sparse; script/territory names). -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="pt">
+    <names>
+      <language code="pt" name="português"/>
+      <language code="en" name="inglês"/>
+      <script code="Latn" name="latino"/>
+      <territory code="BR" name="Brasil"/>
+      <territory code="PT" name="Portugal"/>
+    </names>
+    <measurement system="metric"/>
+  </locale>
+</sldf-dataset>
