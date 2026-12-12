@@ -106,6 +106,12 @@ static void test_format_locale(void)
     assert(sldf_general_format_locale("en", "zh-Hans-CN", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
     assert(strcmp(buf, "Chinese (Simplified Han, China)") == 0);
+    assert(sldf_general_format_locale("en", "sr-Latn-RS", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "Serbian (Latin, Serbia)") == 0);
+    assert(sldf_general_format_locale("en", "sr-Cyrl-RS", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "Serbian (Cyrillic, Serbia)") == 0);
 
     assert(sldf_general_format_locale("fr", "de-DE", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);

@@ -309,6 +309,25 @@ static void test_special(void)
            SUTS_SLDF_NOT_FOUND);
     assert(sldf_numbers_format_nan("en", "bogus", buf, 32u, &n) ==
            SUTS_SLDF_NOT_FOUND);
+    /* Signed infinity: inherited minus sign + infinity symbol. */
+    assert(sldf_numbers_format_infinity_signed("en", NULL, 1, buf, 32u, &n) ==
+           SUTS_SLDF_OK);
+    assert(n == 2u);
+    assert(buf[0] == (sucs_ex_char_t)'-');
+    assert(buf[1] == (sucs_ex_char_t)0x221Eu);
+    assert(buf[2] == 0u);
+    assert(sldf_numbers_format_infinity_signed("en", NULL, 0, buf, 32u, &n) ==
+           SUTS_SLDF_OK);
+    assert(n == 1u && buf[0] == (sucs_ex_char_t)0x221Eu);
+    sentinel[0] = (sucs_ex_char_t)'X';
+    n = 123u;
+    assert(sldf_numbers_format_infinity_signed("en", NULL, 1, sentinel, 2u,
+                                               &n) == SUTS_SLDF_ERR_OVERFLOW);
+    assert(n == 123u && sentinel[0] == (sucs_ex_char_t)'X');
+    assert(sldf_numbers_format_infinity_signed("en", "bogus", 1, buf, 32u,
+                                               &n) == SUTS_SLDF_NOT_FOUND);
+    assert(sldf_numbers_format_infinity_signed("not a tag", NULL, 1, buf, 32u,
+                                               &n) == SUTS_SLDF_ERR_BAD_TAG);
     printf("[PASS] test_special\n");
 }
 

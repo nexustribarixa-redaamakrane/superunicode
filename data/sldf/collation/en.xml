@@ -4,5 +4,8 @@
     <collation type="standard">
       <setting key="numeric" value="true"/>
     </collation>
+    <collation type="dictionary">
+      <setting key="strength" value="secondary"/>
+    </collation>
   </locale>
 </sldf-dataset>

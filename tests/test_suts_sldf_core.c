@@ -111,6 +111,12 @@ static void test_canonicalize_and_parents(void)
     assert(strcmp(buf, "root") == 0);
     assert(sldf_locale_parent_tag("root", buf, sizeof(buf)) ==
            SUTS_SLDF_NOT_FOUND);
+    assert(sldf_locale_parent_tag("DE_de_1901", buf, sizeof(buf)) == SUTS_SLDF_OK);
+    assert(strcmp(buf, "de-DE") == 0);
+    assert(sldf_locale_parent_tag("IW_IL", buf, sizeof(buf)) == SUTS_SLDF_OK);
+    assert(strcmp(buf, "he") == 0); /* alias resolved, then territory removed */
+    assert(sldf_locale_parent_tag("EN_latn_US", buf, sizeof(buf)) == SUTS_SLDF_OK);
+    assert(strcmp(buf, "en-Latn") == 0);
     printf("[PASS] test_canonicalize_and_parents\n");
 }
 

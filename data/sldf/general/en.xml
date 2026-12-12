@@ -20,6 +20,7 @@
       <language code="he" name="Hebrew"/>
       <language code="hi" name="Hindi"/>
       <language code="th" name="Thai"/>
+      <language code="sr" name="Serbian"/>
       <language code="lumer" name="Lumerian"/>
       <language code="kupon" name="Kupon"/>
       <script code="Latn" name="Latin"/>
@@ -45,6 +46,7 @@
       <territory code="RU" name="Russia"/>
       <territory code="IN" name="India"/>
       <territory code="TH" name="Thailand"/>
+      <territory code="RS" name="Serbia"/>
       <variant code="1901" name="Traditional German orthography"/>
       <variant code="posix" name="POSIX"/>
     </names>

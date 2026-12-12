@@ -902,6 +902,25 @@ suts_sldf_status_t sldf_numbers_format_infinity(
     return SUTS_SLDF_OK;
 }
 
+suts_sldf_status_t sldf_numbers_format_infinity_signed(
+    const char* locale, const char* number_system, int negative,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    suts_sldf_status_t st;
+    field_ctx_t ctx;
+    if (!negative)
+        return sldf_numbers_format_infinity(locale, number_system, out, cap, out_len);
+    if(!num_special_common(locale,number_system,out,cap,&st))return st;
+    ctx.field=FIELD_INFINITY;
+    if(!num_find_system_with(locale,number_system,pred_field,&ctx))return SUTS_SLDF_NOT_FOUND;
+    if(cap<3u)return SUTS_SLDF_ERR_OVERFLOW;
+    out[0]=sldf_numbers_minus_sign(locale,number_system);
+    out[1]=sldf_numbers_infinity(locale,number_system);
+    out[2]=0u;
+    if(out_len)*out_len=2u;
+    return SUTS_SLDF_OK;
+}
+
 static size_t num_utf8_codepoint_count(const char* s)
 {
     size_t i=0u,n=0u,used=0u;sucs_ex_char_t cp;if(!s)return 0u;

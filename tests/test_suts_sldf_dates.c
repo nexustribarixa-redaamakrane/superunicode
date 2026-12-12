@@ -79,6 +79,16 @@ static void test_calendar(void)
         assert(!sldf_dates_iso_week(2023,1u,1u,NULL,&wk));
         assert(!sldf_dates_iso_week(2023,1u,1u,&wy,NULL));
     }
+    assert(sldf_dates_weekday_of_month(2023,1u,1u)==1);
+    assert(sldf_dates_weekday_of_month(2023,1u,8u)==2);
+    assert(sldf_dates_weekday_of_month(2023,1u,29u)==5);
+    assert(sldf_dates_weekday_of_month(2023,1u,31u)==5);
+    assert(sldf_dates_weekday_of_month(2023,2u,29u)==-1);
+    assert(sldf_dates_weekday_of_month(2023,13u,1u)==-1);
+    assert(sldf_dates_iso_weeks_in_year(2020)==53u); /* leap, Jan1 Wed */
+    assert(sldf_dates_iso_weeks_in_year(2026)==53u); /* Jan1 Thu */
+    assert(sldf_dates_iso_weeks_in_year(2023)==52u);
+    assert(sldf_dates_iso_weeks_in_year(2024)==52u); /* leap, Jan1 Mon */
     (void)y;
     printf("[PASS] test_calendar\n");
 }

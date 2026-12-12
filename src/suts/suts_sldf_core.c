@@ -468,10 +468,16 @@ suts_sldf_status_t sldf_locale_parent_tag(const char* tag,
 {
     sldf_locale_id_t id;
     suts_sldf_status_t st;
+    char canon[SLDF_CORE_TAG_BUF];
 
     if (!tag || !out)
         return SUTS_SLDF_ERR_INVALID_ARG;
-    st = core_parse_id(tag, &id);
+    /* Same canonical boundary as lookup/matching: `_` separators, case, and
+     * registered aliases are normalized before structural truncation. */
+    st = sldf_locale_canonicalize(tag, canon, sizeof(canon));
+    if (st != SUTS_SLDF_OK)
+        return st;
+    st = core_parse_id(canon, &id);
     if (st != SUTS_SLDF_OK)
         return st;
     if (id.is_root)

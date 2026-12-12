@@ -19,7 +19,7 @@ int main(void) {
   assert(strcmp(sldf_collation_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_collation_data_version(), "1.0") == 0);
   assert(strcmp(sldf_collation_schema_version(), "1.0") == 0);
-  assert(sldf_collation_registry_count() == 4u);
+  assert(sldf_collation_registry_count() == 5u);
   assert(sldf_collation_record_at(0) != NULL);
   assert(sldf_collation_record_at(99) == NULL);
   assert(sldf_collation_registry_validate() == SUTS_SLDF_OK);
@@ -94,6 +94,24 @@ int main(void) {
     assert(sldf_collation_compare("en", "standard", num1, 2u, num2, 3u,
                                   &result) == SUTS_SLDF_OK);
     assert(result < 0); /* a1 < a11 */
+    assert(sldf_collation_compare("EN_us", "standard", num1, 2u, num2, 3u,
+                                  &result) == SUTS_SLDF_OK);
+    assert(result < 0); /* underscore + case canonicalization reaches en */
+    { /* dictionary: secondary strength ignores case */
+      sucs_ex_char_t lower[1], upper[1];
+      lower[0] = (sucs_ex_char_t)'a';
+      upper[0] = (sucs_ex_char_t)'A';
+      rec = sldf_collation_record_exact("en", "dictionary");
+      assert(rec != NULL);
+      assert(rec->strength == 2u);
+      assert(rec->has_strength == 1u);
+      assert(sldf_collation_compare("en", "dictionary", lower, 1u, upper, 1u,
+                                    &result) == SUTS_SLDF_OK);
+      assert(result == 0);
+      assert(sldf_collation_compare("en", "dictionary", lower, 1u, b, 1u,
+                                    &result) == SUTS_SLDF_OK);
+      assert(result < 0);
+    }
   }
   memset(&key, 0, sizeof(key));
   assert(sldf_collation_key("en", "standard", a, 1u, scratch, 256u, &key) ==

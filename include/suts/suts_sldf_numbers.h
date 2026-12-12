@@ -232,6 +232,10 @@ suts_sldf_status_t sldf_numbers_format_scientific(
 suts_sldf_status_t sldf_numbers_format_infinity(
     const char* locale, const char* number_system,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);
+/* Signed form: `negative != 0` prefixes the inherited minus sign. */
+suts_sldf_status_t sldf_numbers_format_infinity_signed(
+    const char* locale, const char* number_system, int negative,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
 suts_sldf_status_t sldf_numbers_format_nan(
     const char* locale, const char* number_system,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);

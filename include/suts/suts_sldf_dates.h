@@ -154,6 +154,10 @@ int sldf_dates_day_of_year(int32_t year, uint8_t month, uint8_t day);
  * outputs unchanged for invalid dates or NULL outputs. */
 bool sldf_dates_iso_week(int32_t year, uint8_t month, uint8_t day,
                          int32_t* week_year, int* week);
+/* Weekday occurrence within the month (1..5), or -1 for an invalid date. */
+int sldf_dates_weekday_of_month(int32_t year, uint8_t month, uint8_t day);
+/* ISO weeks in the week-year (52 or 53). */
+uint8_t sldf_dates_iso_weeks_in_year(int32_t year);
 bool sldf_dates_valid(const sldf_datetime_t* value);
 int  sldf_dates_weekday(int32_t year, uint8_t month, uint8_t day); /* 0=Sun */
 

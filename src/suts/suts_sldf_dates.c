@@ -487,6 +487,21 @@ bool sldf_dates_iso_week(int32_t year,uint8_t month,uint8_t day,
     return dt_iso_week(&v,week_year,week)!=0;
 }
 
+int sldf_dates_weekday_of_month(int32_t year,uint8_t month,uint8_t day)
+{
+    uint8_t dim=sldf_dates_days_in_month(year,month);
+    if (dim==0u || day<1u || day>dim) return -1;
+    return (int)(((int)day-1)/7)+1;
+}
+
+uint8_t sldf_dates_iso_weeks_in_year(int32_t year)
+{
+    int jan1=sldf_dates_weekday(year,1u,1u); /* 0=Sunday */
+    if (jan1==4) return 53u;                 /* Thursday */
+    if (jan1==3 && sldf_dates_is_leap_year(year)) return 53u; /* Wednesday leap */
+    return 52u;
+}
+
 /* ── pattern scanner and field rendering ───────────────────────────── */
 
 static int dt_alpha(char c){return (c>='A'&&c<='Z')||(c>='a'&&c<='z');}
