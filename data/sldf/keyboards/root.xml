@@ -41,6 +41,8 @@
       <mapping layer="base" key="8" output="8"/>
       <mapping layer="base" key="9" output="9"/>
       <mapping layer="base" key="space" output=" "/>
+      <mapping layer="base" key="enter" output="&#x000A;"/>
+      <mapping layer="base" key="tab" output="&#x0009;"/>
       <mapping layer="shift" key="a" output="A"/>
       <mapping layer="shift" key="b" output="B"/>
       <mapping layer="shift" key="c" output="C"/>
@@ -78,6 +80,8 @@
       <mapping layer="shift" key="8" output="*"/>
       <mapping layer="shift" key="9" output="("/>
       <mapping layer="shift" key="space" output=" "/>
+      <mapping layer="shift" key="enter" output="&#x000A;"/>
+      <mapping layer="shift" key="tab" output="&#x0009;"/>
     </keyboard>
   </locale>
 </sldf-dataset>

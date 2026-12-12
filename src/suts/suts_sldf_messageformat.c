@@ -262,6 +262,35 @@ mf_arg(const sldf_messageformat_arg_t *args, size_t arg_count, const char *name,
   return NULL;
 }
 
+typedef struct {
+  char name[MF_TOKEN_BUF];
+  const sldf_messageformat_arg_t *src;
+} mf_decl_t;
+
+#define MF_MAX_DECLS 16
+
+static const sldf_messageformat_arg_t *
+mf_resolve_arg(const sldf_messageformat_arg_t *args, size_t arg_count,
+               const mf_decl_t *decls, size_t decl_count, const char *name,
+               size_t name_len) {
+  size_t i;
+  if (decls) {
+    for (i = 0u; i < decl_count; i++) {
+      {
+        size_t j;
+        int same = 1;
+        if (mf_len(decls[i].name) != name_len)
+          continue;
+        for (j = 0u; j < name_len; j++)
+          if (decls[i].name[j] != name[j]) { same = 0; break; }
+        if (same)
+          return decls[i].src;
+      }
+    }
+  }
+  return mf_arg(args, arg_count, name, name_len);
+}
+
 static void mf_emit_arg(sucs_ex_char_t **out, size_t cap, size_t *len,
                         const sldf_messageformat_arg_t *arg, int emitting) {
   size_t i;
@@ -273,7 +302,8 @@ static void mf_emit_arg(sucs_ex_char_t **out, size_t cap, size_t *len,
 
 static void mf_render_span(const char *p, const char *end,
                            const sldf_messageformat_arg_t *args,
-                           size_t arg_count, sucs_ex_char_t **out, size_t cap,
+                           size_t arg_count, const mf_decl_t *decls,
+                           size_t decl_count, sucs_ex_char_t **out, size_t cap,
                            size_t *len, int emitting) {
   while (p < end) {
     if (*p == '\\' && p + 1 < end &&
@@ -290,7 +320,8 @@ static void mf_render_span(const char *p, const char *end,
         nend++;
       if (nend < end) {
         if (nend > name && nend - name < (ptrdiff_t)MF_TOKEN_BUF) {
-          arg = mf_arg(args, arg_count, name, (size_t)(nend - name));
+          arg = mf_resolve_arg(args, arg_count, decls, decl_count, name,
+                               (size_t)(nend - name));
           mf_emit_arg(out, cap, len, arg, emitting);
         }
         p = nend + 1;
@@ -409,11 +440,11 @@ static int mf_starts(const char *s, const char *prefix) {
   return 1;
 }
 
-static int mf_match_render(const char *pattern,
+static int mf_match_render(const char *pattern, const char *end,
                            const sldf_messageformat_arg_t *args,
-                           size_t arg_count, sucs_ex_char_t **out, size_t cap,
+                           size_t arg_count, const mf_decl_t *decls,
+                           size_t decl_count, sucs_ex_char_t **out, size_t cap,
                            size_t *len, int emitting) {
-  const char *end = pattern + mf_len(pattern);
   const char *p = pattern;
   const char *fallback = NULL;
   size_t fallback_len = 0u;
@@ -427,7 +458,8 @@ static int mf_match_render(const char *pattern,
   p++;
   if (!mf_take_word(&p, end, varname, sizeof(varname)) || !mf_name_ok(varname))
     return SUTS_SLDF_ERR_INVALID_ARG;
-  arg = mf_arg(args, arg_count, varname, mf_len(varname));
+  arg = mf_resolve_arg(args, arg_count, decls, decl_count, varname,
+                       mf_len(varname));
   while (p < end) {
     char key[MF_TOKEN_BUF];
     int is_literal = 0;
@@ -460,13 +492,13 @@ static int mf_match_render(const char *pattern,
     }
   }
   if (selected) { /* render selected */
-    mf_render_span(selected, selected + selected_len, args, arg_count, out, cap,
-                   len, emitting);
+    mf_render_span(selected, selected + selected_len, args, arg_count, decls,
+                   decl_count, out, cap, len, emitting);
     return SUTS_SLDF_OK;
   }
   if (fallback) {
-    mf_render_span(fallback, fallback + fallback_len, args, arg_count, out, cap,
-                   len, emitting);
+    mf_render_span(fallback, fallback + fallback_len, args, arg_count, decls,
+                   decl_count, out, cap, len, emitting);
     return SUTS_SLDF_OK;
   }
   return SUTS_SLDF_NOT_FOUND;
@@ -508,43 +540,104 @@ suts_sldf_status_t sldf_messageformat_format(
   rec = sldf_messageformat_record(locale, id);
   if (!rec)
     return SUTS_SLDF_NOT_FOUND;
-  if (mf_starts(rec->pattern, ".match")) {
-    suts_sldf_status_t st; /* two-pass `mf_match_render`, output only after
-                              checking required. */
-    size_t match_required = 0u;
-    st = mf_match_render(rec->pattern, args, arg_count, &cursor, 0u,
-                         &match_required, 0);
-    if (st != SUTS_SLDF_OK)
-      return st;
-    if (match_required > cap)
-      return SUTS_SLDF_ERR_OVERFLOW;
-    {
-      sucs_ex_char_t *op = out;
-      size_t oe = 0u;
-      suts_sldf_status_t ost =
-          mf_match_render(rec->pattern, args, arg_count, &op, cap, &oe, 1);
-      if (ost != SUTS_SLDF_OK)
-        return ost;
-      *out_len = oe;
-    }
-    return SUTS_SLDF_OK;
-  }
   {
-    const char *span_start = rec->pattern;
-    const char *span_end = rec->pattern + mf_len(rec->pattern);
-    /* MF2 whole-message quoted pattern: {{...}} renders only the inner span. */
-    if (span_end - span_start >= 4 && span_start[0] == '{' &&
-        span_start[1] == '{' && span_end[-2] == '}' && span_end[-1] == '}') {
-      span_start += 2;
-      span_end -= 2;
+    mf_decl_t decls[MF_MAX_DECLS];
+    size_t decl_count = 0u;
+    const char *body = rec->pattern;
+    const char *end = rec->pattern + mf_len(rec->pattern);
+    body = mf_skip_ws(body, end);
+    /* Optional `.input {$name}` / `.input {$name :string}` declarations. */
+    while ((size_t)(end - body) > 7u && mf_starts(body, ".input") &&
+           mf_space(body[6])) {
+      char namebuf[MF_TOKEN_BUF];
+      size_t nn = 0u;
+      size_t d;
+      body = mf_skip_ws(body + 6, end);
+      if (body >= end || *body != '{')
+        return SUTS_SLDF_ERR_INVALID_ARG;
+      body = mf_skip_ws(body + 1, end);
+      if (body >= end || *body != '$')
+        return SUTS_SLDF_ERR_INVALID_ARG;
+      body++;
+      while (body < end && mf_name_char(*body)) {
+        if (nn + 1u >= sizeof(namebuf))
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        namebuf[nn++] = *body++;
+      }
+      namebuf[nn] = '\0';
+      if (nn == 0u || !mf_name_ok(namebuf))
+        return SUTS_SLDF_ERR_INVALID_ARG;
+      body = mf_skip_ws(body, end);
+      if (body < end && *body == ':') {
+        char fn[MF_TOKEN_BUF];
+        size_t fnn = 0u;
+        body++;
+        body = mf_skip_ws(body, end);
+        while (body < end && mf_name_char(*body)) {
+          if (fnn + 1u >= sizeof(fn))
+            return SUTS_SLDF_ERR_INVALID_ARG;
+          fn[fnn++] = *body++;
+        }
+        fn[fnn] = '\0';
+        if (!mf_streq(fn, "string"))
+          return SUTS_SLDF_ERR_INVALID_ARG;
+        body = mf_skip_ws(body, end);
+      }
+      if (body >= end || *body != '}')
+        return SUTS_SLDF_ERR_INVALID_ARG;
+      body++;
+      if (decl_count >= MF_MAX_DECLS)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+      for (d = 0u; d < decl_count; d++)
+        if (mf_streq(decls[d].name, namebuf))
+          return SUTS_SLDF_ERR_INVALID_ARG;
+      {
+        size_t k;
+        for (k = 0u; k < nn; k++)
+          decls[decl_count].name[k] = namebuf[k];
+        decls[decl_count].name[nn] = '\0';
+        decls[decl_count].src = mf_arg(args, arg_count, namebuf, nn);
+        decl_count++;
+      }
+      body = mf_skip_ws(body, end);
     }
-    required = 0u;
-    mf_render_span(span_start, span_end, args, arg_count, &cursor, 0u,
-                   &required, 0);
-    if (required > cap)
-      return SUTS_SLDF_ERR_OVERFLOW;
-    mf_render_span(span_start, span_end, args, arg_count, &p, cap, &emitted,
-                   1);
+    if (mf_starts(body, ".match")) {
+      suts_sldf_status_t st;
+      size_t match_required = 0u;
+      st = mf_match_render(body, end, args, arg_count, decls, decl_count,
+                           &cursor, 0u, &match_required, 0);
+      if (st != SUTS_SLDF_OK)
+        return st;
+      if (match_required > cap)
+        return SUTS_SLDF_ERR_OVERFLOW;
+      {
+        sucs_ex_char_t *op = out;
+        size_t oe = 0u;
+        suts_sldf_status_t ost = mf_match_render(body, end, args, arg_count,
+                                                 decls, decl_count, &op, cap,
+                                                 &oe, 1);
+        if (ost != SUTS_SLDF_OK)
+          return ost;
+        *out_len = oe;
+      }
+      return SUTS_SLDF_OK;
+    }
+    {
+      const char *span_start = body;
+      const char *span_end = end;
+      if (span_end - span_start >= 4 && span_start[0] == '{' &&
+          span_start[1] == '{' && span_end[-2] == '}' && span_end[-1] == '}') {
+        span_start += 2;
+        span_end -= 2;
+      }
+      required = 0u;
+      mf_render_span(span_start, span_end, args, arg_count, decls, decl_count,
+                     &cursor, 0u, &required, 0);
+      if (required > cap)
+        return SUTS_SLDF_ERR_OVERFLOW;
+      mf_render_span(span_start, span_end, args, arg_count, decls, decl_count,
+                     &p, cap, &emitted, 1);
+    }
   }
   *out_len = emitted;
   return SUTS_SLDF_OK;

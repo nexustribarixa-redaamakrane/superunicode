@@ -45,7 +45,7 @@ int main(void) {
   assert(strcmp(sldf_keyboards_schema_version(), "1.0") == 0);
   assert(sldf_keyboards_data_version()[0] != '\0');
   assert(sldf_keyboard_registry_count() == 3u);
-  assert(sldf_keyboard_mapping_count() == 86u);
+  assert(sldf_keyboard_mapping_count() == 90u);
   assert(sldf_keyboard_record_at(0) != NULL &&
          strcmp(sldf_keyboard_record_at(0)->tag, "de") == 0);
   assert(sldf_keyboard_record_at(1u) != NULL &&
@@ -97,6 +97,9 @@ int main(void) {
   expect_key("root", "standard", "shift", "0", (sucs_ex_char_t)')');
   expect_key("root", "standard", "base", "space", (sucs_ex_char_t)' ');
   expect_key("root", "standard", "shift", "space", (sucs_ex_char_t)' ');
+  expect_key("root", "standard", "base", "enter", (sucs_ex_char_t)'\n');
+  expect_key("root", "standard", "shift", "enter", (sucs_ex_char_t)'\n');
+  expect_key("root", "standard", "base", "tab", (sucs_ex_char_t)'\t');
   expect_key("root", "standard", "base", "0", (sucs_ex_char_t)'0');
 
   reject("root", "standard", "base", "no-such-key", SUTS_SLDF_NOT_FOUND);

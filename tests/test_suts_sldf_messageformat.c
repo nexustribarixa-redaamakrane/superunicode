@@ -63,7 +63,7 @@ int main(void) {
   assert(strcmp(sldf_messageformat_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_messageformat_schema_version(), "1.0") == 0);
   assert(sldf_messageformat_data_version()[0]);
-  assert(sldf_messageformat_registry_count() == 9u);
+  assert(sldf_messageformat_registry_count() == 11u);
   assert(sldf_messageformat_record_at(0) != NULL);
   assert(sldf_messageformat_record_at(sldf_messageformat_registry_count()) ==
          NULL);
@@ -101,6 +101,13 @@ int main(void) {
     expect("en", "os-literal", other, 1u, "Literal star");
     other[0] = arg("os", "mac", scratch, 32);
     expect("en", "os-literal", other, 1u, "Fallback");
+    /* .input declarations bind before .match / quoted bodies. */
+    other[0] = arg("os", "windows", scratch, 32);
+    expect("en", "input-match", other, 1u, "Settings");
+    other[0] = arg("os", "mac", scratch, 32);
+    expect("en", "input-match", other, 1u, "Preferences");
+    expect("en", "input-quoted", args, 3u, "Hello, Robert!");
+    expect("en", "input-quoted", NULL, 0u, "Hello, !");
   }
   {
     sldf_messageformat_arg_t choice[2];
