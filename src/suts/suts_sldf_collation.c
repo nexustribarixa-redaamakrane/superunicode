@@ -237,19 +237,44 @@ static int col_numeric_compare(const sucs_ex_char_t *a, size_t an,
   int st;
   while (i < an && j < bn) {
     if (col_digit(a[i]) && col_digit(b[j])) {
-      size_t ai = i, bj = j;
+      size_t ai = i, bj = j, afrac = 0u, bfrac = 0u, aend, bend;
       int c;
       while (ai < an && col_digit(a[ai]))
         ai++;
       while (bj < bn && col_digit(b[bj]))
         bj++;
+      aend = ai;
+      bend = bj;
+      if (ai + 1u < an && a[ai] == (sucs_ex_char_t)'.' && col_digit(a[ai + 1u])) {
+        afrac = ai + 1u;
+        while (afrac < an && col_digit(a[afrac]))
+          afrac++;
+        aend = afrac;
+      }
+      if (bj + 1u < bn && b[bj] == (sucs_ex_char_t)'.' && col_digit(b[bj + 1u])) {
+        bfrac = bj + 1u;
+        while (bfrac < bn && col_digit(b[bfrac]))
+          bfrac++;
+        bend = bfrac;
+      }
       c = col_digit_run_cmp(a + i, ai - i, b + j, bj - j);
+      if (!c) { /* compare fractions with right zero-padding */
+        size_t alen = afrac ? afrac - (ai + 1u) : 0u;
+        size_t blen = bfrac ? bfrac - (bj + 1u) : 0u;
+        size_t maxlen = alen > blen ? alen : blen;
+        size_t k2;
+        for (k2 = 0u; k2 < maxlen; k2++) {
+          char da = k2 < alen ? (char)a[ai + 1u + k2] : '0';
+          char db = k2 < blen ? (char)b[bj + 1u + k2] : '0';
+          if (da != db) { c = da < db ? -1 : 1; break; }
+        }
+      }
       if (c) {
         *result = c;
         return SUTS_SUCA_OK;
       }
-      i = ai;
-      j = bj;
+      i = aend;
+      j = bend;
       continue;
     } else {
       size_t ai = col_digit_at(a, an, i), bj = col_digit_at(b, bn, j),
