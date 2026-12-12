@@ -63,7 +63,7 @@ int main(void) {
   assert(strcmp(sldf_messageformat_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_messageformat_schema_version(), "1.0") == 0);
   assert(sldf_messageformat_data_version()[0]);
-  assert(sldf_messageformat_registry_count() == 13u);
+  assert(sldf_messageformat_registry_count() == 14u);
   assert(sldf_messageformat_record_at(0) != NULL);
   assert(sldf_messageformat_record_at(sldf_messageformat_registry_count()) ==
          NULL);
@@ -114,6 +114,7 @@ int main(void) {
     other[0] = arg("platform", "mac", scratch, 32);
     expect("en", "local-match", other, 1u, "Preferences");
     expect("en", "local-literal", NULL, 0u, "Hello");
+    expect("en", "literal-placeholder", args, 3u, "Say hello to Robert.");
   }
   {
     sldf_messageformat_arg_t choice[2];

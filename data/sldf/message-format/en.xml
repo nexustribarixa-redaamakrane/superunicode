@@ -23,6 +23,7 @@ windows {{Settings}}
 .match $os
 windows {{Settings}}
 * {{Preferences}}"/>
+    <message id="literal-placeholder" value="Say {|hello|} to {$name}."/>
     <message id="local-literal" value=".local $greeting = {|Hello|}
 {{{$greeting}}}"/>
     <message id="greeting" value=".match $formality

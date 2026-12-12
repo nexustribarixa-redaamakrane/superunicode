@@ -7,6 +7,7 @@ static const sldf_messageformat_record_t sldf_messageformat_records[] = {
     { .tag="en", .id="greeting", .pattern=".match $formality\012formal {{Good day, {$name}.}}\012informal {{Hi, {$name}.}}\012* {{Hello, {$name}.}}" },
     { .tag="en", .id="input-match", .pattern=".input {$os :string}\012.match $os\012windows {{Settings}}\012* {{Preferences}}" },
     { .tag="en", .id="input-quoted", .pattern=".input {$name}\012{{Hello, {$name}!}}" },
+    { .tag="en", .id="literal-placeholder", .pattern="Say {|hello|} to {$name}." },
     { .tag="en", .id="local-literal", .pattern=".local $greeting = {|Hello|}\012{{{$greeting}}}" },
     { .tag="en", .id="local-match", .pattern=".local $os = {$platform :string}\012.match $os\012windows {{Settings}}\012* {{Preferences}}" },
     { .tag="en", .id="os", .pattern=".match $os\012windows {{Settings}}\012* {{Preferences}}" },

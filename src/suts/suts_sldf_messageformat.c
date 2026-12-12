@@ -316,6 +316,41 @@ static void mf_render_span(const char *p, const char *end,
       p += 2;
       continue;
     }
+    if (*p == '{' && p + 1 < end && p[1] == '|') {
+      const char *r = p + 2;
+      const char *q;
+      while (r < end && *r != '|') {
+        if (*r == '\\' && r + 1 < end &&
+            (r[1] == '|' || r[1] == '\\' || r[1] == '{' || r[1] == '}'))
+          r += 2;
+        else
+          r++;
+      }
+      if (r < end && r + 1 < end && r[1] == '}') {
+        q = p + 2;
+        while (q < r) {
+          if (*q == '\\' && q + 1 < r &&
+              (q[1] == '|' || q[1] == '\\' || q[1] == '{' || q[1] == '}')) {
+            mf_put(out, cap, len, (sucs_ex_char_t)(unsigned char)q[1],
+                   emitting);
+            q += 2;
+          } else if ((unsigned char)*q < 0x80u) {
+            mf_put(out, cap, len, (sucs_ex_char_t)(unsigned char)*q, emitting);
+            q++;
+          } else {
+            uint32_t cp = 0u;
+            const char *before = q;
+            if (mf_utf8_next(&q, r, &cp) <= 0) {
+              q = before + 1;
+              continue;
+            }
+            mf_put(out, cap, len, (sucs_ex_char_t)cp, emitting);
+          }
+        }
+        p = r + 2;
+        continue;
+      }
+    }
     if (*p == '{' && p + 1 < end && p[1] == '$') {
       const char *name = p + 2;
       const char *nend = name;
