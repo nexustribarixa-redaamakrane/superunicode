@@ -90,7 +90,7 @@ int main(void) {
   assert(strcmp(sldf_person_names_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_person_names_schema_version(), "1.0") == 0);
   assert(sldf_person_names_data_version()[0]);
-  assert(sldf_person_name_registry_count() == 158u);
+  assert(sldf_person_name_registry_count() == 192u);
   assert(sldf_person_name_record_at(0) != NULL);
   assert(sldf_person_name_record_at(sldf_person_name_registry_count()) == NULL);
   assert(sldf_person_name_registry_validate() == SUTS_SLDF_OK);
@@ -174,6 +174,29 @@ int main(void) {
                   SLDF_PERSON_LENGTH_SHORT, SLDF_PERSON_USAGE_REFERRING,
                   SLDF_PERSON_FORMALITY_FORMAL, "A.-M. J.-L. Smith");
   }
+  { /* grapheme-cluster initial: e + combining acute stays together */
+    sldf_person_name_fields_t gf;
+    sucs_ex_char_t gg[16], gs[16], gout[64];
+    size_t gn = 0u;
+    memset(&gf, 0, sizeof(gf));
+    gg[0] = (sucs_ex_char_t)'e';
+    gg[1] = (sucs_ex_char_t)0x0301u;
+    gg[2] = (sucs_ex_char_t)'l';
+    gg[3] = (sucs_ex_char_t)'i';
+    gg[4] = (sucs_ex_char_t)'s';
+    gg[5] = (sucs_ex_char_t)'e';
+    gf.given.value = gg;
+    gf.given.length = 6u;
+    gf.surname = ascii("Smith", gs, 16);
+    assert(sldf_person_name_format(
+               "en", &gf, SLDF_PERSON_ORDER_GIVEN_FIRST,
+               SLDF_PERSON_LENGTH_SHORT, SLDF_PERSON_USAGE_REFERRING,
+               SLDF_PERSON_FORMALITY_FORMAL, gout, 64u, &gn) == SUTS_SLDF_OK);
+    /* en short/formal: {given-initial}{given2-initial} {surname} */
+    assert(gn == 9u);
+    assert(gout[0] == (sucs_ex_char_t)'e' && gout[1] == (sucs_ex_char_t)0x0301u &&
+           gout[2] == (sucs_ex_char_t)'.');
+  }
   /* Converted CLDR ko patterns (surname-first). */
   format_expect("ko", &f, SLDF_PERSON_ORDER_SURNAME_FIRST,
                 SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_REFERRING,
@@ -186,10 +209,12 @@ int main(void) {
                 SLDF_PERSON_FORMALITY_FORMAL, "S");
   format_expect("root", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
                 SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
-                SLDF_PERSON_FORMALITY_FORMAL, "Robert Smith");
+                SLDF_PERSON_FORMALITY_FORMAL,
+                "Dr. Robert James Smith Jones MD");
   format_expect("zz", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
                 SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
-                SLDF_PERSON_FORMALITY_FORMAL, "Robert Smith");
+                SLDF_PERSON_FORMALITY_FORMAL,
+                "Dr. Robert James Smith Jones MD");
   reject("", SUTS_SLDF_ERR_BAD_TAG);
   reject("not a tag", SUTS_SLDF_ERR_BAD_TAG);
   reject("en--US", SUTS_SLDF_ERR_BAD_TAG);

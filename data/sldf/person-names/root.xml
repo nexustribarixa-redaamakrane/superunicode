@@ -1,13 +1,114 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Phase 8 root inheritance: generated patterns are per-locale overrides. -->
-<sldf-dataset xmlns="urn:superunicode:sldf:person-names:1.0"
-              schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
+<!-- Generated from Unicode CLDR root personNames; Unicode License v3. -->
+<sldf-dataset xmlns="urn:superunicode:sldf:person-names:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">
   <locale id="root">
+    <person-name order="givenFirst" length="long" usage="referring" formality="formal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="referring" formality="informal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="addressing" formality="formal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="addressing" formality="informal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="monogram" formality="formal">
+      <pattern value="{given-monogram-allCaps}{given2-monogram-allCaps}{surname-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="givenFirst" length="long" usage="monogram" formality="informal">
+      <pattern value="{given-monogram-allCaps}{given2-monogram-allCaps}{surname-monogram-allCaps}"/>
+    </person-name>
     <person-name order="givenFirst" length="medium" usage="referring" formality="formal">
-      <pattern value="{given} {surname}"/>
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="referring" formality="informal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="addressing" formality="formal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="addressing" formality="informal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="monogram" formality="formal">
+      <pattern value="{given-monogram-allCaps}{given2-monogram-allCaps}{surname-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="givenFirst" length="medium" usage="monogram" formality="informal">
+      <pattern value="{given-monogram-allCaps}{given2-monogram-allCaps}{surname-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="referring" formality="formal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="referring" formality="informal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="addressing" formality="formal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="addressing" formality="informal">
+      <pattern value="{title} {given} {given2} {surname} {surname2} {credentials}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="monogram" formality="formal">
+      <pattern value="{given-monogram-allCaps}{given2-monogram-allCaps}{surname-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="givenFirst" length="short" usage="monogram" formality="informal">
+      <pattern value="{given-monogram-allCaps}{given2-monogram-allCaps}{surname-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="referring" formality="formal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="referring" formality="informal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="addressing" formality="formal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="addressing" formality="informal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="monogram" formality="formal">
+      <pattern value="{surname-monogram-allCaps}{given-monogram-allCaps}{given2-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="long" usage="monogram" formality="informal">
+      <pattern value="{surname-monogram-allCaps}{given-monogram-allCaps}{given2-monogram-allCaps}"/>
     </person-name>
     <person-name order="surnameFirst" length="medium" usage="referring" formality="formal">
-      <pattern value="{surname} {given}"/>
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="referring" formality="informal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="addressing" formality="formal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="addressing" formality="informal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="monogram" formality="formal">
+      <pattern value="{surname-monogram-allCaps}{given-monogram-allCaps}{given2-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="medium" usage="monogram" formality="informal">
+      <pattern value="{surname-monogram-allCaps}{given-monogram-allCaps}{given2-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="referring" formality="formal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="referring" formality="informal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="addressing" formality="formal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="addressing" formality="informal">
+      <pattern value="{surname} {surname2} {title} {given} {given2} {credentials}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="monogram" formality="formal">
+      <pattern value="{surname-monogram-allCaps}{given-monogram-allCaps}{given2-monogram-allCaps}"/>
+    </person-name>
+    <person-name order="surnameFirst" length="short" usage="monogram" formality="informal">
+      <pattern value="{surname-monogram-allCaps}{given-monogram-allCaps}{given2-monogram-allCaps}"/>
     </person-name>
   </locale>
 </sldf-dataset>

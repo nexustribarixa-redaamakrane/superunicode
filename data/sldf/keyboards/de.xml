@@ -8,6 +8,11 @@
       <mapping layer="base" key="z" output="y"/>
       <mapping layer="shift" key="y" output="Z"/>
       <mapping layer="shift" key="z" output="Y"/>
+      <!-- SLDF-native German digraph transforms (unconditional replacements). -->
+      <transform from="ae" to="ä"/>
+      <transform from="oe" to="ö"/>
+      <transform from="ue" to="ü"/>
+      <transform from="ss" to="ß"/>
     </keyboard>
   </locale>
 </sldf-dataset>

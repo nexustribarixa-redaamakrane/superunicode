@@ -139,6 +139,38 @@ int main(void) {
     assert(out[0] == (sucs_ex_char_t)'X');
   }
 
+  { /* Generated unconditional transform rules (de digraphs). */
+    sucs_ex_char_t in[8], outbuf[16];
+    size_t on = 0u;
+    assert(sldf_keyboard_transform_count() == 4u);
+    in[0] = (sucs_ex_char_t)'a'; in[1] = (sucs_ex_char_t)'e';
+    in[2] = (sucs_ex_char_t)'r'; in[3] = (sucs_ex_char_t)'o';
+    assert(sldf_keyboard_transform("de", "standard", in, 4u, outbuf, 16u,
+                                   &on) == SUTS_SLDF_OK);
+    assert(on == 3u && outbuf[0] == (sucs_ex_char_t)0x00E4u &&
+           outbuf[1] == (sucs_ex_char_t)'r' && outbuf[2] == (sucs_ex_char_t)'o');
+    in[0] = (sucs_ex_char_t)'s'; in[1] = (sucs_ex_char_t)'s';
+    assert(sldf_keyboard_transform("de-AT", "standard", in, 2u, outbuf, 16u,
+                                   &on) == SUTS_SLDF_OK);
+    assert(on == 1u && outbuf[0] == (sucs_ex_char_t)0x00DFu);
+    /* root keyboard has no rules: identity */
+    in[0] = (sucs_ex_char_t)'a'; in[1] = (sucs_ex_char_t)'e';
+    assert(sldf_keyboard_transform("en", "standard", in, 2u, outbuf, 16u,
+                                   &on) == SUTS_SLDF_OK);
+    assert(on == 2u && outbuf[0] == (sucs_ex_char_t)'a');
+    assert(sldf_keyboard_transform("de", "bogus", in, 2u, outbuf, 16u, &on) ==
+           SUTS_SLDF_NOT_FOUND);
+    assert(sldf_keyboard_transform(NULL, NULL, in, 2u, outbuf, 16u, &on) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_keyboard_transform("de", NULL, NULL, 1u, outbuf, 16u, &on) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    on = 55u;
+    outbuf[0] = (sucs_ex_char_t)'X';
+    assert(sldf_keyboard_transform("de", NULL, in, 2u, outbuf, 0u, &on) ==
+           SUTS_SLDF_ERR_OVERFLOW);
+    assert(on == 55u && outbuf[0] == (sucs_ex_char_t)'X');
+  }
+
   printf("All SUTS-003 Phase 7 Keyboards tests passed.\n");
   return 0;
 }

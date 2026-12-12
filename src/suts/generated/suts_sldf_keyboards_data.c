@@ -98,6 +98,14 @@ static const sucs_ex_char_t kbd_mapping_92_output[] = {(sucs_ex_char_t)87u};
 static const sucs_ex_char_t kbd_mapping_93_output[] = {(sucs_ex_char_t)88u};
 static const sucs_ex_char_t kbd_mapping_94_output[] = {(sucs_ex_char_t)89u};
 static const sucs_ex_char_t kbd_mapping_95_output[] = {(sucs_ex_char_t)90u};
+static const sucs_ex_char_t kbd_transform_0_from[] = {(sucs_ex_char_t)97u,(sucs_ex_char_t)101u};
+static const sucs_ex_char_t kbd_transform_0_to[] = {(sucs_ex_char_t)228u};
+static const sucs_ex_char_t kbd_transform_1_from[] = {(sucs_ex_char_t)111u,(sucs_ex_char_t)101u};
+static const sucs_ex_char_t kbd_transform_1_to[] = {(sucs_ex_char_t)246u};
+static const sucs_ex_char_t kbd_transform_2_from[] = {(sucs_ex_char_t)115u,(sucs_ex_char_t)115u};
+static const sucs_ex_char_t kbd_transform_2_to[] = {(sucs_ex_char_t)223u};
+static const sucs_ex_char_t kbd_transform_3_from[] = {(sucs_ex_char_t)117u,(sucs_ex_char_t)101u};
+static const sucs_ex_char_t kbd_transform_3_to[] = {(sucs_ex_char_t)252u};
 
 static const sldf_keyboard_record_t sldf_keyboard_records[] = {
     { .tag="de", .keyboard="standard" },
@@ -204,4 +212,11 @@ static const sldf_keyboard_mapping_t sldf_keyboard_mappings[] = {
     { .tag="root", .keyboard="standard", .layer="shift", .key="z", .output=kbd_mapping_95_output, .output_length=1u }
 };
 
-const sldf_keyboards_generated_t suts_sldf_keyboards_generated = { sldf_keyboard_records, sizeof(sldf_keyboard_records)/sizeof(sldf_keyboard_records[0]), sldf_keyboard_mappings, sizeof(sldf_keyboard_mappings)/sizeof(sldf_keyboard_mappings[0]), "1.0","1.0" };
+static const sldf_keyboard_transform_t sldf_keyboard_transforms[] = {
+    { .tag="de", .keyboard="standard", .from=kbd_transform_0_from, .from_length=2u, .to=kbd_transform_0_to, .to_length=1u },
+    { .tag="de", .keyboard="standard", .from=kbd_transform_1_from, .from_length=2u, .to=kbd_transform_1_to, .to_length=1u },
+    { .tag="de", .keyboard="standard", .from=kbd_transform_2_from, .from_length=2u, .to=kbd_transform_2_to, .to_length=1u },
+    { .tag="de", .keyboard="standard", .from=kbd_transform_3_from, .from_length=2u, .to=kbd_transform_3_to, .to_length=1u }
+};
+
+const sldf_keyboards_generated_t suts_sldf_keyboards_generated = { sldf_keyboard_records, sizeof(sldf_keyboard_records)/sizeof(sldf_keyboard_records[0]), sldf_keyboard_mappings, sizeof(sldf_keyboard_mappings)/sizeof(sldf_keyboard_mappings[0]), sldf_keyboard_transforms, (size_t)4u, "1.0","1.0" };

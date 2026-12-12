@@ -6,6 +6,7 @@
 typedef struct {
  const sldf_keyboard_record_t* records; size_t record_count;
  const sldf_keyboard_mapping_t* mappings; size_t mapping_count;
+ const sldf_keyboard_transform_t* transforms; size_t transform_count;
  const char* schema_version; const char* data_version;
 } sldf_keyboards_generated_t;
 extern const sldf_keyboards_generated_t suts_sldf_keyboards_generated;

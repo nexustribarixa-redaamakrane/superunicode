@@ -2,6 +2,7 @@
 #include "suts/suts_sldf_person_names.h"
 #include "generated/suts_sldf_person_names_data.h"
 #include "suts/suts_sldf_core.h"
+#include "suas/suas_sts.h"
 
 #define PN_TAG_BUF 64u
 #define PN_TOKEN_BUF 64u
@@ -272,6 +273,21 @@ static int pn_utf8_next(const char **s, uint32_t *cp_out) {
   return 1;
 }
 
+/* First grapheme-cluster length at `start`, per SUAS-006 STS. */
+static size_t pn_grapheme_len_from(sldf_person_name_value_t v, size_t start) {
+  suas_sts_state_t state;
+  size_t k;
+  if (start >= v.length)
+    return 0u;
+  suas_sts_init(&state, SUAS_STS_LEVEL_GRAPHEME);
+  (void)suas_sts_evaluate(&state, v.value[start]);
+  for (k = start + 1u; k < v.length; k++) {
+    if (suas_sts_evaluate(&state, v.value[k]) != SUAS_STS_BOUNDARY_NONE)
+      return k - start;
+  }
+  return v.length - start;
+}
+
 static void pn_put_value(sucs_ex_char_t **out, size_t cap, size_t *len,
                          sldf_person_name_value_t v, int emitting, int mode) {
   size_t i;
@@ -283,10 +299,13 @@ static void pn_put_value(sucs_ex_char_t **out, size_t cap, size_t *len,
     while (k < v.length) {
       sucs_ex_char_t c = v.value[k];
       if (at_start && c != (sucs_ex_char_t)' ' && c != (sucs_ex_char_t)'-') {
-        pn_put(out, cap, len, c, emitting);
+        size_t clen = pn_grapheme_len_from(v, k);
+        size_t ci;
+        for (ci = 0u; ci < clen; ci++)
+          pn_put(out, cap, len, v.value[k + ci], emitting);
         pn_put(out, cap, len, (sucs_ex_char_t)'.', emitting);
         at_start = 0;
-        k++;
+        k += clen;
         continue;
       }
       if (c == (sucs_ex_char_t)' ' || c == (sucs_ex_char_t)'-') {
@@ -307,22 +326,28 @@ static void pn_put_value(sucs_ex_char_t **out, size_t cap, size_t *len,
     return;
   }
   if (mode == PN_INITIAL || mode == PN_INITIAL_ALLCAPS) {
-    sucs_ex_char_t first = v.value[0];
-    if (mode == PN_INITIAL_ALLCAPS && first >= (sucs_ex_char_t)'a' &&
-        first <= (sucs_ex_char_t)'z')
-      first =
-          (sucs_ex_char_t)(first - (sucs_ex_char_t)'a' + (sucs_ex_char_t)'A');
-    pn_put(out, cap, len, first, emitting);
+    size_t clen = pn_grapheme_len_from(v, 0u);
+    size_t ci;
+    for (ci = 0u; ci < clen; ci++) {
+      sucs_ex_char_t c = v.value[ci];
+      if (mode == PN_INITIAL_ALLCAPS && c >= (sucs_ex_char_t)'a' &&
+          c <= (sucs_ex_char_t)'z')
+        c = (sucs_ex_char_t)(c - (sucs_ex_char_t)'a' + (sucs_ex_char_t)'A');
+      pn_put(out, cap, len, c, emitting);
+    }
     pn_put(out, cap, len, (sucs_ex_char_t)'.', emitting);
     return;
   }
   if (mode == PN_MONOGRAM || mode == PN_MONOGRAM_ALLCAPS) {
-    sucs_ex_char_t first = v.value[0];
-    if (mode == PN_MONOGRAM_ALLCAPS && first >= (sucs_ex_char_t)'a' &&
-        first <= (sucs_ex_char_t)'z')
-      first =
-          (sucs_ex_char_t)(first - (sucs_ex_char_t)'a' + (sucs_ex_char_t)'A');
-    pn_put(out, cap, len, first, emitting);
+    size_t clen = pn_grapheme_len_from(v, 0u);
+    size_t ci;
+    for (ci = 0u; ci < clen; ci++) {
+      sucs_ex_char_t c = v.value[ci];
+      if (mode == PN_MONOGRAM_ALLCAPS && c >= (sucs_ex_char_t)'a' &&
+          c <= (sucs_ex_char_t)'z')
+        c = (sucs_ex_char_t)(c - (sucs_ex_char_t)'a' + (sucs_ex_char_t)'A');
+      pn_put(out, cap, len, c, emitting);
+    }
     return;
   }
   if (mode == PN_ALLCAPS) {

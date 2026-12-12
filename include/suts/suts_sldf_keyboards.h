@@ -55,6 +55,28 @@ suts_sldf_status_t sldf_keyboard_press(
     const char* locale, const char* keyboard, const char* layer, const char* key,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);
 
+typedef struct {
+    const char* tag;
+    const char* keyboard;
+    const sucs_ex_char_t* from;
+    size_t from_length;
+    const sucs_ex_char_t* to;
+    size_t to_length;
+} sldf_keyboard_transform_t;
+
+size_t sldf_keyboard_transform_count(void);
+const sldf_keyboard_transform_t* sldf_keyboard_transform_at(size_t index);
+
+/* Apply generated unconditional replacement transforms for the locale chain
+ * (root first) to `text`. No context/before/after matching. Intermediate
+ * text is bounded (OVERFLOW beyond the transform buffer); caller `cap`
+ * counts output units with no NUL reservation. On error `out`/`out_len`
+ * are unchanged. Returns OK/INVALID_ARG/BAD_TAG/NOT_FOUND/OVERFLOW. */
+suts_sldf_status_t sldf_keyboard_transform(
+    const char* locale, const char* keyboard,
+    const sucs_ex_char_t* text, size_t text_len,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+
 suts_sldf_status_t sldf_keyboard_registry_validate(void);
 
 #ifdef __cplusplus
