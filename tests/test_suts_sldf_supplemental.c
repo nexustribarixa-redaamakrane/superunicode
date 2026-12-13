@@ -377,6 +377,39 @@ int main(void) {
     }
   }
 
+  { /* Phase 6 territory containment (official, transitive). */
+    assert(sldf_supplemental_territory_contains_count() == 1219u);
+    assert(sldf_supplemental_territory_contains_at(0) != NULL);
+    assert(sldf_supplemental_territory_contains_at(1219u) == NULL);
+    assert(sldf_supplemental_territory_contains("001", "US"));
+    assert(sldf_supplemental_territory_contains("001", "DE"));
+    assert(sldf_supplemental_territory_contains("150", "DE"));
+    assert(sldf_supplemental_territory_contains("019", "US"));
+    assert(!sldf_supplemental_territory_contains("US", "DE"));
+    assert(!sldf_supplemental_territory_contains("US", "US"));
+    assert(!sldf_supplemental_territory_contains("001", "001"));
+    assert(!sldf_supplemental_territory_contains("001", "ZZ"));
+    assert(sldf_supplemental_territory_contains("001", "us"));
+    assert(!sldf_supplemental_territory_contains(NULL, "US"));
+    assert(!sldf_supplemental_territory_contains("001", NULL));
+    assert(!sldf_supplemental_territory_contains("", "US"));
+    assert(!sldf_supplemental_territory_contains("001", "not a code"));
+    {
+      const sldf_territory_contains_t *p =
+          sldf_supplemental_territory_contains_at(0);
+      size_t k;
+      for (k = 1u; k < sldf_supplemental_territory_contains_count(); k++) {
+        const sldf_territory_contains_t *c =
+            sldf_supplemental_territory_contains_at(k);
+        int t = strcmp(p->ancestor, c->ancestor);
+        if (t == 0)
+          t = strcmp(p->descendant, c->descendant);
+        assert(t < 0);
+        p = c;
+      }
+    }
+  }
+
   printf("All SUTS-003 Phase 6 Supplemental tests passed.\n");
   return 0;
 }

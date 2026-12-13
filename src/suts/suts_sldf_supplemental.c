@@ -638,6 +638,62 @@ const sldf_calendar_preference_t *sldf_supplemental_calendar_preference_for_loca
   return sup_calpref_find("001");
 }
 
+size_t sldf_supplemental_territory_contains_count(void) {
+  return suts_sldf_supplemental_generated.territory_contains_count;
+}
+
+const sldf_territory_contains_t *sldf_supplemental_territory_contains_at(size_t index) {
+  return index < sldf_supplemental_territory_contains_count()
+             ? &suts_sldf_supplemental_generated.territory_contains[index]
+             : NULL;
+}
+
+static int sup_territory_normalize(const char *code, char *out, size_t cap) {
+  size_t n, i;
+  if (!code || !out)
+    return 0;
+  n = sup_len(code);
+  if (n < 2u || n > 3u || n + 1u > cap)
+    return 0;
+  for (i = 0u; i < n; i++) {
+    char c = code[i];
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+          (c >= '0' && c <= '9')))
+      return 0;
+    out[i] = sup_upper(c);
+  }
+  out[n] = '\0';
+  return 1;
+}
+
+bool sldf_supplemental_territory_contains(const char *ancestor,
+                                          const char *descendant) {
+  char anc[8], desc[8];
+  const sldf_territory_contains_t *records =
+      suts_sldf_supplemental_generated.territory_contains;
+  size_t lo = 0u, hi = suts_sldf_supplemental_generated.territory_contains_count;
+  if (!sup_territory_normalize(ancestor, anc, sizeof(anc)) ||
+      !sup_territory_normalize(descendant, desc, sizeof(desc)))
+    return false;
+  if (sup_streq(anc, desc))
+    return false;
+  if (!records)
+    return false;
+  while (lo < hi) {
+    size_t mid = lo + (hi - lo) / 2u;
+    int c = sup_cmp(records[mid].ancestor, anc);
+    if (c == 0)
+      c = sup_cmp(records[mid].descendant, desc);
+    if (c == 0)
+      return true;
+    if (c < 0)
+      lo = mid + 1u;
+    else
+      hi = mid;
+  }
+  return false;
+}
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void) {
   const sldf_likely_subtag_t *records =
       suts_sldf_supplemental_generated.likely_subtags;
@@ -655,7 +711,8 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
        suts_sldf_supplemental_generated.numbering_system_count == 0u &&
        suts_sldf_supplemental_generated.currency_count == 0u &&
        suts_sldf_supplemental_generated.hour_cycle_count == 0u &&
-       suts_sldf_supplemental_generated.calendar_preference_count == 0u))
+       suts_sldf_supplemental_generated.calendar_preference_count == 0u &&
+       suts_sldf_supplemental_generated.territory_contains_count == 0u))
     return SUTS_SLDF_ERR_INVALID_DATA;
   for (i = 0u; i < count; i++) {
     size_t j;
@@ -851,6 +908,33 @@ suts_sldf_status_t sldf_supplemental_registry_validate(void) {
       }
       if (!sup_calpref_find("001"))
         return SUTS_SLDF_ERR_INVALID_DATA;
+    }
+  }
+  {
+    const sldf_territory_contains_t *pairs =
+        suts_sldf_supplemental_generated.territory_contains;
+    size_t pcount = suts_sldf_supplemental_generated.territory_contains_count;
+    if (pcount > 0u) {
+      if (!pairs)
+        return SUTS_SLDF_ERR_INVALID_DATA;
+      for (i = 0u; i < pcount; i++) {
+        char anc[8], desc[8];
+        if (!sup_territory_normalize(pairs[i].ancestor, anc, sizeof(anc)) ||
+            !sup_streq(anc, pairs[i].ancestor))
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (!sup_territory_normalize(pairs[i].descendant, desc, sizeof(desc)) ||
+            !sup_streq(desc, pairs[i].descendant))
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (sup_streq(pairs[i].ancestor, pairs[i].descendant))
+          return SUTS_SLDF_ERR_INVALID_DATA;
+        if (i > 0u) {
+          int c = sup_cmp(pairs[i - 1u].ancestor, pairs[i].ancestor);
+          if (c == 0)
+            c = sup_cmp(pairs[i - 1u].descendant, pairs[i].descendant);
+          if (c >= 0)
+            return SUTS_SLDF_ERR_INVALID_DATA;
+        }
+      }
     }
   }
   return SUTS_SLDF_OK;

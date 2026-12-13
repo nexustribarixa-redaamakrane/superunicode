@@ -136,6 +136,18 @@ const sldf_calendar_preference_t* sldf_supplemental_calendar_preference_exact(co
 /* Territory from canonical locale, falling back to "001". */
 const sldf_calendar_preference_t* sldf_supplemental_calendar_preference_for_locale(const char* locale);
 
+typedef struct {
+    const char* ancestor;
+    const char* descendant;
+} sldf_territory_contains_t;
+
+size_t sldf_supplemental_territory_contains_count(void);
+const sldf_territory_contains_t* sldf_supplemental_territory_contains_at(size_t index);
+/* True when `descendant` is strictly contained in `ancestor` by transitive
+ * official CLDR containment. Codes are ASCII case-insensitive; malformed
+ * codes return false. Equal codes return false. */
+bool sldf_supplemental_territory_contains(const char* ancestor, const char* descendant);
+
 suts_sldf_status_t sldf_supplemental_registry_validate(void);
 
 #ifdef __cplusplus

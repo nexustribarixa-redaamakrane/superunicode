@@ -13,6 +13,7 @@ Outputs:
   currency_fractions.xml currencyData fractions by ISO code
   time_data.xml          timeData hour-cycle preferences by key
   calendar_preference.xml calendarPreference ordering by territory
+  territory_containment.xml flattened official containment pairs
 
 weekData merging follows CLDR primary entries only: elements carrying an
 `alt` attribute (variants) are skipped. Missing aspects inherit the world
@@ -248,3 +249,44 @@ for territory in sorted(cal_prefs):
 cout2.append('</sldf-dataset>')
 (out_dir / 'calendar_preference.xml').write_text('\n'.join(cout2) + '\n', encoding='utf-8')
 print(f'wrote {len(cal_prefs)} calendar-preference records')
+
+# --- territory containment (official edges, transitive closure) ---
+edges = {}
+containment = supp.find('territoryContainment') if supp is not None else None
+if containment is not None:
+    for node in containment.findall('group'):
+        if node.attrib.get('status'):
+            continue  # grouping/deprecated elements excluded from closure
+        source = node.attrib.get('type', '')
+        if not source:
+            continue
+        edges.setdefault(source, set()).update(
+            (node.attrib.get('contains') or '').split()
+        )
+
+pairs = []
+for ancestor in sorted(edges):
+    seen = set()
+    stack = list(edges[ancestor])
+    while stack:
+        current = stack.pop()
+        if current == ancestor or current in seen:
+            continue
+        seen.add(current)
+        stack.extend(edges.get(current, ()))
+    for descendant in sorted(seen):
+        pairs.append((ancestor, descendant))
+pairs.sort()
+
+tout2 = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- Generated from Unicode CLDR supplementalData territoryContainment (official, transitive); Unicode License v3. -->',
+    '<sldf-dataset xmlns="urn:superunicode:sldf:supplemental:1.0" schema-version="1.0" data-version="1.0" generator="sldf-xmlc">',
+]
+for ancestor, descendant in pairs:
+    tout2.append(
+        f'  <territory-contains ancestor="{escape(ancestor, Q)}" descendant="{escape(descendant, Q)}"/>'
+    )
+tout2.append('</sldf-dataset>')
+(out_dir / 'territory_containment.xml').write_text('\n'.join(tout2) + '\n', encoding='utf-8')
+print(f'wrote {len(pairs)} territory-contains records')
