@@ -77,6 +77,13 @@ suts_sldf_status_t sldf_collation_compare(
     const sucs_ex_char_t* a, size_t an,
     const sucs_ex_char_t* b, size_t bn, int* result);
 
+/* Effective inherited SUCA options for locale+type (same resolution as
+ * key/compare), plus the inherited numeric flag when `numeric_out` is
+ * non-NULL. Returns INVALID_ARG for NULL locale/options. */
+suts_sldf_status_t sldf_collation_options(
+    const char* locale, const char* type,
+    suts_suca_options_t* out_options, uint8_t* numeric_out);
+
 suts_sldf_status_t sldf_collation_registry_validate(void);
 
 #ifdef __cplusplus

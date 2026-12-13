@@ -461,6 +461,34 @@ static const sldf_locale_record_t sldf_core_records[] = {
     },
 
     {
+        .tag = "sv",
+        .parent_tag = "root",
+        .parent = 27,
+        .id = { .language = "sv", .script = "", .territory = "", .variants = {""}, .variant_count = 0u, .is_root = 0u },
+        .status = 0u,
+        .source = 0u,
+        .depth = 1u,
+        .has_formatting = 0u,
+        .formatting_tag = NULL,
+        .aliases = NULL,
+        .alias_count = 0u
+    },
+
+    {
+        .tag = "sv-SE",
+        .parent_tag = "sv",
+        .parent = 32,
+        .id = { .language = "sv", .script = "", .territory = "SE", .variants = {""}, .variant_count = 0u, .is_root = 0u },
+        .status = 0u,
+        .source = 0u,
+        .depth = 2u,
+        .has_formatting = 0u,
+        .formatting_tag = NULL,
+        .aliases = NULL,
+        .alias_count = 0u
+    },
+
+    {
         .tag = "th",
         .parent_tag = "root",
         .parent = 27,
@@ -477,7 +505,7 @@ static const sldf_locale_record_t sldf_core_records[] = {
     {
         .tag = "th-TH",
         .parent_tag = "th",
-        .parent = 32,
+        .parent = 34,
         .id = { .language = "th", .script = "", .territory = "TH", .variants = {""}, .variant_count = 0u, .is_root = 0u },
         .status = 0u,
         .source = 0u,
@@ -505,7 +533,7 @@ static const sldf_locale_record_t sldf_core_records[] = {
     {
         .tag = "uk-UA",
         .parent_tag = "uk",
-        .parent = 34,
+        .parent = 36,
         .id = { .language = "uk", .script = "", .territory = "UA", .variants = {""}, .variant_count = 0u, .is_root = 0u },
         .status = 0u,
         .source = 0u,
@@ -533,7 +561,7 @@ static const sldf_locale_record_t sldf_core_records[] = {
     {
         .tag = "zh-CN",
         .parent_tag = "zh",
-        .parent = 36,
+        .parent = 38,
         .id = { .language = "zh", .script = "", .territory = "CN", .variants = {""}, .variant_count = 0u, .is_root = 0u },
         .status = 0u,
         .source = 0u,
@@ -547,16 +575,16 @@ static const sldf_locale_record_t sldf_core_records[] = {
 
 static const uint16_t sldf_core_index[128] = {
     0xFFFFu, 25u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 22u, 0xFFFFu, 0xFFFFu, 12u, 4u, 0xFFFFu,
-    5u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 15u, 32u, 0xFFFFu, 0xFFFFu, 17u, 0xFFFFu, 0xFFFFu, 0xFFFFu,
-    0xFFFFu, 0xFFFFu, 13u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 36u, 28u, 34u, 2u, 0xFFFFu,
+    5u, 0xFFFFu, 0xFFFFu, 33u, 15u, 34u, 0xFFFFu, 0xFFFFu, 17u, 0xFFFFu, 0xFFFFu, 0xFFFFu,
+    0xFFFFu, 0xFFFFu, 13u, 0xFFFFu, 32u, 0xFFFFu, 0xFFFFu, 38u, 28u, 36u, 2u, 0xFFFFu,
     0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 8u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu,
-    0xFFFFu, 0xFFFFu, 0xFFFFu, 37u, 0xFFFFu, 0xFFFFu, 11u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 16u, 0xFFFFu,
-    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 27u, 35u, 0xFFFFu,
+    0xFFFFu, 0xFFFFu, 0xFFFFu, 39u, 0xFFFFu, 0xFFFFu, 11u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 16u, 0xFFFFu,
+    0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 27u, 37u, 0xFFFFu,
     0xFFFFu, 11u, 18u, 0xFFFFu, 10u, 0xFFFFu, 0xFFFFu, 20u, 30u, 0xFFFFu, 0xFFFFu, 0xFFFFu,
     24u, 31u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 29u, 19u,
     26u, 0xFFFFu, 21u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 23u, 0xFFFFu, 7u, 0xFFFFu, 0xFFFFu,
     0xFFFFu, 0xFFFFu, 14u, 0xFFFFu, 0xFFFFu, 9u, 0xFFFFu, 0xFFFFu, 0xFFFFu, 1u, 0xFFFFu, 0xFFFFu,
-    33u, 6u, 0u, 3u, 12u, 0xFFFFu, 0xFFFFu, 0xFFFFu
+    35u, 6u, 0u, 3u, 12u, 0xFFFFu, 0xFFFFu, 0xFFFFu
 };
 
 const sldf_core_generated_t suts_sldf_core_generated = {

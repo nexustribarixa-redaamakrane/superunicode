@@ -109,6 +109,29 @@ static void test_calendar(void)
         assert(!sldf_dates_julian_to_gregorian(2023,2u,30u,&oy,&om,&od));
         assert(!sldf_dates_gregorian_to_julian(2024,1u,1u,NULL,&om,&od));
     }
+    {
+        int32_t iy; uint8_t iw, idw;
+        assert(sldf_dates_to_iso_week_date(2023,1u,1u,&iy,&iw,&idw));
+        assert(iy==2022 && iw==52u && idw==7u);
+        assert(sldf_dates_to_iso_week_date(2026,12u,11u,&iy,&iw,&idw));
+        assert(iy==2026 && iw==50u && idw==5u);
+        {
+            int32_t yy; uint8_t mm, dd;
+            assert(sldf_dates_from_iso_week_date(2022,52u,7u,&yy,&mm,&dd));
+            assert(yy==2023 && mm==1u && dd==1u);
+            assert(sldf_dates_from_iso_week_date(2026,50u,5u,&yy,&mm,&dd));
+            assert(yy==2026 && mm==12u && dd==11u);
+            assert(sldf_dates_from_iso_week_date(2020,53u,4u,&yy,&mm,&dd));
+            assert(yy==2020 && mm==12u && dd==31u);
+            yy=777; mm=9u; dd=9u;
+            assert(!sldf_dates_from_iso_week_date(2023,53u,1u,&yy,&mm,&dd));
+            assert(yy==777 && mm==9u && dd==9u); /* 2023 has 52 ISO weeks */
+            assert(!sldf_dates_from_iso_week_date(2023,0u,1u,&yy,&mm,&dd));
+            assert(!sldf_dates_from_iso_week_date(2023,1u,0u,&yy,&mm,&dd));
+            assert(!sldf_dates_from_iso_week_date(2023,1u,8u,&yy,&mm,&dd));
+            assert(!sldf_dates_to_iso_week_date(2023,2u,29u,&yy,&mm,&dd));
+        }
+    }
     assert(sldf_dates_weekday_of_month(2023,2u,29u)==-1);
     assert(sldf_dates_weekday_of_month(2023,13u,1u)==-1);
     assert(sldf_dates_iso_weeks_in_year(2020)==53u); /* leap, Jan1 Wed */

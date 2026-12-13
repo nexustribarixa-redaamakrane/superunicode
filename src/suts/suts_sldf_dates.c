@@ -628,6 +628,57 @@ bool sldf_dates_julian_to_gregorian(int32_t year, uint8_t month, uint8_t day,
     return true;
 }
 
+bool sldf_dates_to_iso_week_date(int32_t year, uint8_t month, uint8_t day,
+                                 int32_t* iso_year, uint8_t* iso_week,
+                                 uint8_t* iso_weekday)
+{
+    sldf_datetime_t v;
+    int32_t wy;
+    int wk, wd;
+    uint8_t dim;
+    if (!iso_year || !iso_week || !iso_weekday) return false;
+    dim=sldf_dates_days_in_month(year,month);
+    if (dim==0u || day<1u || day>dim) return false;
+    v.year=year; v.month=month; v.day=day;
+    v.hour=0u; v.minute=0u; v.second=0u; v.nanosecond=0u;
+    v.timezone_offset_minutes=0;
+    if (!dt_iso_week(&v,&wy,&wk)) return false;
+    wd=sldf_dates_iso_weekday(year,month,day);
+    if (wd<0) return false;
+    *iso_year=wy;
+    *iso_week=(uint8_t)wk;
+    *iso_weekday=(uint8_t)wd;
+    return true;
+}
+
+bool sldf_dates_from_iso_week_date(int32_t iso_year, uint8_t iso_week,
+                                   uint8_t iso_weekday,
+                                   int32_t* out_year, uint8_t* out_month,
+                                   uint8_t* out_day)
+{
+    long long jan4, monday1, target, min_day, max_day;
+    unsigned month, day;
+    int32_t year;
+    int jan4_wd;
+    if (!out_year || !out_month || !out_day) return false;
+    if (iso_week < 1u || iso_week > sldf_dates_iso_weeks_in_year(iso_year))
+        return false;
+    if (iso_weekday < 1u || iso_weekday > 7u) return false;
+    jan4_wd=sldf_dates_iso_weekday(iso_year,1u,4u);
+    if (jan4_wd<1) return false;
+    jan4=dt_days_from_civil(iso_year,1u,4u);
+    monday1=jan4-(jan4_wd-1);
+    target=monday1+(long long)(iso_week-1u)*7+(iso_weekday-1u);
+    min_day=dt_days_from_civil(INT32_MIN,1u,1u);
+    max_day=dt_days_from_civil(INT32_MAX,12u,31u);
+    if (target<min_day || target>max_day) return false;
+    dt_civil_from_days(target,&year,&month,&day);
+    *out_year=year;
+    *out_month=(uint8_t)month;
+    *out_day=(uint8_t)day;
+    return true;
+}
+
 bool sldf_dates_add_months(const sldf_datetime_t* value, int64_t delta_months,
                            sldf_datetime_t* out)
 {

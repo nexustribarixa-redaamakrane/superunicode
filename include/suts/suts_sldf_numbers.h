@@ -232,6 +232,17 @@ suts_sldf_status_t sldf_numbers_format_per_mille(
     const char* locale, const char* number_system, const char* value,
     sucs_ex_char_t* out, size_t cap, size_t* out_len);
 
+/* Mode variants of percent/per-mille/currency/accounting. Invalid mode
+ * returns INVALID_ARG. The non-mode APIs above remain half-even. */
+suts_sldf_status_t sldf_numbers_format_percent_mode(
+    const char* locale, const char* number_system, const char* value,
+    sldf_number_rounding_mode_t mode,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+suts_sldf_status_t sldf_numbers_format_per_mille_mode(
+    const char* locale, const char* number_system, const char* value,
+    sldf_number_rounding_mode_t mode,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+
 /* `value` is a plain decimal literal and `currency_code`, when non-NULL,
  * names a currency (for example "USD"). Currency amount is not converted;
  * only localized symbols/names and `¤` / `¤¤` / `¤¤¤` substitution are used. */
@@ -244,6 +255,15 @@ suts_sldf_status_t sldf_numbers_format_currency_accounting(
     const char* locale, const char* number_system, const char* value,
     const char* currency_code, sucs_ex_char_t* out, size_t cap,
     size_t* out_len);
+
+suts_sldf_status_t sldf_numbers_format_currency_mode(
+    const char* locale, const char* number_system, const char* value,
+    const char* currency_code, sldf_number_rounding_mode_t mode,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
+suts_sldf_status_t sldf_numbers_format_currency_accounting_mode(
+    const char* locale, const char* number_system, const char* value,
+    const char* currency_code, sldf_number_rounding_mode_t mode,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len);
 
 suts_sldf_status_t sldf_numbers_format_scientific(
     const char* locale, const char* number_system, const char* value,

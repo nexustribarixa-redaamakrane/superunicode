@@ -2776,8 +2776,31 @@ static void mf_validate_pattern(mf_t*m)
         if(decl_count>0){g_file=m->file;fail_at(m->line,"declarations require `.match` or quoted pattern body");}
         mf_validate_simple_span(m,s,end);return;
     }
-    s=mf_skip_space(s+6u,end);if(s>=end||*s!='$'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `$name`");}s++;if(!mf_take_word(&s,end,varname,sizeof(varname))||!mf_name_ok(varname)){g_file=m->file;fail_at(m->line,"invalid `.match` argument name");}
-    while(s<end){char key[64];int is_literal=0;const char*body;const char*close;s=mf_skip_space(s,end);if(s>=end)break;if(!mf_take_key(&s,end,key,sizeof(key),&is_literal)||!key[0]){g_file=m->file;fail_at(m->line,"invalid `.match` key");}if(!is_literal&&!strcmp(key,"*"))saw_fallback=1;s=mf_skip_space(s,end);if(s+1>=end||s[0]!='{'||s[1]!='{'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` variant requires `{{pattern}}`");}s+=2;body=s;close=s;while(close+1<end&&!(close[0]=='}'&&close[1]=='}'))close++;if(close+1>=end){g_file=m->file;fail_at(m->line,"unterminated `.match` quoted pattern");}mf_validate_simple_span(m,body,close);s=close+2;}
+    {
+        int nsel=0;
+        s=mf_skip_space(s+6u,end);
+        while(s<end&&*s=='$'){
+            if(nsel>=4){g_file=m->file;fail_at(m->line,"too many `.match` selectors");}
+            s++;if(!mf_take_word(&s,end,varname,sizeof(varname))||!mf_name_ok(varname)){g_file=m->file;fail_at(m->line,"invalid `.match` argument name");}
+            nsel++;s=mf_skip_space(s,end);
+        }
+        if(nsel==0){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `$name`");}
+        while(s<end){
+            char keys[4][64];int lits[4];int all_star=1;int ki;const char*body;const char*close;
+            s=mf_skip_space(s,end);if(s>=end)break;
+            for(ki=0;ki<nsel;ki++){
+                s=mf_skip_space(s,end);
+                if(!mf_take_key(&s,end,keys[ki],sizeof(keys[ki]),&lits[ki])||!keys[ki][0]){g_file=m->file;fail_at(m->line,"invalid `.match` key");}
+                if(lits[ki]||strcmp(keys[ki],"*"))all_star=0;
+            }
+            if(all_star)saw_fallback=1;
+            s=mf_skip_space(s,end);
+            if(s+1>=end||s[0]!='{'||s[1]!='{'){g_file=m->file;fail_at(m->line,"MessageFormat `.match` variant requires `{{pattern}}`");}
+            s+=2;body=s;close=s;while(close+1<end&&!(close[0]=='}'&&close[1]=='}'))close++;
+            if(close+1>=end){g_file=m->file;fail_at(m->line,"unterminated `.match` quoted pattern");}
+            mf_validate_simple_span(m,body,close);s=close+2;
+        }
+    }
     if(!saw_fallback){g_file=m->file;fail_at(m->line,"MessageFormat `.match` requires `*` fallback");}
 }
 
@@ -2821,6 +2844,7 @@ static int pn_token_allowed(const char*t)
       "given-initial","given-initial-retain","given-monogram","given-monogram-allCaps","given-allCaps",
       "given2-initial","given2-initial-retain","given2-monogram","given2-monogram-allCaps",
       "surname-initial","surname-initial-retain","surname-monogram","surname-monogram-allCaps","surname-allCaps",
+      "surname2","surname2-initial","surname2-initial-retain","surname2-monogram","surname2-monogram-allCaps",
       "surname-prefix","surname-prefix-initial","surname-prefix-initial-allCaps",
       "surname-core","surname-core-initial","surname-core-initial-retain","surname-core-initial-allCaps","surname-core-monogram-allCaps",
       NULL
@@ -3007,6 +3031,9 @@ static sup_hours_t* g_sup_hours=NULL; static size_t g_sup_hours_count=0u,g_sup_h
 
 typedef struct { char* territory; char* ordering; int line; char* file; } sup_calpref_t;
 static sup_calpref_t* g_sup_calprefs=NULL; static size_t g_sup_calpref_count=0u,g_sup_calpref_cap=0u;
+
+typedef struct { char* ancestor; char* descendant; int line; char* file; } sup_contains_t;
+static sup_contains_t* g_sup_contains=NULL; static size_t g_sup_contains_count=0u,g_sup_contains_cap=0u;
 
 static sup_t* add_sup(void)
 {
@@ -3226,6 +3253,27 @@ static void sup_validate_cal_ordering(const char* s, int line)
     }
 }
 
+static sup_contains_t* add_sup_contains(int line)
+{
+    sup_contains_t* c;
+    if(g_sup_contains_count==g_sup_contains_cap){size_t cap=g_sup_contains_cap?g_sup_contains_cap*2u:256u;g_sup_contains=(sup_contains_t*)xrealloc(g_sup_contains,cap*sizeof(*g_sup_contains));g_sup_contains_cap=cap;}
+    c=&g_sup_contains[g_sup_contains_count++];
+    memset(c,0,sizeof(*c));
+    c->file=xstrdup(g_file); c->line=line;
+    return c;
+}
+
+static int sup_territory_code_ok(const char* s)
+{
+    size_t n=strlen(s),i;
+    if(n<2u||n>3u) return 0;
+    for(i=0u;i<n;i++){
+        unsigned char ch=(unsigned char)s[i];
+        if(!((ch>='A'&&ch<='Z')||(ch>='a'&&ch<='z')||(ch>='0'&&ch<='9'))) return 0;
+    }
+    return 1;
+}
+
 static void parse_supplemental_dataset(xml_node_t* root)
 {
     const xml_node_t* child; const char* schema_version; const char* data_version;
@@ -3234,6 +3282,20 @@ static void parse_supplemental_dataset(xml_node_t* root)
     if(!g_sup_schema_version){g_sup_schema_version=xstrdup(schema_version);g_sup_data_version=xstrdup(data_version);}
     else if(strcmp(g_sup_schema_version,schema_version)!=0||strcmp(g_sup_data_version,data_version)!=0)fail_at(root->line,"Supplemental dataset version mismatch");
     for(child=root->first;child;child=child->next){
+        if(strcmp(child->name,"territory-contains")==0){
+            sup_contains_t* tc;
+            const char* anc;
+            const char* desc;
+            check_attrs(child,(const char* const[]){ "ancestor","descendant",NULL });
+            anc=req_attr(child,"ancestor");
+            desc=req_attr(child,"descendant");
+            if(!sup_territory_code_ok(anc))fail_at(child->line,"invalid territory-contains ancestor '%s'",anc);
+            if(!sup_territory_code_ok(desc))fail_at(child->line,"invalid territory-contains descendant '%s'",desc);
+            tc=add_sup_contains(child->line);
+            tc->ancestor=xstrdup(anc);sup_upper(tc->ancestor);
+            tc->descendant=xstrdup(desc);sup_upper(tc->descendant);
+            continue;
+        }
         if(strcmp(child->name,"calendar-preference")==0){
             sup_calpref_t* cp;
             const char* territory;
@@ -3467,10 +3529,19 @@ static int sup_calpref_cmp(const void* a, const void* b)
     return strcmp(ca->territory, cb->territory);
 }
 
+static int sup_contains_cmp(const void* a, const void* b)
+{
+    const sup_contains_t* ca=(const sup_contains_t*)a;
+    const sup_contains_t* cb=(const sup_contains_t*)b;
+    int t=strcmp(ca->ancestor, cb->ancestor);
+    if(t) return t;
+    return strcmp(ca->descendant, cb->descendant);
+}
+
 static void validate_supplemental(void)
 {
     size_t i;
-    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count && !g_sup_numsys_count && !g_sup_currency_count && !g_sup_hours_count && !g_sup_calpref_count)return;
+    if(!g_sup_count && !g_sup_week_count && !g_sup_week_pref_count && !g_sup_numsys_count && !g_sup_currency_count && !g_sup_hours_count && !g_sup_calpref_count && !g_sup_contains_count)return;
     if(!g_sup_schema_version||strcmp(g_sup_schema_version,"1.0")!=0)
         fail("unsupported Supplemental schema-version '%s'",g_sup_schema_version?g_sup_schema_version:"(null)");
     if(!g_sup_data_version||!g_sup_data_version[0])fail("Supplemental dataset has empty data-version");
@@ -3542,6 +3613,15 @@ static void validate_supplemental(void)
             if(i>0u&&strcmp(g_sup_calprefs[i-1u].territory,cp->territory)==0){g_file=cp->file;fail_at(cp->line,"duplicate calendar-preference territory '%s'",cp->territory);}
         }
     }
+    if(g_sup_contains_count){
+        qsort(g_sup_contains,g_sup_contains_count,sizeof(sup_contains_t),sup_contains_cmp);
+        for(i=0u;i<g_sup_contains_count;i++){
+            sup_contains_t* tc=&g_sup_contains[i];
+            if(!tc->ancestor||!tc->ancestor[0]||!tc->descendant||!tc->descendant[0]){g_file=tc->file;fail_at(tc->line,"empty territory-contains field");}
+            if(strcmp(tc->ancestor,tc->descendant)==0){g_file=tc->file;fail_at(tc->line,"territory-contains '%s' contains itself",tc->ancestor);}
+            if(i>0u&&sup_contains_cmp(&g_sup_contains[i-1u],tc)==0){g_file=tc->file;fail_at(tc->line,"duplicate territory-contains pair '%s'/'%s'",tc->ancestor,tc->descendant);}
+        }
+    }
 }
 
 static void emit_supplemental_header(sbuf_t* out)
@@ -3560,6 +3640,7 @@ static void emit_supplemental_header(sbuf_t* out)
       "    const sldf_currency_fraction_t* currencies; size_t currency_count;\n"
       "    const sldf_hour_cycle_t* hour_cycles; size_t hour_cycle_count;\n"
       "    const sldf_calendar_preference_t* calendar_preferences; size_t calendar_preference_count;\n"
+      "    const sldf_territory_contains_t* territory_contains; size_t territory_contains_count;\n"
       "    const char* schema_version; const char* data_version;\n"
       "} sldf_supplemental_generated_t;\n"
       "extern const sldf_supplemental_generated_t suts_sldf_supplemental_generated;\n"
@@ -3668,9 +3749,20 @@ static void emit_supplemental_source(sbuf_t* out)
     }else{
         sb_puts(out,"\nstatic const sldf_calendar_preference_t sldf_calendar_preference_records[1] = { { NULL, NULL } };\n");
     }
+    if(g_sup_contains_count){
+        sb_puts(out,"\nstatic const sldf_territory_contains_t sldf_territory_contains_records[] = {\n");
+        for(i=0u;i<g_sup_contains_count;i++){
+            const sup_contains_t* tc=&g_sup_contains[i];
+            sb_puts(out,"    { .ancestor=");emit_c_string(out,tc->ancestor);sb_puts(out,", .descendant=");emit_c_string(out,tc->descendant);sb_puts(out," }");
+            sb_puts(out,i+1u<g_sup_contains_count?",\n":"\n");
+        }
+        sb_puts(out,"};\n");
+    }else{
+        sb_puts(out,"\nstatic const sldf_territory_contains_t sldf_territory_contains_records[1] = { { NULL, NULL } };\n");
+    }
     sb_printf(out,"\nconst sldf_supplemental_generated_t suts_sldf_supplemental_generated = {\n"
-                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, sldf_numbering_system_records, (size_t)%uu, sldf_currency_fraction_records, (size_t)%uu, sldf_hour_cycle_records, (size_t)%uu, sldf_calendar_preference_records, (size_t)%uu, ",
-                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count,(unsigned)g_sup_numsys_count,(unsigned)g_sup_currency_count,(unsigned)g_sup_hours_count,(unsigned)g_sup_calpref_count);
+                " sldf_likely_subtag_records, (size_t)%uu, sldf_week_data_records, (size_t)%uu, sldf_week_preference_records, (size_t)%uu, sldf_numbering_system_records, (size_t)%uu, sldf_currency_fraction_records, (size_t)%uu, sldf_hour_cycle_records, (size_t)%uu, sldf_calendar_preference_records, (size_t)%uu, sldf_territory_contains_records, (size_t)%uu, ",
+                (unsigned)g_sup_count,(unsigned)g_sup_week_count,(unsigned)g_sup_week_pref_count,(unsigned)g_sup_numsys_count,(unsigned)g_sup_currency_count,(unsigned)g_sup_hours_count,(unsigned)g_sup_calpref_count,(unsigned)g_sup_contains_count);
     emit_c_string(out,g_sup_schema_version);sb_puts(out,",");emit_c_string(out,g_sup_data_version);sb_puts(out,"\n};\n");
 }
 
@@ -5657,7 +5749,7 @@ int main(int argc, char** argv)
         validate_keyboards();
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count || g_sup_contains_count) {
         validate_supplemental();
     }
 
@@ -5753,7 +5845,7 @@ int main(int argc, char** argv)
         ksource_path = NULL;
     }
 
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count || g_sup_contains_count) {
         sb_init(&sheader);
         sb_init(&ssource);
         emit_supplemental_header(&sheader);
@@ -5797,7 +5889,7 @@ int main(int argc, char** argv)
             ok &= check_file(kheader_path, &kheader, "Keyboards header");
             ok &= check_file(ksource_path, &ksource, "Keyboards source");
         }
-        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
+        if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count || g_sup_contains_count) {
             ok &= check_file(sheader_path, &sheader, "Supplemental header");
             ok &= check_file(ssource_path, &ssource, "Supplemental source");
         }
@@ -5809,7 +5901,7 @@ int main(int argc, char** argv)
                    (unsigned long)g_general_count,
                    (unsigned long)g_num_count,
                    (unsigned long)g_date_count);
-            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, %lu hour-cycle, and %lu calendar-preference records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count,(unsigned long)g_sup_calpref_count);
+            printf("sldf-xmlc: %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, %lu hour-cycle, %lu calendar-preference, and %lu territory-contains records verified\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count,(unsigned long)g_sup_calpref_count,(unsigned long)g_sup_contains_count);
         }
         return 0;
     }
@@ -5845,7 +5937,7 @@ int main(int argc, char** argv)
         write_file(kheader_path, &kheader);
         write_file(ksource_path, &ksource);
     }
-    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count) {
+    if (g_sup_count || g_sup_week_count || g_sup_week_pref_count || g_sup_numsys_count || g_sup_currency_count || g_sup_hours_count || g_sup_calpref_count || g_sup_contains_count) {
         write_file(sheader_path, &sheader);
         write_file(ssource_path, &ssource);
     }
@@ -5855,7 +5947,7 @@ int main(int argc, char** argv)
                (unsigned long)g_locale_count, (unsigned long)index_size,
                (unsigned long)g_general_count, (unsigned long)gindex_size,
                (unsigned long)g_num_count, (unsigned long)g_date_count, outdir);
-        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, %lu hour-cycle, and %lu calendar-preference records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count,(unsigned long)g_sup_calpref_count);
+        printf("sldf-xmlc: wrote %lu Supplemental likely-subtag, %lu week-data, %lu week-preference, %lu numbering-system, %lu currency-fraction, %lu hour-cycle, %lu calendar-preference, and %lu territory-contains records\n",(unsigned long)g_sup_count,(unsigned long)g_sup_week_count,(unsigned long)g_sup_week_pref_count,(unsigned long)g_sup_numsys_count,(unsigned long)g_sup_currency_count,(unsigned long)g_sup_hours_count,(unsigned long)g_sup_calpref_count,(unsigned long)g_sup_contains_count);
         for (i = 0u; i < g_locale_count; i++) {
             printf("  %-12s parent=%-12s depth=%u status=%s source=%s%s%s\n",
                    g_locales[i].tag,

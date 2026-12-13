@@ -507,6 +507,54 @@ sldf_general_context_transform_t sldf_general_context_transform(
     return SUTS_SLDF_GENERAL_TRANSFORM_NONE;
 }
 
+suts_sldf_status_t sldf_general_apply_context_transform(
+    const char* locale, sldf_general_context_t context,
+    const char* in, char* out, size_t cap)
+{
+    sldf_general_context_transform_t tr;
+    char canon[SLDF_GENERAL_TAG_BUF];
+    size_t len, i;
+    int in_word = 0;
+    if (!locale || !in || !out)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    if ((unsigned)context >= SUTS_SLDF_GENERAL_CONTEXT_COUNT)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    if (cap == 0u)
+        return SUTS_SLDF_ERR_OVERFLOW;
+    if (sldf_locale_canonicalize(locale, canon, sizeof(canon)) != SUTS_SLDF_OK)
+        return SUTS_SLDF_ERR_BAD_TAG;
+    if (!gen_core_anchor(canon))
+        return SUTS_SLDF_NOT_FOUND;
+    len = 0u;
+    while (in[len])
+        len++;
+    if (len + 1u > cap)
+        return SUTS_SLDF_ERR_OVERFLOW;
+    tr = sldf_general_context_transform(locale, context);
+    for (i = 0u; i < len; i++) {
+        unsigned char c = (unsigned char)in[i];
+        int alpha = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+        if (tr == SUTS_SLDF_GENERAL_TRANSFORM_UPPERCASE &&
+            c >= 'a' && c <= 'z')
+            c = (unsigned char)(c - 'a' + 'A');
+        else if (tr == SUTS_SLDF_GENERAL_TRANSFORM_LOWERCASE &&
+                 c >= 'A' && c <= 'Z')
+            c = (unsigned char)(c - 'A' + 'a');
+        else if (tr == SUTS_SLDF_GENERAL_TRANSFORM_TITLECASE && alpha) {
+            if (!in_word) {
+                if (c >= 'a' && c <= 'z')
+                    c = (unsigned char)(c - 'a' + 'A');
+            } else if (c >= 'A' && c <= 'Z') {
+                c = (unsigned char)(c - 'A' + 'a');
+            }
+        }
+        in_word = alpha ? 1 : 0;
+        out[i] = (char)c;
+    }
+    out[len] = '\0';
+    return SUTS_SLDF_OK;
+}
+
 /* ── Exemplars ─────────────────────────────────────────────────────── */
 
 const sldf_general_exemplar_t* sldf_general_exemplar(

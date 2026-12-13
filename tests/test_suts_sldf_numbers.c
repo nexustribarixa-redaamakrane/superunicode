@@ -331,6 +331,30 @@ static void test_rounding(void)
     assert(sldf_numbers_format_decimal_mode(
                "en", NULL, "1.5", (sldf_number_rounding_mode_t)99, buf, 128,
                NULL) == SUTS_SLDF_ERR_INVALID_ARG);
+    /* Mode variants for percent/currency/per-mille. */
+    assert(sldf_numbers_format_percent_mode("en", NULL, "0.12355",
+                                            SUTS_SLDF_NUMBER_ROUND_DOWN, buf,
+                                            128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "12.35%"));
+    assert(sldf_numbers_format_currency_mode("en", NULL, "12.345", "USD",
+                                             SUTS_SLDF_NUMBER_ROUND_HALF_UP,
+                                             buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "$12.35"));
+    assert(sldf_numbers_format_currency_accounting_mode(
+               "en", NULL, "-12.345", "USD", SUTS_SLDF_NUMBER_ROUND_HALF_UP,
+               buf, 128, NULL) == SUTS_SLDF_OK);
+    assert(scps_ascii_eq(buf, "($12.35)"));
+    {
+        size_t pn = 0u;
+        assert(sldf_numbers_format_per_mille_mode(
+                   "en", NULL, "0.1234567", SUTS_SLDF_NUMBER_ROUND_DOWN, buf,
+                   128, &pn) == SUTS_SLDF_OK);
+        assert(buf[pn - 1u] == (sucs_ex_char_t)0x2030u);
+        assert(pn == 8u); /* "123.456" + U+2030 */
+    }
+    assert(sldf_numbers_format_percent_mode(
+               "en", NULL, "1", (sldf_number_rounding_mode_t)99, buf, 128,
+               NULL) == SUTS_SLDF_ERR_INVALID_ARG);
     /* Per-mille: ×1000 with inherited ‰ sign (U+2030). */
     {
         size_t n = 0u;

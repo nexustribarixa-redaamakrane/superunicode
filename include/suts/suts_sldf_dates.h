@@ -185,6 +185,14 @@ bool sldf_dates_gregorian_to_julian(int32_t year, uint8_t month, uint8_t day,
 bool sldf_dates_julian_to_gregorian(int32_t year, uint8_t month, uint8_t day,
                                     int32_t* out_year, uint8_t* out_month,
                                     uint8_t* out_day);
+/* ISO week date <-> Gregorian date. Outputs unchanged on invalid input. */
+bool sldf_dates_to_iso_week_date(int32_t year, uint8_t month, uint8_t day,
+                                 int32_t* iso_year, uint8_t* iso_week,
+                                 uint8_t* iso_weekday);
+bool sldf_dates_from_iso_week_date(int32_t iso_year, uint8_t iso_week,
+                                   uint8_t iso_weekday,
+                                   int32_t* out_year, uint8_t* out_month,
+                                   uint8_t* out_day);
 bool sldf_dates_valid(const sldf_datetime_t* value);
 int  sldf_dates_weekday(int32_t year, uint8_t month, uint8_t day); /* 0=Sun */
 

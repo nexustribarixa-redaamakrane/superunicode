@@ -156,6 +156,30 @@ int main(void) {
   assert(sldf_collation_key("en", "standard", a, 1u, scratch, 256u, NULL) ==
          SUTS_SLDF_ERR_INVALID_ARG);
 
+  { /* effective inherited options accessor */
+    suts_suca_options_t opts;
+    uint8_t numeric = 99u;
+    assert(sldf_collation_options("en", "standard", &opts, &numeric) ==
+           SUTS_SLDF_OK);
+    assert(numeric == 1u);
+    assert(opts.strength == SUTS_SUCA_STRENGTH_TERTIARY);
+    assert(sldf_collation_options("en", "dictionary", &opts, &numeric) ==
+           SUTS_SLDF_OK);
+    assert(opts.strength == SUTS_SUCA_STRENGTH_SECONDARY);
+    assert(numeric == 0u); /* dictionary record does not inherit en/standard numeric */
+    assert(sldf_collation_options("fr", NULL, &opts, &numeric) == SUTS_SLDF_OK);
+    assert(opts.backward_secondary);
+    assert(numeric == 0u);
+    assert(sldf_collation_options("ar-EG", "standard", &opts, &numeric) ==
+           SUTS_SLDF_OK);
+    assert(numeric == 1u);
+    assert(sldf_collation_options(NULL, "standard", &opts, &numeric) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_collation_options("en", "standard", NULL, &numeric) ==
+           SUTS_SLDF_ERR_INVALID_ARG);
+    assert(sldf_collation_options("en", "standard", &opts, NULL) ==
+           SUTS_SLDF_OK); /* numeric_out optional */
+  }
   { /* numeric-aware keys (transformed digit runs through SUCA) */
     suts_suca_weight_t scratch1[256], scratch2[256];
     sucs_ex_char_t t2[2] = {(sucs_ex_char_t)'a', (sucs_ex_char_t)'2'};

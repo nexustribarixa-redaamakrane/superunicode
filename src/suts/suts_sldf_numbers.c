@@ -902,28 +902,45 @@ suts_sldf_status_t sldf_numbers_format_decimal(
                                             out, cap, out_len);
 }
 
-suts_sldf_status_t sldf_numbers_format_percent(
+static int num_mode_valid(sldf_number_rounding_mode_t mode)
+{
+    return (int)mode >= 0 && (int)mode <= (int)SUTS_SLDF_NUMBER_ROUND_UP;
+}
+
+suts_sldf_status_t sldf_numbers_format_percent_mode(
     const char* locale, const char* number_system, const char* value,
+    sldf_number_rounding_mode_t mode,
     sucs_ex_char_t* out, size_t cap, size_t* out_len)
 {
     const char* pattern;
     if (!locale || !value || !out) return SUTS_SLDF_ERR_INVALID_ARG;
+    if (!num_mode_valid(mode)) return SUTS_SLDF_ERR_INVALID_ARG;
     if (cap == 0u) return SUTS_SLDF_ERR_OVERFLOW;
     pattern = num_get_pattern(locale, number_system, PAT_PERCENT);
     if (!pattern) return SUTS_SLDF_NOT_FOUND;
     return num_format_with_pattern(locale, number_system, value, pattern,
-                                   NULL, (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
-                                   out, cap, out_len);
+                                   NULL, (int)mode, out, cap, out_len);
 }
 
-suts_sldf_status_t sldf_numbers_format_per_mille(
+suts_sldf_status_t sldf_numbers_format_percent(
     const char* locale, const char* number_system, const char* value,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    return sldf_numbers_format_percent_mode(
+        locale, number_system, value, SUTS_SLDF_NUMBER_ROUND_HALF_EVEN, out,
+        cap, out_len);
+}
+
+suts_sldf_status_t sldf_numbers_format_per_mille_mode(
+    const char* locale, const char* number_system, const char* value,
+    sldf_number_rounding_mode_t mode,
     sucs_ex_char_t* out, size_t cap, size_t* out_len)
 {
     const char* pattern;
     char patbuf[512];
     size_t len = 0u, i;
     if (!locale || !value || !out) return SUTS_SLDF_ERR_INVALID_ARG;
+    if (!num_mode_valid(mode)) return SUTS_SLDF_ERR_INVALID_ARG;
     if (cap == 0u) return SUTS_SLDF_ERR_OVERFLOW;
     pattern = num_get_pattern(locale, number_system, PAT_DECIMAL);
     if (!pattern) return SUTS_SLDF_NOT_FOUND;
@@ -935,8 +952,33 @@ suts_sldf_status_t sldf_numbers_format_per_mille(
     patbuf[len++] = (char)0xB0;
     patbuf[len] = '\0';
     return num_format_with_pattern(locale, number_system, value, patbuf,
-                                   NULL, (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
-                                   out, cap, out_len);
+                                   NULL, (int)mode, out, cap, out_len);
+}
+
+suts_sldf_status_t sldf_numbers_format_per_mille(
+    const char* locale, const char* number_system, const char* value,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    return sldf_numbers_format_per_mille_mode(
+        locale, number_system, value, SUTS_SLDF_NUMBER_ROUND_HALF_EVEN, out,
+        cap, out_len);
+}
+
+suts_sldf_status_t sldf_numbers_format_currency_mode(
+    const char* locale, const char* number_system, const char* value,
+    const char* currency_code, sldf_number_rounding_mode_t mode,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
+    const char* pattern;
+    if (!locale || !value || !out || !currency_code)
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    if (!num_mode_valid(mode)) return SUTS_SLDF_ERR_INVALID_ARG;
+    if (cap == 0u) return SUTS_SLDF_ERR_OVERFLOW;
+    pattern = num_get_pattern(locale, number_system, PAT_CURRENCY);
+    if (!pattern) return SUTS_SLDF_NOT_FOUND;
+    return num_format_with_pattern(locale, number_system, value, pattern,
+                                   currency_code, (int)mode, out, cap,
+                                   out_len);
 }
 
 suts_sldf_status_t sldf_numbers_format_currency(
@@ -944,16 +986,28 @@ suts_sldf_status_t sldf_numbers_format_currency(
     const char* currency_code, sucs_ex_char_t* out, size_t cap,
     size_t* out_len)
 {
+    return sldf_numbers_format_currency_mode(
+        locale, number_system, value, currency_code,
+        SUTS_SLDF_NUMBER_ROUND_HALF_EVEN, out, cap, out_len);
+}
+
+suts_sldf_status_t sldf_numbers_format_currency_accounting_mode(
+    const char* locale, const char* number_system, const char* value,
+    const char* currency_code, sldf_number_rounding_mode_t mode,
+    sucs_ex_char_t* out, size_t cap, size_t* out_len)
+{
     const char* pattern;
     if (!locale || !value || !out || !currency_code)
         return SUTS_SLDF_ERR_INVALID_ARG;
+    if (!num_mode_valid(mode)) return SUTS_SLDF_ERR_INVALID_ARG;
     if (cap == 0u) return SUTS_SLDF_ERR_OVERFLOW;
-    pattern = num_get_pattern(locale, number_system, PAT_CURRENCY);
+    pattern = num_get_pattern(locale, number_system, PAT_CURRENCY_ACCOUNTING);
+    if (!pattern)
+        pattern = num_get_pattern(locale, number_system, PAT_CURRENCY);
     if (!pattern) return SUTS_SLDF_NOT_FOUND;
     return num_format_with_pattern(locale, number_system, value, pattern,
-                                   currency_code,
-                                   (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
-                                   out, cap, out_len);
+                                   currency_code, (int)mode, out, cap,
+                                   out_len);
 }
 
 suts_sldf_status_t sldf_numbers_format_currency_accounting(
@@ -961,18 +1015,9 @@ suts_sldf_status_t sldf_numbers_format_currency_accounting(
     const char* currency_code, sucs_ex_char_t* out, size_t cap,
     size_t* out_len)
 {
-    const char* pattern;
-    if (!locale || !value || !out || !currency_code)
-        return SUTS_SLDF_ERR_INVALID_ARG;
-    if (cap == 0u) return SUTS_SLDF_ERR_OVERFLOW;
-    pattern = num_get_pattern(locale, number_system, PAT_CURRENCY_ACCOUNTING);
-    if (!pattern)
-        pattern = num_get_pattern(locale, number_system, PAT_CURRENCY);
-    if (!pattern) return SUTS_SLDF_NOT_FOUND;
-    return num_format_with_pattern(locale, number_system, value, pattern,
-                                   currency_code,
-                                   (int)SUTS_SLDF_NUMBER_ROUND_HALF_EVEN,
-                                   out, cap, out_len);
+    return sldf_numbers_format_currency_accounting_mode(
+        locale, number_system, value, currency_code,
+        SUTS_SLDF_NUMBER_ROUND_HALF_EVEN, out, cap, out_len);
 }
 
 static int num_special_common(const char* locale, const char* number_system,

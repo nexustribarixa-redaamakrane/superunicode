@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SLDF General dataset: Swedish (sparse; script/territory display names). -->
+<sldf-dataset xmlns="urn:superunicode:sldf:general:1.0"
+              schema-version="1.0"
+              data-version="1.0"
+              generator="sldf-xmlc">
+  <locale id="sv">
+    <names>
+      <language code="sv" name="svenska"/>
+      <language code="en" name="engelska"/>
+      <script code="Latn" name="latin"/>
+      <territory code="SE" name="Sverige"/>
+    </names>
+    <measurement system="metric"/>
+  </locale>
+</sldf-dataset>

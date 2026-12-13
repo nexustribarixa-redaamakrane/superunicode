@@ -324,6 +324,20 @@ static int col_numeric_compare(const sucs_ex_char_t *a, size_t an,
   return st;
 }
 
+suts_sldf_status_t sldf_collation_options(const char *locale, const char *type,
+                                          suts_suca_options_t *out_options,
+                                          uint8_t *numeric_out) {
+  uint8_t v = 0u;
+  if (!locale || !out_options)
+    return SUTS_SLDF_ERR_INVALID_ARG;
+  if (!type || !type[0])
+    type = "standard";
+  col_options(locale, type, out_options);
+  if (numeric_out)
+    *numeric_out = col_uint(locale, type, 4, &v) ? v : 0u;
+  return SUTS_SLDF_OK;
+}
+
 suts_sldf_status_t sldf_collation_key(const char *locale, const char *type,
                                       const sucs_ex_char_t *text,
                                       size_t text_len,

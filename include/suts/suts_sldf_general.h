@@ -238,6 +238,16 @@ sldf_general_measurement_system_t  sldf_general_measurement_system(const char* l
 sldf_general_context_transform_t   sldf_general_context_transform(
     const char* locale, sldf_general_context_t context);
 
+/* Apply the locale's inherited context transform to `in` (byte string with
+ * embedded NUL-terminated copy; length from strlen). Case mapping is
+ * ASCII-only: non-ASCII bytes pass through unchanged. Titlecase uppercases
+ * the first ASCII letter of each word and lowercases the rest of the word.
+ * Output is NUL-terminated in `out` (`cap` includes terminator); on error
+ * `out` is unchanged. Returns OK/INVALID_ARG/BAD_TAG/NOT_FOUND/OVERFLOW. */
+suts_sldf_status_t sldf_general_apply_context_transform(
+    const char* locale, sldf_general_context_t context,
+    const char* in, char* out, size_t cap);
+
 /* ── Exemplars, delimiters, lists, units, annotations ───────────────── */
 const sldf_general_exemplar_t* sldf_general_exemplar(
     const char* locale, sldf_general_exemplar_type_t type);

@@ -27,7 +27,7 @@ static void test_registry(void)
     const sldf_general_record_t* r;
     size_t n = sldf_general_registry_count();
 
-    assert(n == 14u); /* root + 13 locales incl. sr/pt/ko/nl/uk */
+    assert(n == 15u); /* root + 14 locales incl. sr/pt/ko/nl/uk/sv */
     assert(sldf_general_record_at(n) == NULL);
 
     r = sldf_general_record("en");
@@ -133,6 +133,9 @@ static void test_format_locale(void)
     assert(sldf_general_format_locale("uk", "uk-UA", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
     assert(strcmp(buf, "українська (Україна)") == 0);
+    assert(sldf_general_format_locale("sv", "sv-SE", buf, sizeof(buf)) ==
+           SUTS_SLDF_OK);
+    assert(strcmp(buf, "svenska (Sverige)") == 0);
 
     assert(sldf_general_format_locale("fr", "de-DE", buf, sizeof(buf)) ==
            SUTS_SLDF_OK);
@@ -193,6 +196,36 @@ static void test_layout_measurement_context(void)
     assert(sldf_general_context_transform(
                "en", (sldf_general_context_t)99) ==
            SUTS_SLDF_GENERAL_TRANSFORM_NONE);
+    {
+        char buf[64];
+        assert(sldf_general_apply_context_transform(
+                   "en", SUTS_SLDF_GENERAL_CONTEXT_UI_LIST_OR_MENU,
+                   "hELLO wORLD", buf, sizeof(buf)) == SUTS_SLDF_OK);
+        assert(strcmp(buf, "Hello World") == 0);
+        assert(sldf_general_apply_context_transform(
+                   "en", SUTS_SLDF_GENERAL_CONTEXT_STAND_ALONE, "mixed Case",
+                   buf, sizeof(buf)) == SUTS_SLDF_OK);
+        assert(strcmp(buf, "MIXED CASE") == 0);
+        /* NONE transform copies unchanged */
+        assert(sldf_general_apply_context_transform(
+                   "de", SUTS_SLDF_GENERAL_CONTEXT_STAND_ALONE, "mixed Case",
+                   buf, sizeof(buf)) == SUTS_SLDF_OK);
+        assert(strcmp(buf, "mixed Case") == 0);
+        buf[0] = 'X';
+        assert(sldf_general_apply_context_transform(
+                   "en", SUTS_SLDF_GENERAL_CONTEXT_UI_LIST_OR_MENU, "hello",
+                   buf, 3u) == SUTS_SLDF_ERR_OVERFLOW);
+        assert(buf[0] == 'X');
+        assert(sldf_general_apply_context_transform(
+                   NULL, SUTS_SLDF_GENERAL_CONTEXT_UI_LIST_OR_MENU, "x", buf,
+                   sizeof(buf)) == SUTS_SLDF_ERR_INVALID_ARG);
+        assert(sldf_general_apply_context_transform(
+                   "not a tag", SUTS_SLDF_GENERAL_CONTEXT_UI_LIST_OR_MENU,
+                   "x", buf, sizeof(buf)) == SUTS_SLDF_ERR_BAD_TAG);
+        assert(sldf_general_apply_context_transform(
+                   "en", (sldf_general_context_t)99, "x", buf,
+                   sizeof(buf)) == SUTS_SLDF_ERR_INVALID_ARG);
+    }
     printf("[PASS] test_layout_measurement_context\n");
 }
 
