@@ -266,8 +266,11 @@ suts_sldf_status_t sldf_keyboard_press(const char *locale, const char *keyboard,
   if (!core)
     return SUTS_SLDF_ERR_BAD_TAG;
   while (core) {
-    const sldf_keyboard_mapping_t *m =
-        kbd_mapping_find(core->tag, keyboard, layer, key);
+    const sldf_keyboard_mapping_t *m = NULL;
+    /* Per-locale fallback: requested layer, then base layer, then parent. */
+    m = kbd_mapping_find(core->tag, keyboard, layer, key);
+    if (!m && !kbd_streq(layer, "base"))
+      m = kbd_mapping_find(core->tag, keyboard, "base", key);
     if (m) {
       if (m->output_length > cap)
         return SUTS_SLDF_ERR_OVERFLOW;

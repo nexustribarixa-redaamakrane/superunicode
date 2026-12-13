@@ -461,6 +461,22 @@ static void pn_emit_token(sucs_ex_char_t **out, size_t cap, size_t *len,
     pn_emit_field(out, cap, len, "surname", f, PN_MONOGRAM, emitting);
     return;
   }
+  if (pn_streq(token, "surname2-monogram-allCaps")) {
+    pn_emit_field(out, cap, len, "surname2", f, PN_MONOGRAM_ALLCAPS, emitting);
+    return;
+  }
+  if (pn_streq(token, "surname2-monogram")) {
+    pn_emit_field(out, cap, len, "surname2", f, PN_MONOGRAM, emitting);
+    return;
+  }
+  if (pn_streq(token, "surname2-initial-retain")) {
+    pn_emit_field(out, cap, len, "surname2", f, PN_INITIAL_RETAIN, emitting);
+    return;
+  }
+  if (pn_streq(token, "surname2-initial")) {
+    pn_emit_field(out, cap, len, "surname2", f, PN_INITIAL, emitting);
+    return;
+  }
   if (pn_streq(token, "surname-initial-retain")) {
     pn_emit_field(out, cap, len, "surname", f, PN_INITIAL_RETAIN, emitting);
     return;

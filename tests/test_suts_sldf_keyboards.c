@@ -90,6 +90,9 @@ int main(void) {
   expect_key("fr-FR", "standard", "shift", "q", (sucs_ex_char_t)'A');
   expect_key("fr", "standard", "shift", "z", (sucs_ex_char_t)'W');
   expect_key("fr", "standard", "base", "e", (sucs_ex_char_t)'e'); /* root fallback */
+  /* Layer fallback: unknown layer falls back to base within the locale. */
+  expect_key("root", "standard", "alt", "a", (sucs_ex_char_t)'a');
+  expect_key("de", "standard", "alt", "y", (sucs_ex_char_t)'z');
   expect_key("en", NULL, NULL, "a", (sucs_ex_char_t)'a');
   expect_key("en-US", "standard", "base", "z", (sucs_ex_char_t)'z');
   expect_key("EN_US", "standard", "shift", "a", (sucs_ex_char_t)'A');
@@ -108,7 +111,8 @@ int main(void) {
 
   reject("root", "standard", "base", "no-such-key", SUTS_SLDF_NOT_FOUND);
   reject("root", "no-such-keyboard", "base", "a", SUTS_SLDF_NOT_FOUND);
-  reject("root", "standard", "no-such-layer", "a", SUTS_SLDF_NOT_FOUND);
+  expect_key("root", "standard", "no-such-layer", "a",
+             (sucs_ex_char_t)'a'); /* falls back to base layer */
   reject("", "standard", "base", "a", SUTS_SLDF_ERR_BAD_TAG);
   reject("not a tag", "standard", "base", "a", SUTS_SLDF_ERR_BAD_TAG);
   reject("en--US", "standard", "base", "a", SUTS_SLDF_ERR_BAD_TAG);

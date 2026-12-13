@@ -11,6 +11,7 @@ static const sldf_messageformat_record_t sldf_messageformat_records[] = {
     { .tag="en", .id="literal-placeholder", .pattern="Say {|hello|} to {$name}." },
     { .tag="en", .id="local-literal", .pattern=".local $greeting = {|Hello|}\012{{{$greeting}}}" },
     { .tag="en", .id="local-match", .pattern=".local $os = {$platform :string}\012.match $os\012windows {{Settings}}\012* {{Preferences}}" },
+    { .tag="en", .id="multi", .pattern=".match $os $formality\012windows formal {{Settings formal}}\012windows * {{Settings}}\012* formal {{Formal}}\012* * {{Preferences}}" },
     { .tag="en", .id="named", .pattern="Name: {$name :string}" },
     { .tag="en", .id="os", .pattern=".match $os\012windows {{Settings}}\012* {{Preferences}}" },
     { .tag="en", .id="os-literal", .pattern=".match $os\012|*| {{Literal star}}\012* {{Fallback}}" },

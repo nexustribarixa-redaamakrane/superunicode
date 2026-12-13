@@ -540,24 +540,37 @@ static int mf_match_render(const char *pattern, const char *end,
   size_t fallback_len = 0u;
   const char *selected = NULL;
   size_t selected_len = 0u;
-  char varname[MF_TOKEN_BUF];
-  const sldf_messageformat_arg_t *arg;
+  char varnames[4][MF_TOKEN_BUF];
+  const sldf_messageformat_arg_t *selargs[4];
+  size_t nsel = 0u;
   p = mf_skip_ws(p + 6u, end); /* `.match` length=6 */
-  if (p >= end || *p != '$')
+  while (p < end && *p == '$') {
+    if (nsel >= 4u)
+      return SUTS_SLDF_ERR_INVALID_ARG;
+    p++;
+    if (!mf_take_word(&p, end, varnames[nsel], sizeof(varnames[nsel])) ||
+        !mf_name_ok(varnames[nsel]))
+      return SUTS_SLDF_ERR_INVALID_ARG;
+    selargs[nsel] = mf_resolve_arg(args, arg_count, decls, decl_count,
+                                   varnames[nsel], mf_len(varnames[nsel]));
+    nsel++;
+    p = mf_skip_ws(p, end);
+  }
+  if (nsel == 0u)
     return SUTS_SLDF_ERR_INVALID_ARG;
-  p++;
-  if (!mf_take_word(&p, end, varname, sizeof(varname)) || !mf_name_ok(varname))
-    return SUTS_SLDF_ERR_INVALID_ARG;
-  arg = mf_resolve_arg(args, arg_count, decls, decl_count, varname,
-                       mf_len(varname));
   while (p < end) {
-    char key[MF_TOKEN_BUF];
-    int is_literal = 0;
+    char keys[4][MF_TOKEN_BUF];
+    int lits[4];
+    size_t ki;
+    int matched = 1;
     p = mf_skip_ws(p, end);
     if (p >= end)
       break;
-    if (!mf_take_key(&p, end, key, sizeof(key), &is_literal))
-      return SUTS_SLDF_ERR_INVALID_ARG;
+    for (ki = 0u; ki < nsel; ki++) {
+      p = mf_skip_ws(p, end);
+      if (!mf_take_key(&p, end, keys[ki], sizeof(keys[ki]), &lits[ki]))
+        return SUTS_SLDF_ERR_INVALID_ARG;
+    }
     p = mf_skip_ws(p, end);
     if (p + 1 >= end || p[0] != '{' || p[1] != '{')
       return SUTS_SLDF_ERR_INVALID_ARG;
@@ -569,14 +582,27 @@ static int mf_match_render(const char *pattern, const char *end,
         close++;
       if (close + 1 >= end)
         return SUTS_SLDF_ERR_INVALID_ARG;
-      if (!is_literal && mf_streq(key, "*")) {
-        fallback = body;
-        fallback_len = (size_t)(close - body);
+      for (ki = 0u; ki < nsel; ki++) {
+        if (!lits[ki] && mf_streq(keys[ki], "*"))
+          continue;
+        if (!mf_key_matches(selargs[ki], keys[ki], lits[ki])) {
+          matched = 0;
+          break;
+        }
       }
-      if (!selected && (is_literal || !mf_streq(key, "*")) &&
-          mf_key_matches(arg, key, is_literal)) {
+      if (nsel == 1u) {
+        if (!lits[0] && mf_streq(keys[0], "*")) {
+          fallback = body;
+          fallback_len = (size_t)(close - body);
+        } else if (!selected && matched) {
+          selected = body;
+          selected_len = (size_t)(close - body);
+        }
+      } else if (matched && !selected) {
         selected = body;
         selected_len = (size_t)(close - body);
+        p = close + 2;
+        break; /* ordered first-match for multi-selector */
       }
       p = close + 2;
     }

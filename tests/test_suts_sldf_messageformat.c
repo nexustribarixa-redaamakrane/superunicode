@@ -63,7 +63,7 @@ int main(void) {
   assert(strcmp(sldf_messageformat_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_messageformat_schema_version(), "1.0") == 0);
   assert(sldf_messageformat_data_version()[0]);
-  assert(sldf_messageformat_registry_count() == 16u);
+  assert(sldf_messageformat_registry_count() == 17u);
   assert(sldf_messageformat_record_at(0) != NULL);
   assert(sldf_messageformat_record_at(sldf_messageformat_registry_count()) ==
          NULL);
@@ -116,6 +116,20 @@ int main(void) {
     expect("en", "local-literal", NULL, 0u, "Hello");
     expect("en", "literal-placeholder", args, 3u, "Say hello to Robert.");
     expect("en", "named", args, 3u, "Name: Robert");
+    { /* multi-selector: ordered first-match, per-position * */
+      sldf_messageformat_arg_t ma[2];
+      sucs_ex_char_t mos[32], mfor[32];
+      ma[0] = arg("os", "windows", mos, 32);
+      ma[1] = arg("formality", "formal", mfor, 32);
+      expect("en", "multi", ma, 2u, "Settings formal");
+      ma[1] = arg("formality", "other", mfor, 32);
+      expect("en", "multi", ma, 2u, "Settings");
+      ma[0] = arg("os", "mac", mos, 32);
+      ma[1] = arg("formality", "formal", mfor, 32);
+      expect("en", "multi", ma, 2u, "Formal");
+      ma[1] = arg("formality", "other", mfor, 32);
+      expect("en", "multi", ma, 2u, "Preferences");
+    }
     {
       sldf_messageformat_arg_t ca[1];
       sucs_ex_char_t cscratch[32];

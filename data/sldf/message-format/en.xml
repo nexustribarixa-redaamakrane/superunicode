@@ -24,6 +24,11 @@ windows {{Settings}}
 windows {{Settings}}
 * {{Preferences}}"/>
     <message id="literal-placeholder" value="Say {|hello|} to {$name}."/>
+    <message id="multi" value=".match $os $formality
+windows formal {{Settings formal}}
+windows * {{Settings}}
+* formal {{Formal}}
+* * {{Preferences}}"/>
     <message id="named" value="Name: {$name :string}"/>
     <message id="count" value="Items: {$count :number}"/>
     <message id="local-literal" value=".local $greeting = {|Hello|}

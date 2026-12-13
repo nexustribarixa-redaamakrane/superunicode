@@ -90,7 +90,7 @@ int main(void) {
   assert(strcmp(sldf_person_names_version_string(), "1.0.0") == 0);
   assert(strcmp(sldf_person_names_schema_version(), "1.0") == 0);
   assert(sldf_person_names_data_version()[0]);
-  assert(sldf_person_name_registry_count() == 192u);
+  assert(sldf_person_name_registry_count() == 227u);
   assert(sldf_person_name_record_at(0) != NULL);
   assert(sldf_person_name_record_at(sldf_person_name_registry_count()) == NULL);
   assert(sldf_person_name_registry_validate() == SUTS_SLDF_OK);
@@ -207,6 +207,16 @@ int main(void) {
   format_expect("ko", &f, SLDF_PERSON_ORDER_SURNAME_FIRST,
                 SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_MONOGRAM,
                 SLDF_PERSON_FORMALITY_FORMAL, "S");
+  /* Converted CLDR es patterns (incl. surname2 monogram). */
+  format_expect("es", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_ADDRESSING,
+                SLDF_PERSON_FORMALITY_FORMAL, "Dr. Smith Jones");
+  format_expect("es", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_MONOGRAM,
+                SLDF_PERSON_FORMALITY_FORMAL, "RSJ");
+  format_expect("es", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
+                SLDF_PERSON_LENGTH_LONG, SLDF_PERSON_USAGE_REFERRING,
+                SLDF_PERSON_FORMALITY_INFORMAL, "Bob Smith Jones");
   format_expect("root", &f, SLDF_PERSON_ORDER_GIVEN_FIRST,
                 SLDF_PERSON_LENGTH_MEDIUM, SLDF_PERSON_USAGE_REFERRING,
                 SLDF_PERSON_FORMALITY_FORMAL,
