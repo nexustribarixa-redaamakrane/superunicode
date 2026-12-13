@@ -268,8 +268,110 @@ static const sucf_decomp_t SUCF_DECOMP_TABLE[] = {
      * none remain in the curated table — U+2126/U+212A were SUVMP-merged
      * into U+03A9/U+004B and U+212B was SUVMP-relocated to 0x00120020. */
 };
+ 
+/* ── Curated compatibility decomposition table (NFK forms) ─────────────
+ * Curated representative compatibility mappings (DerivedNormalizationProps
+ * compat mappings). Sorted ascending by src. Codepoints not listed remain
+ * unchanged under compatibility decomposition. These are decompositions
+ * for NFKD/NFKC: a character like U+FB01 (LATIN SMALL LIGATURE FI)
+ * decomposes to f + i, and U+00A0 (NO-BREAK SPACE) decomposes to a space. */
+typedef struct {
+    sucs_ex_char_t src;
+    sucs_ex_char_t d1;
+    sucs_ex_char_t d2; /* 0 when the mapping is a single element */
+} sucf_compat_t;
 
-/* ── Whether a codepoint is excluded from composition ────────────────
+static const sucf_compat_t SUCF_COMPAT_TABLE[] = {
+    /* No-break space -> space */
+    { 0x00A0ULL, 0x0020ULL, 0 },
+    /* Soft hyphen -> hyphen-minus */
+    { 0x00ADULL, 0x002DULL, 0 },
+    /* Latin ligatures */
+    { 0xFB00ULL, 0x0066ULL, 0x0066ULL },  /* ff */
+    { 0xFB01ULL, 0x0066ULL, 0x0069ULL },  /* fi */
+    { 0xFB02ULL, 0x0066ULL, 0x006CULL },  /* fl */
+    { 0xFB03ULL, 0x0066ULL, 0x0066ULL },  /* ffi */
+    { 0xFB04ULL, 0x0066ULL, 0x0066ULL },  /* ffl */
+    { 0xFB05ULL, 0x0073ULL, 0x0074ULL },  /* st */
+    { 0xFB06ULL, 0x0073ULL, 0x0074ULL },  /* st */
+    /* Kelvin sign -> K */
+    { 0x212AULL, 0x004BULL, 0 },
+    /* Ohm sign -> Omega */
+    { 0x2126ULL, 0x03A9ULL, 0 },
+    /* Angstrom sign -> A + ring above */
+    { 0x212BULL, 0x0041ULL, 0x030AULL },
+    /* Fullwidth Latin letters A-Z */
+    { 0xFF21ULL, 0x0041ULL, 0 },
+    { 0xFF22ULL, 0x0042ULL, 0 },
+    { 0xFF23ULL, 0x0043ULL, 0 },
+    { 0xFF24ULL, 0x0044ULL, 0 },
+    { 0xFF25ULL, 0x0045ULL, 0 },
+    { 0xFF26ULL, 0x0046ULL, 0 },
+    { 0xFF27ULL, 0x0047ULL, 0 },
+    { 0xFF28ULL, 0x0048ULL, 0 },
+    { 0xFF29ULL, 0x0049ULL, 0 },
+    { 0xFF2AULL, 0x004AULL, 0 },
+    { 0xFF2BULL, 0x004BULL, 0 },
+    { 0xFF2CULL, 0x004CULL, 0 },
+    { 0xFF2DULL, 0x004DULL, 0 },
+    { 0xFF2EULL, 0x004EULL, 0 },
+    { 0xFF2FULL, 0x004FULL, 0 },
+    { 0xFF30ULL, 0x0050ULL, 0 },
+    { 0xFF31ULL, 0x0051ULL, 0 },
+    { 0xFF32ULL, 0x0052ULL, 0 },
+    { 0xFF33ULL, 0x0053ULL, 0 },
+    { 0xFF34ULL, 0x0054ULL, 0 },
+    { 0xFF35ULL, 0x0055ULL, 0 },
+    { 0xFF36ULL, 0x0056ULL, 0 },
+    { 0xFF37ULL, 0x0057ULL, 0 },
+    { 0xFF38ULL, 0x0058ULL, 0 },
+    { 0xFF39ULL, 0x0059ULL, 0 },
+    { 0xFF3AULL, 0x005AULL, 0 },
+    /* Fullwidth Latin small letters a-z */
+    { 0xFF41ULL, 0x0061ULL, 0 },
+    { 0xFF42ULL, 0x0062ULL, 0 },
+    { 0xFF43ULL, 0x0063ULL, 0 },
+    { 0xFF44ULL, 0x0064ULL, 0 },
+    { 0xFF45ULL, 0x0065ULL, 0 },
+    { 0xFF46ULL, 0x0066ULL, 0 },
+    { 0xFF47ULL, 0x0047ULL, 0 },
+    { 0xFF48ULL, 0x0048ULL, 0 },
+    { 0xFF49ULL, 0x0049ULL, 0 },
+    { 0xFF4AULL, 0x004AULL, 0 },
+    { 0xFF4BULL, 0x004BULL, 0 },
+    { 0xFF4CULL, 0x004CULL, 0 },
+    { 0xFF4DULL, 0x004DULL, 0 },
+    { 0xFF4EULL, 0x004EULL, 0 },
+    { 0xFF4FULL, 0x004FULL, 0 },
+    { 0xFF50ULL, 0x0050ULL, 0 },
+    { 0xFF51ULL, 0x0051ULL, 0 },
+    { 0xFF52ULL, 0x0052ULL, 0 },
+    { 0xFF53ULL, 0x0053ULL, 0 },
+    { 0xFF54ULL, 0x0054ULL, 0 },
+    { 0xFF55ULL, 0x0055ULL, 0 },
+    { 0xFF56ULL, 0x0056ULL, 0 },
+    { 0xFF57ULL, 0x0057ULL, 0 },
+    { 0xFF58ULL, 0x0058ULL, 0 },
+    { 0xFF59ULL, 0x0059ULL, 0 },
+    { 0xFF5AULL, 0x005AULL, 0 },
+};
+
+/* Binary search for a compatibility decomposition by composed source. */
+static const sucf_compat_t* sucf_compat_find(sucs_ex_char_t cp)
+{
+    size_t lo = 0, hi = SUCF_NELEM(SUCF_COMPAT_TABLE);
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (SUCF_COMPAT_TABLE[mid].src < cp) lo = mid + 1;
+        else hi = mid;
+    }
+    if (lo < SUCF_NELEM(SUCF_COMPAT_TABLE) &&
+        SUCF_COMPAT_TABLE[lo].src == cp)
+        return &SUCF_COMPAT_TABLE[lo];
+    return NULL;
+}
+
+/* Whether a codepoint is excluded from composition ────────────────────
  * Tagged in the decomposition table: entries whose d2 == 0 are singletons
  * and never compose; the Greek/tibetan/non-starter entries above are the
  * canonical exclusion examples. The reorder engine composes only when the
@@ -399,6 +501,28 @@ size_t suas_sucf_decompose_one(sucs_ex_char_t cp,
     return 1;
 }
 
+/* ── Compatibility decomposition (NFK forms) ───────────────────────────
+ * Decompose `cp` into its compatibility-mapping elements. Returns the
+ * number of codepoints written (1 = already primitive / not in the
+ * compatibility table). */
+size_t suas_sucf_decompose_one_compat(sucs_ex_char_t cp,
+                                      const suas_sucf_options_t* o,
+                                      sucs_ex_char_t* out, size_t cap)
+{
+    (void)o;
+    if (!out || cap == 0) return 0;
+    {
+        const sucf_compat_t* d = sucf_compat_find(cp);
+        if (d) {
+            if (cap >= 1) out[0] = d->d1;
+            if (d->d2 != 0 && cap >= 2) out[1] = d->d2;
+            return (d->d2 != 0) ? 2 : 1;
+        }
+    }
+    out[0] = cp;
+    return 1;
+}
+
 /* ── Composition lookup for SUCF-C ──────────────────────────────────
  * Given a starter and a following combining mark, return the composed
  * codepoint, or 0 if no canonical composition exists (or the combination
@@ -512,7 +636,7 @@ static suas_sucf_status_t sucf_finalize(suas_sucf_state_t* st,
     suas_sucf_status_t rc;
 
     for (i = 0; i < st->pending; ++i) {
-        if (st->form == SUAS_SUCF_FORM_C && !blocked) {
+        if ((st->form == SUAS_SUCF_FORM_C || st->form == SUAS_SUCF_FORM_KC) && !blocked) {
             sucs_ex_char_t c = sucf_compose_pair(base, st->win[i]);
             if (c) { base = c; drop[i] = 1; continue; }
         }
@@ -656,8 +780,8 @@ suas_sucf_status_t suas_sucf_process_codepoint(suas_sucf_state_t* st,
         return sucf_absorb(st, cp, o, out, cap, out_count);
     }
     if (suas_sucf_is_hangul(cp)) {
-        if (st->form == SUAS_SUCF_FORM_D) {
-            /* SUCF-D decomposes the syllable algorithmically. */
+        if (st->form == SUAS_SUCF_FORM_D || st->form == SUAS_SUCF_FORM_KD) {
+            /* SUCF-D/KD decomposes the syllable algorithmically. */
             n = suas_sucf_decompose_one(cp, o, parts, 4);
             for (i = 0; i < n; ++i) {
                 rc = sucf_absorb(st, parts[i], o, out, cap, out_count);
@@ -665,14 +789,26 @@ suas_sucf_status_t suas_sucf_process_codepoint(suas_sucf_state_t* st,
             }
             return SUAS_SUCF_OK;
         }
-        /* SUCF-C: an already-composed syllable is canonical; absorb alone;
+        /* SUCF-C/KC: an already-composed syllable is canonical; absorb alone;
          * explicit Jamo sequences are composed algorithmically in absorb. */
         return sucf_absorb(st, cp, o, out, cap, out_count);
     }
-    n = suas_sucf_decompose_one(cp, o, parts, 4);
-    for (i = 0; i < n; ++i) {
-        rc = sucf_absorb(st, parts[i], o, out, cap, out_count);
-        if (rc != SUAS_SUCF_OK) return rc;
+    {
+        sucs_ex_char_t compat[4];
+        size_t cn = 1;
+        compat[0] = cp;
+        /* NFK forms: apply compatibility decomposition first. */
+        if (st->form == SUAS_SUCF_FORM_KD || st->form == SUAS_SUCF_FORM_KC)
+            cn = suas_sucf_decompose_one_compat(cp, o, compat, 4);
+        sucs_ex_char_t canon[4];
+        size_t j, k;
+        for (j = 0; j < cn; ++j) {
+            size_t nn = suas_sucf_decompose_one(compat[j], o, canon, 4);
+            for (k = 0; k < nn; ++k) {
+                rc = sucf_absorb(st, canon[k], o, out, cap, out_count);
+                if (rc != SUAS_SUCF_OK) return rc;
+            }
+        }
     }
     return SUAS_SUCF_OK;
 }
@@ -701,13 +837,27 @@ suas_sucf_quick_t suas_sucf_quick_check(const sucs_ex_char_t* cps, size_t n,
     size_t i;
     int    prev_ccc = -1;
     sucs_ex_char_t starter = 0;
+    suas_sucf_form_t canon_form;
     if (!cps && n != 0) return SUAS_SUCF_QC_MAYBE;
+    /* Map NFK forms to their canonical counterpart for the canonical
+     * part of the check; compatibility decomposition is checked first. */
+    if (form == SUAS_SUCF_FORM_KD)
+        canon_form = SUAS_SUCF_FORM_D;
+    else if (form == SUAS_SUCF_FORM_KC)
+        canon_form = SUAS_SUCF_FORM_C;
+    else
+        canon_form = form;
     for (i = 0; i < n; ++i) {
         sucs_ex_char_t cp = cps[i];
         if (suas_sucf_is_scp(cp) || (cp >= SUCF_ZONE_NATIVE_MIN))
             continue;
+        /* NFK forms: any compatibility decomposition means QC_NO. */
+        if (canon_form != form) {
+            if (sucf_compat_find(cp))
+                return SUAS_SUCF_QC_NO;
+        }
         if (suas_sucf_is_hangul(cp)) {
-            if (form == SUAS_SUCF_FORM_D) return SUAS_SUCF_QC_NO;
+            if (canon_form == SUAS_SUCF_FORM_D) return SUAS_SUCF_QC_NO;
             starter = cp;  /* a composed syllable is already SUCF-C */
             prev_ccc = 0;
             continue;
@@ -715,7 +865,7 @@ suas_sucf_quick_t suas_sucf_quick_check(const sucs_ex_char_t* cps, size_t n,
         {
             const sucf_decomp_t* d = sucf_decomp_find(cp);
             if (d) {
-                if (form == SUAS_SUCF_FORM_D)
+                if (canon_form == SUAS_SUCF_FORM_D)
                     return SUAS_SUCF_QC_NO;   /* needs decomposition */
                 if (d->d2 == 0)
                     return SUAS_SUCF_QC_NO;   /* singleton exclusion → decomposes in C too */
@@ -730,7 +880,7 @@ suas_sucf_quick_t suas_sucf_quick_check(const sucs_ex_char_t* cps, size_t n,
                 starter  = cp;
                 prev_ccc = 0;
             } else {
-                if (form == SUAS_SUCF_FORM_C && starter != 0) {
+                if (canon_form == SUAS_SUCF_FORM_C && starter != 0) {
                     if (sucf_compose_pair(starter, cp) != 0)
                         return SUAS_SUCF_QC_NO;  /* would compose → not maximal */
                 }

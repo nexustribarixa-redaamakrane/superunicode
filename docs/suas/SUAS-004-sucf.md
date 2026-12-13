@@ -143,6 +143,16 @@ by the target form:
    `starter + mark` is in the composition table and neither participant is
    excluded from composition). SUCF-D stops after step 2.
 
+**Compatibility forms (NFKD/NFKC):** Before the canonical steps above, each
+codepoint is first looked up in the compatibility-decomposition table.
+Codepoints with a compatibility mapping (e.g. U+FB01 ﬁ → f + i,
+U+00A0 → U+0020 space) are replaced by their compatibility elements,
+which then undergo canonical decomposition/reordering/composition exactly
+as above. **NFKD** = compatibility decomposition + canonical reordering.
+**NFKC** = compatibility decomposition + canonical composition.
+The curated compatibility table covers representative mappings from
+DerivedNormalizationProps; it is a pragmatic subset, not the complete UCD.
+
 Because the engine is streaming and single-pass, SUCF-C and SUCF-D run in
 linear time with O(1) dynamic memory, in a single forward traversal.
 

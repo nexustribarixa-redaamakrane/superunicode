@@ -602,6 +602,60 @@ add_subdirectory(sust)
 add_subdirectory(suf)
 add_subdirectory(sutf_convert)
 
+# ── SUStdIClib (SUSICL) — SuperUnicode 0.1.0 ───────────────────────
+# ICU counterpart of the SuperUnicode ecosystem: freestanding C99
+# integration layer over SLDF (locale/number/date/collation/resource),
+# SUCA, SRE, SUAS (SUCF/STS/SBR/SDF/SSP) and ExtSUCS vSUTF. Natural
+# languages only in 0.1.0; constructed-language support is planned for
+# SuperUnicode 0.2.0 (docs/stdic/ROADMAP.md) and is not implemented.
+# One OBJECT library feeds both archives of record:
+#   libsustdic.a (main)  and  libstdic.a (compatibility name).
+add_library(stdic_objects OBJECT
+    src/stdic/stdic.c
+    src/stdic/stdic_char.c
+    src/stdic/stdic_string.c
+    src/stdic/stdic_locale.c
+    src/stdic/stdic_normalization.c
+    src/stdic/stdic_break.c
+    src/stdic/stdic_collation.c
+    src/stdic/stdic_encoding.c
+    src/stdic/stdic_number.c
+    src/stdic/stdic_datetime.c
+    src/stdic/stdic_regex.c
+    src/stdic/stdic_bidi.c
+    src/stdic/stdic_transliteration.c
+    src/stdic/stdic_resource.c
+)
+target_include_directories(stdic_objects PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/superunicode_extended/include
+)
+target_link_libraries(stdic_objects PUBLIC
+    suts_static suas_static superunicode_extended_static)
+if(MSVC)
+    target_compile_options(stdic_objects PRIVATE /W3)
+else()
+    target_compile_options(stdic_objects PRIVATE -std=c99 -nostdlib -ffreestanding)
+endif()
+
+add_library(sustdic_static STATIC $<TARGET_OBJECTS:stdic_objects>)
+set_target_properties(sustdic_static PROPERTIES OUTPUT_NAME sustdic)
+target_link_libraries(sustdic_static PUBLIC stdic_objects)
+
+add_library(stdic_static STATIC $<TARGET_OBJECTS:stdic_objects>)
+set_target_properties(stdic_static PROPERTIES OUTPUT_NAME stdic)
+target_link_libraries(stdic_static PUBLIC stdic_objects)
+
+# SUStdIClib tests: the same suite linked once against each archive
+# name, so both libsustdic.a and libstdic.a are proven linkable.
+add_executable(test_stdic tests/test_stdic.c)
+target_link_libraries(test_stdic PRIVATE sustdic_static)
+add_test(NAME test_stdic COMMAND test_stdic)
+
+add_executable(test_stdic_compat tests/test_stdic.c)
+target_link_libraries(test_stdic_compat PRIVATE stdic_static)
+add_test(NAME test_stdic_compat COMMAND test_stdic_compat)
+
 # ── STRATA (SUAS-023) ─────────────────────────────────────────────
 # SuperUnicode Character Version Control System: Git-like revisions,
 # branches, tags, diffs and merges over the character repertoire.

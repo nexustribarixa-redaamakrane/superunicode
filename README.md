@@ -17,6 +17,8 @@ interoperability with an external standard.
 | SUAS | `suas_static` | `src/suas/` | Directional framing, glyph-width, line-boundary, and canonical-form code |
 | SUTS | `suts_static` | `src/suts/` | SUCA collation and SRE regular-expression engines |
 | Plugin support | `sucs_plugin_static` | `superunicode_extended/plugin/` | Plugin lifecycle and packaging support |
+| SUStdIClib (main) | `sustdic_static` | `src/stdic/` | SuperUnicode ICU counterpart integration layer over SLDF/SUCA/SRE/SUAS and vSUTF; natural languages only in 0.1.0 |
+| SUStdIClib (compat) | `stdic_static` | `src/stdic/` | Compatibility archive name `libstdic.a` for the same objects |
 
 Base `sucs_char_t` is a `uint32_t`; the extended text-processing APIs use
 `sucs_ex_char_t` as `uint64_t`. The base library publishes Unicode 18.0 UCD

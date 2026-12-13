@@ -69,8 +69,11 @@ typedef uint64_t sucs_ex_char_t;
 /* ── Canonical form target ───────────────────────────────────────── */
 typedef enum {
     SUAS_SUCF_FORM_D = 0, /* canonical decomposition (analysis / stripping) */
-    SUAS_SUCF_FORM_C = 1  /* canonical composition (storage / equality)     */
+    SUAS_SUCF_FORM_C = 1, /* canonical composition (storage / equality)     */
+    SUAS_SUCF_FORM_KD = 2, /* compatibility decomposition (NFKD)             */
+    SUAS_SUCF_FORM_KC = 3  /* compatibility decomposition + composition (NFKC) */
 } suas_sucf_form_t;
+
 
 /* ── Status codes ────────────────────────────────────────────────── */
 typedef enum {
@@ -105,6 +108,15 @@ typedef struct {
     const suas_sucf_override_t* overrides;
     size_t                      count;
 } suas_sucf_options_t;
+
+/* Compatibility decomposition query for NFK forms: decompose `cp` into
+ * its compatibility-mapping elements, writing at most `cap` codepoints
+ * to `out`. Returns the number of codepoints written (1 = already
+ * primitive / not in the compatibility table). Hangul decomposes
+ * canonically (not compatibility) through suas_sucf_decompose_one. */
+size_t suas_sucf_decompose_one_compat(sucs_ex_char_t cp,
+                                      const suas_sucf_options_t* o,
+                                      sucs_ex_char_t* out, size_t cap);
 
 /* ── Sliding-window canonical reordering state (streaming engine) ──── */
 typedef struct {
