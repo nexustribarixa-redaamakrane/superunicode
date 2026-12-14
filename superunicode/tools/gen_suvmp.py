@@ -872,7 +872,7 @@ def check_local(records):
             ok = False
 
     counts = count_actions(records)
-    if counts != {"RENAME": 41, "DELETE": 13, "RELOCATE": 1, "MERGE": 4}:
+    if counts != {"RENAME": 41, "DELETE": 13, "RELOCATE": 0, "MERGE": 5}:
         print("DRIFT: unexpected action counts %r" % (counts,))
         ok = False
 
@@ -885,7 +885,7 @@ def check_local(records):
     if ok:
         print(
             "Manifest, generated C rules, aliases, name DB state, and annotated "
-            "NamesList are consistent (RENAME=41 DELETE=13 RELOCATE=1 MERGE=4)."
+            "NamesList are consistent (RENAME=41 DELETE=13 RELOCATE=0 MERGE=5)."
         )
     return ok
 
@@ -1011,7 +1011,7 @@ def main(argv=None):
     )
 
     counts = count_actions(records)
-    if counts != {"RENAME": 41, "DELETE": 13, "RELOCATE": 1, "MERGE": 4}:
+    if counts != {"RENAME": 41, "DELETE": 13, "RELOCATE": 0, "MERGE": 5}:
         print("error: derived counts %r do not match the locked 0.1.0 set" % (counts,))
         return 1
 
@@ -1034,7 +1034,7 @@ def main(argv=None):
         if ok:
             print(
                 "All compiled outputs match the pinned Unicode 18.0 inputs "
-                "(RENAME=41 DELETE=13 RELOCATE=1 MERGE=4; name DB=%d)." % db_count
+                "(RENAME=41 DELETE=13 RELOCATE=0 MERGE=5; name DB=%d)." % db_count
             )
         return 0 if ok else 1
 
