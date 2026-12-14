@@ -375,7 +375,7 @@ void test_manifest_rule_counts(void) {
             }
         }
     }
-    assert(counts[SUCS_SUVMP_ACTION_RENAME] == 41u);
+    assert(counts[SUCS_SUVMP_ACTION_RENAME] == 72u);
     assert(counts[SUCS_SUVMP_ACTION_DELETE] == 13u);
     assert(counts[SUCS_SUVMP_ACTION_RELOCATE] == 0u);
     assert(counts[SUCS_SUVMP_ACTION_MERGE] == 5u);

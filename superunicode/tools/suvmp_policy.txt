@@ -40,3 +40,58 @@ merge 232A -> 3009
 # 212B canonically decomposes to 00C5, so SuperUnicode merges it into its
 # canonical letter instead of archiving it in the native space.
 merge 212B -> 00C5 ; ANGSTROM SIGN ; DUPLICATE ; policy
+
+# --- New CONFIRMED anomaly renames (review register: docs/suvmp-anomaly-review.md) ---
+# All classified CONFIRMED: strong evidence of a genuine naming error.
+# Exact replacement names are taken from the Unicode anomaly explanations.
+
+# Latin letters based on ligatures, not digraphs (U+0238, U+0239)
+rename 0238 -> LATIN SMALL LETTER DB LIGATURE ; HISTORICAL_CORRECTION ; policy
+rename 0239 -> LATIN SMALL LETTER QP LIGATURE ; HISTORICAL_CORRECTION ; policy
+
+# Latin epsilon / reversed epsilon (U+025B, U+025E)
+rename 025B -> LATIN SMALL LETTER EPSILON ; HISTORICAL_CORRECTION ; policy
+rename 025E -> LATIN SMALL LETTER CLOSED REVERSED EPSILON ; HISTORICAL_CORRECTION ; policy
+
+# Cyrillic "ligatures" that are not decomposable (U+04A5, U+04B5, U+04D5)
+rename 04A5 -> CYRILLIC SMALL EN GHE ; HISTORICAL_CORRECTION ; policy
+rename 04B5 -> CYRILLIC SMALL TE TSE ; HISTORICAL_CORRECTION ; policy
+rename 04D5 -> CYRILLIC SMALL A IE ; HISTORICAL_CORRECTION ; policy
+
+# Gurmukhi spelling inconsistency with U+0A71 ADDAK (U+0A01)
+rename 0A01 -> GURMUKHI SIGN ADDAK BINDI ; HISTORICAL_CORRECTION ; policy
+
+# Tamil sign is AAYTHAM, not VISARGA (U+0B83)
+rename 0B83 -> TAMIL SIGN AAYTHAM ; HISTORICAL_CORRECTION ; policy
+
+# Canadian Syllabics: no 'tth' syllable (U+156F)
+rename 156F -> CANADIAN SYLLABICS ASTERISK ; HISTORICAL_CORRECTION ; policy
+
+# Khmer first-register transliteration (U+178E, U+179E)
+rename 178E -> KHMER LETTER NNA ; HISTORICAL_CORRECTION ; policy
+rename 179E -> KHMER LETTER SSA ; HISTORICAL_CORRECTION ; policy
+
+# Cross of Jerusalem is actually a cross potent (U+2629)
+rename 2629 -> CROSS POTENT ; HISTORICAL_CORRECTION ; policy
+
+# Suzhou (not Hangzhou) numerals (U+3021-3029, U+3038-303A)
+rename 3021 -> SUZHOU NUMERAL ONE ; HISTORICAL_CORRECTION ; policy
+rename 3022 -> SUZHOU NUMERAL TWO ; HISTORICAL_CORRECTION ; policy
+rename 3023 -> SUZHOU NUMERAL THREE ; HISTORICAL_CORRECTION ; policy
+rename 3024 -> SUZHOU NUMERAL FOUR ; HISTORICAL_CORRECTION ; policy
+rename 3025 -> SUZHOU NUMERAL FIVE ; HISTORICAL_CORRECTION ; policy
+rename 3026 -> SUZHOU NUMERAL SIX ; HISTORICAL_CORRECTION ; policy
+rename 3027 -> SUZHOU NUMERAL SEVEN ; HISTORICAL_CORRECTION ; policy
+rename 3028 -> SUZHOU NUMERAL EIGHT ; HISTORICAL_CORRECTION ; policy
+rename 3029 -> SUZHOU NUMERAL NINE ; HISTORICAL_CORRECTION ; policy
+rename 3038 -> SUZHOU NUMERAL TEN ; HISTORICAL_CORRECTION ; policy
+rename 3039 -> SUZHOU NUMERAL TWENTY ; HISTORICAL_CORRECTION ; policy
+rename 303A -> SUZHOU NUMERAL THIRTY ; HISTORICAL_CORRECTION ; policy
+
+# Yijing monogram/digrams: human/earth names were swapped (U+1D300-1D305)
+rename 1D300 -> MONOGRAM FOR HUMAN ; HISTORICAL_CORRECTION ; policy
+rename 1D301 -> DIGRAM FOR HEAVENLY HUMAN ; HISTORICAL_CORRECTION ; policy
+rename 1D302 -> DIGRAM FOR EARTHLY HUMAN ; HISTORICAL_CORRECTION ; policy
+rename 1D303 -> DIGRAM FOR HUMANLY HEAVEN ; HISTORICAL_CORRECTION ; policy
+rename 1D304 -> DIGRAM FOR HUMANLY EARTH ; HISTORICAL_CORRECTION ; policy
+rename 1D305 -> DIGRAM FOR HUMANLY HUMAN ; HISTORICAL_CORRECTION ; policy
