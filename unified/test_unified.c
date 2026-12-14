@@ -1068,7 +1068,7 @@ int main(void) {
     {
         assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_CURRENT, 0x0041u) == true);
         assert(sucs_suvmp_is_allocated(NULL, SUCS_VERSION_CURRENT, 0x0149u) == false);
-        assert(sucs_suvmp_follow_relocation(NULL, SUCS_VERSION_CURRENT, 0x212Bu) == 0x00120020u);
+        assert(sucs_suvmp_follow_merge(NULL, SUCS_VERSION_CURRENT, 0x212Bu) == 0x00C5u);
     }
 
     /* --- STRATA (character version control) coexists -------------------- */

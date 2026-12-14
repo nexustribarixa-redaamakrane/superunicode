@@ -75,7 +75,7 @@ The current synchronized release is queryable at compile time:
 | `SUCS_UNICODE_VERSION_MAJOR` / `_MINOR` | `18` / `0` | Unicode release the UCS/UCB data is synchronized with |
 | `SUCS_UCD_UNICODE_VERSION` | `1800` | Same, packed as `major * 100 + minor` |
 | `SUCS_UCD_BLOCK_COUNT` | `353` | Unicode blocks in `sucs_compat.h` |
-| `SUCS_UCD_NAME_COUNT` | `41214` | Named codepoints in `sucs_ucd_names.h` (SUVMP 0.1.0 effective: 41232 raw U18 names − 13 deletions − 1 relocation − 4 merges) |
+| `SUCS_UCD_NAME_COUNT` | `41214` | Named codepoints in `sucs_ucd_names.h` (SUVMP 0.1.0 effective: 41232 raw U18 names − 13 deletions − 0 relocations − 5 merges) |
 
 `SUCS_UNICODE_MAX_COMPAT` fixes the bridge ceiling at `0x0010FFFFUL`, and is
 independent of the synchronized release: it does not move when Unicode grows,
@@ -91,7 +91,7 @@ The tables are regenerated from `unicode.org/Public/<version>/ucd/` by
 Adopting a release means updating that constant, regenerating
 `sucs_compat.h`, `sucs_ucd_names.h` and `sucs_ucd_names.c`, and updating the
 pinned expectations in the test suite. The generator applies the SUVMP
-0.1.0 rectifications (renames, deletions, U+212B relocation) defined in
+0.1.0 rectifications (renames, deletions, U+212B merge) defined in
 `tools/gen_ucd_names.py`, so the generated name table carries effective
 SuperUnicode 0.1.0 names rather than raw UCD parity.
 

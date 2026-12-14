@@ -722,7 +722,7 @@ $Pages['reports/SUAS-002'] = @{
         ) }
         @{ t = 'h2'; html = 'Key rules' }
         @{ t = 'ul'; items = @(
-            '<span class="mono">U+20A9 &#8361;</span> = H, <span class="mono">U+00A5 &yen;</span> = Na, <span class="mono">U+00C5 &Aring;</span> = N. (U+212B was relocated by SUVMP 0.1.0 to the native archive <span class="mono">0x00120020</span>.)'
+            '<span class="mono">U+20A9 &#8361;</span> = H, <span class="mono">U+00A5 &yen;</span> = Na, <span class="mono">U+00C5 &Aring;</span> = N. (U+212B was merged by SUVMP 0.1.0 into U+00C5.)'
             '<span class="mono">U+01D4</span> = A, <span class="mono">U+01D3</span> = N.'
             'Han ranges = Wide (including unassigned).'
             'Emoji_Presentation = Wide except Regional_Indicator (<span class="mono">U+1F1E6..1F1FF</span>).'

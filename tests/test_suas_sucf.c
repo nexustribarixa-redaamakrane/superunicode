@@ -121,7 +121,7 @@ static void test_decompose_one(void)
     CHECK(out[0] == 0x0065ULL);
     CHECK(out[1] == 0x0301ULL);
 
-    /* SUVMP 0.1.0 relocation: U+212B (ex ANGSTROM SIGN) decomposes to itself. */
+    /* SUVMP 0.1.0 merge: U+212B (ex ANGSTROM SIGN) decomposes to itself. */
     n = suas_sucf_decompose_one(0x212BULL, &o, out, 4);
     CHECK(n == 1);
     CHECK(out[0] == 0x212BULL);
@@ -183,7 +183,7 @@ static void test_compose_c(void)
     CHECK(suas_sucf_transform(in2, 1, SUAS_SUCF_FORM_C, &o, out, 8, &oc) == SUAS_SUCF_OK);
     CHECK(eq(out, oc, in2, 1));
 
-    /* SUVMP 0.1.0 relocation: U+212B stays itself in SUCF-C. */
+    /* SUVMP 0.1.0 merge: U+212B stays itself in SUCF-C. */
     sucs_ex_char_t in3[] = { 0x212BULL };
     sucs_ex_char_t exp3[] = { 0x212BULL };
     oc = 0;

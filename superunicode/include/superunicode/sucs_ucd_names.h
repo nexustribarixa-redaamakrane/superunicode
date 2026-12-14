@@ -12,8 +12,7 @@ extern "C" {
  * Unicode Character Database Name Lookup (Unicode 18.0)
  *
  * Names carry the SUVMP 0.1.0 effective rectifications (renames,
- * deletions, the U+212B relocation, and canonical-duplicate merges)
- * compiled into Public/0.1.0/sucd/SUVMutations.txt by
+ * deletions, and canonical-duplicate merges including U+212B) compiled into Public/0.1.0/sucd/SUVMutations.txt by
  * tools/gen_suvmp.py from the pinned Unicode 18.0 inputs; this is the
  * effective SuperUnicode 0.1.0 database, not raw UCD parity.
  *

@@ -94,17 +94,12 @@ void test_ucd18_raw_vs_suvmp_0_1_0(void) {
                SUCS_INVALID_CODEPOINT);
     }
 
-    /* 3. Misplaced duplicate is RELOCATED from 0x212B to 0x00120020 in 0.1.0. */
+    /* 3. Canonical duplicate is MERGED from 0x212B into 0x00C5 in 0.1.0. */
     assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, 0x212Bu, &res) == false);
-    assert(res.state == SUCS_SUVMP_STATE_RELOCATED_FROM);
-    assert(res.redirect_cp == 0x00120020u);
-    assert(sucs_suvmp_follow_relocation(NULL, SUCS_VERSION_0_1_0, 0x212Bu) == 0x00120020u);
-
-    assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, 0x00120020u, &res) == true);
-    assert(res.state == SUCS_SUVMP_STATE_RELOCATED_TO);
-    assert(res.origin_cp == 0x212Bu);
-    assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120020u,
-                      "DEPRECATED ANGSTROM SIGN ARCHIVE");
+    assert(res.state == SUCS_SUVMP_STATE_MERGED_FROM);
+    assert(res.reason == SUCS_SUVMP_REASON_DUPLICATE);
+    assert(res.redirect_cp == 0x00C5u);
+    assert(sucs_suvmp_follow_merge(NULL, SUCS_VERSION_0_1_0, 0x212Bu) == 0x00C5u);
 
     /* 4. Native SU allocations controlled by version 0.1.0. */
     assert_suvmp_name(NULL, SUCS_VERSION_0_1_0, 0x00120000u, "SUCS PROTOTYPE SEAL");
@@ -367,8 +362,8 @@ void test_manifest_rule_counts(void) {
                merges[i].target);
     }
     assert(sucs_suvmp_resolve(NULL, SUCS_VERSION_0_1_0, 0x212Bu, &res) == false);
-    assert(res.state == SUCS_SUVMP_STATE_RELOCATED_FROM);
-    assert(res.redirect_cp == 0x00120020u);
+    assert(res.state == SUCS_SUVMP_STATE_MERGED_FROM);
+    assert(res.redirect_cp == 0x00C5u);
 
     /* Exact registry composition. Each rule is counted once at its source. */
     for (sucs_char_t cp = 0u; cp <= 0x00120008u; cp++) {
@@ -382,8 +377,8 @@ void test_manifest_rule_counts(void) {
     }
     assert(counts[SUCS_SUVMP_ACTION_RENAME] == 41u);
     assert(counts[SUCS_SUVMP_ACTION_DELETE] == 13u);
-    assert(counts[SUCS_SUVMP_ACTION_RELOCATE] == 1u);
-    assert(counts[SUCS_SUVMP_ACTION_MERGE] == 4u);
+    assert(counts[SUCS_SUVMP_ACTION_RELOCATE] == 0u);
+    assert(counts[SUCS_SUVMP_ACTION_MERGE] == 5u);
     assert(counts[SUCS_SUVMP_ACTION_ALLOCATE] == 8u);
 
     printf("[PASS] test_manifest_rule_counts\n");

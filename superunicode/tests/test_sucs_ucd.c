@@ -130,7 +130,7 @@ void test_ucd_name_lookup(void) {
 
     /* SUVMP 0.1.0 rectifications are baked into the generated database:
      * corrected names replace the raw U18 names, deleted codepoints and
-     * the relocated U+212B source are absent. */
+     * the merged U+212B source is absent. */
     assert_name(0xFE18, "PRESENTATION FORM FOR VERTICAL RIGHT WHITE LENTICULAR BRACKET");
     assert_name(0x2118, "WEIERSTRASS ELLIPTIC FUNCTION");
     assert_name(0x034F, "COMBINING GRAPHEME SEPARATOR INHIBITOR");

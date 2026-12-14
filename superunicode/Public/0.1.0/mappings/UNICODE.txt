@@ -6,8 +6,7 @@ DIRECTION  bi-directional, lossless
 RANGE      00000000-0010FFFF
 NOTE       Mappings for native allocations are per-plugin (Extended tree).
 NOTE       SUVMP 0.1.0 exceptions: 13 deleted codepoints are unallocated,
-NOTE       4 canonical duplicates are merged, U+212B is relocated to native
-NOTE       00120020, and 41 bridge names are rectified. See
+NOTE       5 canonical duplicates are merged, and 41 bridge names are rectified. See
 NOTE       ../sucd/SUVMutations.txt (canonical) and ../names/NameAliases.txt
 NOTE       (rename aliases). The numeric bridge mapping is otherwise 1:1
 NOTE       and lossless.

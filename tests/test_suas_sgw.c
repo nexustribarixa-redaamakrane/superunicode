@@ -42,7 +42,7 @@ static void test_width_classes(void)
 
     /* Ambiguous */
     CHECK(suas_sgw_resolve(0x01D4ULL, &o) == SUAS_SGW_W_AMBIGUOUS); /* ǔ */
-    /* SUVMP 0.1.0: U+212B relocated to native archive 0x00120020 */
+    /* SUVMP 0.1.0: U+212B merged into U+00C5; no bridge name remains. */
     CHECK(suas_sgw_resolve(0x212BULL, &o) == SUAS_SGW_W_NARROW);
     CHECK(suas_sgw_resolve(0x00120020ULL, &o) == SUAS_SGW_W_NEUTRAL);
 

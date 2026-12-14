@@ -1513,7 +1513,7 @@ static const suldf_email_row_t suldf_email_table[] = {
     { 0x00002118u, 0x0000211Du },
     { 0x00002124u, 0x00002124u },
     /* 0x2126 SUVMP-merged into 0x03A9; range start excludes merged
-     * 0x212A and relocated 0x212B. */
+     * 0x212A and 0x212B. */
     { 0x00002128u, 0x00002128u },
     { 0x0000212Cu, 0x00002139u },
     { 0x0000213Cu, 0x0000213Fu },

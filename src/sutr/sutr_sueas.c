@@ -474,7 +474,7 @@ static const sueas_spacing_range_t sueas_spacing_ranges[] = {
     { 0x00002119u, 0x0000211Du, 1u },
     { 0x00002121u, 0x00002122u, 0u },
     { 0x00002124u, 0x00002124u, 1u },
-    /* 0x2126 SUVMP-merged into 0x03A9; 0x212A/0x212B merged/relocated. */
+    /* 0x2126 SUVMP-merged into 0x03A9; 0x212A/0x212B merged. */
     { 0x00002128u, 0x00002128u, 1u },
     { 0x0000212Cu, 0x0000212Du, 1u },
     { 0x0000212Fu, 0x00002139u, 1u },
@@ -1647,7 +1647,7 @@ static const sueas_eaw_range_t sueas_eaw_ranges[] = {
     { 0x00002123u, 0x00002125u, 0u },
     /* 0x2126 SUVMP-merged into 0x03A9; range end excludes merged 0x212A. */
     { 0x00002127u, 0x00002129u, 0u },
-    /* 0x212B removed: relocated by SUVMP 0.1.0 to 0x00120020. */
+    /* 0x212B removed: merged by SUVMP 0.1.0 into 0x00C5. */
     { 0x0000212Cu, 0x00002152u, 0u },
     { 0x00002153u, 0x00002154u, 1u },
     { 0x00002155u, 0x0000215Au, 0u },

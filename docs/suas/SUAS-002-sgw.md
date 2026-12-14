@@ -197,8 +197,8 @@ the context atom.
 
 The width class is **not** preserved under canonical equivalence. Example:
 `U+00C5 Å` is `N`, while its former compatiblity counterpart `U+212B Å
-ANGSTROM SIGN` — relocated by SUVMP 0.1.0 to the native archive codepoint
-`0x00120020` — now falls to the bridge default `Na` at its old slot.
+ANGSTROM SIGN` — merged by SUVMP 0.1.0 into `U+00C5` — now falls to the
+bridge default `Na` at its old slot.
 Classify the accepted codepoint directly; do not normalize before
 classifying, or the grid metric will be wrong.
 

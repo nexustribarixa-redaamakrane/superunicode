@@ -381,7 +381,7 @@ static const susch_skeleton_row_t susch_skeleton_table[] = {
 
     /* Letterlike symbols that read as Latin letters. */
     /* 0x2126 'O' / 0x212A 'K' / 0x212B 'A' folds removed: SUVMP-merged
-     * into 0x03A9 / 0x004B, and 0x212B relocated to 0x00120020. */
+     * into 0x03A9 / 0x004B / 0x00C5. */
     { 0x00002130u, 'E' }, { 0x00002131u, 'F' }, { 0x00002133u, 'M' },
     { 0x00002134u, 'o' }, { 0x00002135u, 'a' }, { 0x00002C6Cu, 'l' },
     { 0x00002C70u, 't' }, { 0x00002C92u, 'l' }, { 0x00002CA0u, 'C' },
@@ -485,7 +485,7 @@ static const susch_ident_row_t susch_ident_table[] = {
     { 0x00002118u, 0x0000211Du, SUSCH_IDENT_CLASS_BOTH },
     { 0x00002124u, 0x00002124u, SUSCH_IDENT_CLASS_BOTH },
     /* 0x2126 SUVMP-merged into 0x03A9; range excludes merged 0x212A
-     * and relocated 0x212B. */
+     * and 0x212B. */
     { 0x0000212Cu, 0x0000212Du, SUSCH_IDENT_CLASS_BOTH },
     { 0x0000212Fu, 0x00002139u, SUSCH_IDENT_CLASS_BOTH },
     { 0x0000213Cu, 0x0000213Fu, SUSCH_IDENT_CLASS_BOTH },

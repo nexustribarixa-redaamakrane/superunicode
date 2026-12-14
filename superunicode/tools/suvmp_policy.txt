@@ -37,6 +37,6 @@ merge 212A -> 004B
 merge 2329 -> 3008
 merge 232A -> 3009
 
-# 212B is a canonical singleton (-> 00C5) but SuperUnicode archives it in the
-# native space: RELOCATE wins over the canonical-singleton merge candidate.
-relocate 212B -> 00120020 ; DEPRECATED ANGSTROM SIGN ARCHIVE ; MISREPRESENTATIVE
+# 212B canonically decomposes to 00C5, so SuperUnicode merges it into its
+# canonical letter instead of archiving it in the native space.
+merge 212B -> 00C5 ; ANGSTROM SIGN ; DUPLICATE ; policy

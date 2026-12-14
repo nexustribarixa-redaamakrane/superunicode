@@ -7852,10 +7852,10 @@
 	= UCD 18.0: KELVIN SIGN
 	x (LATIN CAPITAL LETTER K - 004B)
 	* SUVMP 0.1.0: MERGED (DUPLICATE)
-212B	<relocated>
+212B	ANGSTROM SIGN
 	= UCD 18.0: ANGSTROM SIGN
-	x (DEPRECATED ANGSTROM SIGN ARCHIVE - 00120020)
-	* SUVMP 0.1.0: RELOCATED (MISREPRESENTATIVE)
+	x (LATIN CAPITAL LETTER A WITH RING ABOVE - 00C5)
+	* SUVMP 0.1.0: MERGED (DUPLICATE)
 212C	SCRIPT CAPITAL B
 212D	BLACK-LETTER CAPITAL C
 212E	ESTIMATED SYMBOL
@@ -42576,8 +42576,6 @@ FFFFF	<not a character>
 	* Version-controlled native SUCS 0.1.0 allocation [superunicode/sucs_mutability.c]
 00120007	SUCS CHARACTER REVISION MARKER
 	* Version-controlled native SUCS 0.1.0 allocation [superunicode/sucs_mutability.c]
-00120020	DEPRECATED ANGSTROM SIGN ARCHIVE
-	* SUVMP 0.1.0 relocation of 0x0000212B [superunicode/sucs_mutability.c]
 @@	7FFFFFF0	Kernel Security Traps	7FFFFFFE
 7FFFFFF0	KERNEL SECURITY TRAP 0
 	* Trap slot 0; governs B+ BANcode cluster 0x0011A000-0x0011A07F [superunicode/sucs_types.h]
