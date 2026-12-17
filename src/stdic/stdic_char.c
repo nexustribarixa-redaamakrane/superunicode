@@ -290,7 +290,9 @@ static size_t full_case_lookup(sucs_ex_char_t cp, const char* locale,
                                sucs_ex_char_t* out, size_t cap)
 {
     size_t i;
-    bool turkic = stdic__locale_is_turkic(locale);
+    bool turkic;
+    (void)want_upper; /* direction is selected by the caller's table entry */
+    turkic = stdic__locale_is_turkic(locale);
     for (i = 0; i < sizeof(FULL_CASE_TABLE) / sizeof(FULL_CASE_TABLE[0]); i++) {
         const struct full_case_entry* e = &FULL_CASE_TABLE[i];
         if (e->src != cp) continue;

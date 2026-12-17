@@ -140,16 +140,6 @@ stdic_text_direction_t stdic_locale_text_direction(const char* locale)
 
 /* ── Locale identification ──────────────────────────────────────────── */
 
-static bool copy_field(const char* src, char* out, size_t cap)
-{
-    size_t n, i;
-    if (!src || !out || cap == 0) return false;
-    n = stdic__ascii_len(src);
-    if (n == 0 || cap <= n) return false;
-    for (i = 0; i <= n; i++) out[i] = src[i];
-    return true;
-}
-
 bool stdic_locale_language(const stdic_locale_id_t* id, char* out, size_t cap)
 {
     if (!id || !out) return false;
