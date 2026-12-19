@@ -66,9 +66,11 @@ SUTR-8 (SUCPM).
 **1.3.1 Mathematical alphanumeric and symbol mapping**
 
 The mathematical repertoire is mapped in two tiers. Everything the Unicode
-repertoire already carries is preserved as a permanent 1:1 Bridge mapping
-(SUTR-6): the Mathematical Alphanumeric Symbols block `0x1D400–0x1D7FF`, the
-Mathematical Operators block `0x2200–0x22FF`, and the surrounding symbol blocks.
+repertoire already carries is preserved at the same Bridge positions
+(SUTR-6); the effective assignment at a position is SUVMP-versioned. The
+repertoire includes the Mathematical Alphanumeric Symbols block
+`0x1D400-0x1D7FF`, the Mathematical Operators block `0x2200-0x22FF`, and the
+surrounding symbol blocks.
 Everything the repertoire does **not** carry — additional alphabet styles,
 native Greek and multi-script math alphabets, large operator assembly parts, and
 native fences — is allocated in the **Native Math ExtSUCS Space
@@ -103,7 +105,7 @@ explicit grouping for fractions, radicals, and script tiers (§6).
 
 | Concern | Carrier | Evaluation | Primary consumers |
 |---------|---------|------------|-------------------|
-| Math repertoire (Bridge) | `0x1D400–0x1D7FF`, `0x2200–0x22FF`, symbol blocks | Permanent 1:1 Bridge mapping (SUTR-6) | Repertoire, charts, SUCD |
+| Math repertoire (Bridge) | `0x1D400-0x1D7FF`, `0x2200-0x22FF`, symbol blocks | Bridge positions (SUTR-6); SUVMP-versioned assignments | Repertoire, charts, SUCD |
 | Native math repertoire | Native Math ExtSUCS Space `0x00170000–0x0017FFFF` | Native-plane range registers (SUTR-8 §4.3) | Charts, native math plugin |
 | Membership | `Math` binary flag | SUCPM core mask bit | Layout engine, SUCD tooling |
 | Classification | `MathClass` enumerated value | SUCPM extended mask field | Layout engine, spacing, fences |
@@ -120,7 +122,7 @@ contributes no characters.
 | Topic in this report | Normative elsewhere |
 |----------------------|---------------------|
 | 31-bit `SUCS_CP` / 64-bit `sucs_ex_char_t` | SUTR-0 |
-| Permanent 1:1 Unicode Bridge | SUTR-6 |
+| Positional Unicode Bridge (SUVMP-versioned) | SUTR-6 |
 | The four-level encoding model | SUTR-7 |
 | `Math` and `MathClass` property packing | SUTR-8 §5 |
 | Terminal traps and the Sentinel | SUTR-0 §6 |
@@ -201,11 +203,13 @@ to the same characters and directives.
 
 ## 3. Mathematical alphanumeric and symbol mapping
 
-### 3.1 The Bridge mappings are permanent
+### 3.1 The Bridge positions are fixed; the assignments are versioned
 
-The Bridge (SUTR-6) guarantees a permanent 1:1 mapping between
-`0x000000–0x10FFFF` and Unicode. SUMNLS allocates **no** character inside the
-Bridge; it consumes the existing mappings unchanged. In particular:
+The Bridge (SUTR-6) fixes the numeric correspondence between
+`0x000000-0x10FFFF` and Unicode. SUMNLS allocates **no** character inside the
+Bridge; it consumes the existing assignment at a declared SuperUnicode version
+unchanged. SUVMP may rename, merge, relocate or delete a Bridge assignment by a
+versioned rule, without ever renumbering a position. In particular:
 
 - the Mathematical Alphanumeric Symbols block `0x1D400–0x1D7FF` keeps its exact
   Unicode layout, so a style variant is addressed by its Unicode-assigned
@@ -738,8 +742,9 @@ following:
 - **Geometry is stable per font.** A font's math constants and stretch data are
   stable within a font version; a font update may change them and the engine
   follows.
-- **Bridge is permanent.** No Bridge math character is ever re-mapped or
-  re-classified in a way that changes its identity (SUTR-6).
+- **Bridge positions are fixed.** No Bridge math character is ever renumbered.
+  SUVMP may rename, merge, relocate or delete a Bridge assignment at a version
+  (SUTR-6; `sucs_mutability.h`).
 
 ---
 

@@ -284,9 +284,12 @@ subset must be unifiable with the base.
 
 ### 3.3 Permanence and stability
 
-To guarantee the stability of texts using registered sequences, the association
-between a sequence and a glyphic subset is **permanent**: a sequence is never
-reassigned to another glyphic subset. This is the SIVD §10 stability rule.
+To keep texts using registered sequences predictable, the association between
+a sequence and a glyphic subset is **stable within a registry version**: a
+sequence is not reassigned to another glyphic subset inside a version. This is
+the SIVD §10 stability rule. SuperUnicode does not adopt Unicode's Stability
+Policy (SUVMP, `sucs_mutability.h`), so a later registry revision may change an
+association only as a recorded, versioned data revision.
 
 SIVD guarantees that a registered sequence corresponds to a single glyphic
 subset and that the association is permanent. It does **not** guarantee that two
@@ -401,7 +404,7 @@ using the boundaries of SUTR-0:
 
 | Plane | Range | Notes |
 |-------|-------|-------|
-| Bridge | `0x00000000–0x0010FFFF` | permanently 1:1 with Unicode |
+| Bridge | `0x00000000-0x0010FFFF` | Unicode numeric positions; assignments SUVMP-versioned |
 | SCP | `0x00110000–0x0011FFFF` | system directives |
 | Native | `0x00120000–0x7FFFFFEF` | native allocations |
 | RNUR | `0x00160000–0x0016FFFF` | neography carve-out (inside Native) |

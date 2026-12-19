@@ -115,7 +115,7 @@ static void assert_name(sucs_char_t cp, const char* expected) {
 }
 
 void test_ucd_name_lookup(void) {
-    /* Stable names are unchanged by the version bump */
+    /* Names no SUVMP rule has rectified */
     assert_name(0x0041, "LATIN CAPITAL LETTER A");
     assert_name(0x00E9, "LATIN SMALL LETTER E WITH ACUTE");
     assert_name(0x0301, "COMBINING ACUTE ACCENT");

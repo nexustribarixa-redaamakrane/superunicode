@@ -17,7 +17,7 @@
 
 ### 2b. UCS/UCB — Unicode Compatibility Space / Bridge
 
-The bridge range `0x00000000`–`0x0010FFFF` is 1:1 with Unicode **by position**; the *data* published about that range tracks a concrete Unicode release. That release is queryable at compile time:
+The bridge range `0x00000000`-`0x0010FFFF` uses Unicode's numeric positions; assignments are rectified by SUVMP at a SuperUnicode version, and the *data* published about that range tracks a concrete Unicode release. That release is queryable at compile time:
 
 | Macro | Value | Meaning |
 | :--- | :--- | :--- |

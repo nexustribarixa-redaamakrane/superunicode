@@ -462,8 +462,9 @@ freestanding-size choice, not a redefinition.
 - **Versioned.** SSP is at **1.0.0**. The property values are pinned to the
   SUCD version shipped with a SuperUnicode release; a later release may add
   Bridge or Native values but never renumbers an existing one.
-- **Bridge compatibility is permanent.** `0x000000`–`0x0010FFFF` tracks
-  Unicode; an assignment fixed in one SUCD version is never moved.
+- **Bridge positions track Unicode.** `0x000000`-`0x0010FFFF` uses Unicode's
+  numbering; assignments are SUVMP-versioned and may be renamed, merged,
+  relocated or deleted, but a position is never renumbered.
 - **Extensions append.** New Bridge scripts occupy the reserved gap below
   `SUAS_SCRIPT_BRIDGE_MAX`; new Native scripts are appended at `0x1000` and
   above, in registry order.
@@ -517,8 +518,8 @@ freestanding-size choice, not a redefinition.
   not codepoints, contributing no Script property.
 - **SCP** — System Control Plane (`0x00110000`–`0x0011FFFF`); carries the
   script-context directives at `0x00112000`–`0x00119FFF`.
-- **Bridge** — the Unicode Bridge, `0x000000`–`0x0010FFFF`, permanently 1:1
-  with Unicode.
+- **Bridge** - the Unicode Bridge, `0x000000`-`0x0010FFFF`, using Unicode's
+  numeric positions; effective assignments are SUVMP-versioned.
 - **Native plane** — `0x00120000`–`0x7FFFFFEF`; addressable by mounted
   plugins/registries; terminal traps and Sentinel above it are unallocatable.
 - **SUCD** — SuperUnicode Character Database; source of truth for Script and

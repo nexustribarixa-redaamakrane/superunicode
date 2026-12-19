@@ -524,7 +524,7 @@ or unsupported tag sequence is a rendering concern outside the property engine.
 - **SUAS-012 (SUCD)** — SuperUnicode Character Database (the offline reference
   layer, and the repository's `SUCD`, *not* the `SUCA` of the seeding brief)
 - **SUTR-0 (SUCS Core)** — the three-space layout, SCP, traps, and Sentinel
-- **SUTR-6 (Unicode Compatibility Bridge)** — the permanent 1:1 guarantee
+- **SUTR-6 (Unicode Compatibility Bridge)** - the positional Unicode bridge (assignments SUVMP-versioned)
 - **SUTR-7 (SUCEM)** — the four-level character encoding model
 - **SUTR-8 (SUCPM)** — the RNUR registry space and property tiers
 - **SUTR-10 (SUCM)** — the conformance model and the zero-allocation mandate

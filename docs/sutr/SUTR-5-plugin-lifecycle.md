@@ -121,10 +121,11 @@ parsing of ranges.
 list must be sorted, ranges must not overlap *each other*, and every range must
 lie inside the **claimable space**: the Native plane (`0x120000–0x7FFFFFEF`) or
 strictly above the Sentinel (`> 0x7FFFFFFF`). A range that overlaps any frozen
-region — the Unicode Bridge, the System Control Plane, or the terminal 16 — is
-rejected with `SUCS_PLUGIN_ERR_RANGE_PROTECTED` (4). This is what keeps Base
-SUCS permanent and the Unicode Bridge 1:1 (SUTR-0 §6, SUTR-6): a plugin may
-extend the *Native* plane, but it can never redefine a Unicode codepoint.
+region - the Unicode Bridge, the System Control Plane, or the terminal 16 - is
+rejected with `SUCS_PLUGIN_ERR_RANGE_PROTECTED` (4). This keeps the Bridge
+range reserved: a plugin may extend the *Native* plane, but it can never claim
+a Unicode position. Rectifying a Bridge assignment is SUVMP's job alone
+(SUTR-0 §6, SUTR-6), never a plugin's.
 
 **3. Collision gate.** No range may overlap the ranges of any already-mounted
 plugin. This is what makes the plugin space *additive* and non-overlapping: two

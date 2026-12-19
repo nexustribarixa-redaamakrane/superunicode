@@ -833,11 +833,11 @@ deprecated instead, and the interpretation of existing documents is unchanged.
 Stability of result is the characteristic of a stable property. Once a
 character is encoded, its CCC and decomposition are stable with respect to
 normalization: if a string contains only characters from a given version and is
-normalized under that version, it remains normalized under any future version.
-Unlike code and name, some guaranteed-stable properties may be corrected in
-exceptional circumstances that are clearly defined by the stability policy,
-provided the mistake is obvious and any alternative would violate the
-character's identity.
+normalized under that version, a future property correction can change that.
+SuperUnicode does not adopt Unicode's Stability Policy: property data is
+versioned, and corrections are versioned operations under SUVMP
+(`sucs_mutability.h`), provided the mistake is obvious and any alternative
+would violate the character's identity.
 
 **7.2.3 Stability of the set of values**
 

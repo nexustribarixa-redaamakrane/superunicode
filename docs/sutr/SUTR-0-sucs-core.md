@@ -76,9 +76,11 @@ define how codepoints are framed (SUTR-1, SUTF), serialized (SUTR-4, SUST),
 stored (SUTR-3), or extended beyond 31 bits (SUTR-5, plugin space). It does
 not define the abstract characters themselves (SUTR-7, Level 1 / ACR).
 
-The one guarantee SUTR-0 makes about Unicode — that `0x000000`–`0x10FFFF` is
-1:1 with Unicode, permanently — is specified in full by SUTR-6 and summarized
-here only as the ownership boundary of §3.
+The one guarantee SUTR-0 makes about Unicode - that `0x000000`-`0x10FFFF`
+uses Unicode's numeric positions - is specified in full by SUTR-6 and
+summarized here only as the ownership boundary of §3. The effective character
+assignment at those positions is versioned by SUVMP and is not guaranteed
+frozen.
 
 ---
 
@@ -111,7 +113,7 @@ flat, uniform codespace.
 
 | Space | Range | Owner and rule |
 |-------|-------|----------------|
-| **Unicode Compatibility Space** | `0x000000`–`0x10FFFF` | 1:1 with Unicode, permanently. New Unicode codepoints appear at the same numeric values. Never remapped. (SUTR-6) |
+| **Unicode Compatibility Space** | `0x000000`-`0x10FFFF` | Unicode's numeric positions. New Unicode codepoints appear at the same values. Effective assignments are SUVMP-versioned: names and allocations may be renamed, merged, relocated or deleted. (SUTR-6) |
 | **System Control Plane (SCP)** | `0x110000`–`0x11FFFF` | Non-printable, in-band kernel directives. Contains the BANcode Registry. Not text. |
 | **Native SuperUnicode Space** | `0x120000`–`0x7FFFFFFF` | OpenWindows native allocations, reached through RNUR coordinates and RCCR tags. |
 

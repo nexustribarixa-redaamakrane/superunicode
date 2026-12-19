@@ -232,10 +232,12 @@ Under this profile every admitted codepoint is a `START` character (there is no
 start/continue distinction), so `suas_sis_is_start_ex` and
 `suas_sis_is_continue_ex` agree.
 
-This gives absolute codepoint immutability: because unassigned codepoints are
-admitted, future bridge assignments never invalidate an existing identifier. The
-drawback is that the class carries no notion of human intelligibility, so
-immutable identifiers cannot rely on script or normalization properties.
+This keeps the class tolerant of bridge growth: because unassigned
+codepoints are admitted, newly assigned bridge codepoints do not retroactively
+invalidate an existing identifier. It is not a permanence guarantee - SUVMP may
+rectify a character's name or allocation at a version, and property data is
+versioned. The class also carries no notion of human intelligibility, so
+identifiers cannot rely on script or normalization properties.
 
 ---
 
@@ -461,8 +463,9 @@ state machine. The reference suite covers, at minimum:
   version.
 - The curated class tables track the Unicode Bridge; a bridge update is a
   **minor** revision and does not change the API.
-- The identifier, whitespace, and syntax sets are guaranteed disjoint and
-  immutable in the same sense as the UAX #31 stability policy.
+- The identifier, whitespace, and syntax sets are guaranteed disjoint. They are
+  versioned with the Unicode data and are not governed by Unicode's Stability
+  Policy; see SUVMP (`sucs_mutability.h`) for what may change between versions.
 
 Current version: **1.0.0** (`SUAS_SIS_SPEC_ID` = `"SUAS-007"`).
 

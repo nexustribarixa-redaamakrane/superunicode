@@ -551,8 +551,8 @@ engine additionally resolves uncurated routable codepoints as `VALID` per §6.
 - **SUAS-013 (SISR)** — System Ideographic Source Registry (the standard whose
   move to the SUAS series freed the SUTS-006 number)
 - **SUTR-0 (SUCS Core)** — the three-space layout, SCP, traps, and Sentinel
-- **SUTR-6 (Unicode Compatibility Bridge)** — the permanent 1:1 guarantee and
-  the Bridge boundary
+- **SUTR-6 (Unicode Compatibility Bridge)** - the positional Unicode bridge and
+  the Bridge boundary (assignments SUVMP-versioned)
 - **SUTR-7 (SUCEM)** — the four-level character encoding model
 - **SUTR-8 (SUCPM)** — the RNUR registry space and property tiers
 - **SUTR-10 (SUCM)** — the conformance model and the zero-allocation mandate

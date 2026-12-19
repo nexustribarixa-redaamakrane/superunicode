@@ -133,7 +133,7 @@ extern "C" {
 /* TRAP and SENTINEL are what separate this mask from the manifest mask in
  * SUAS-011 (SCMS): a manifest cannot name these, an image must be able to
  * describe them. */
-#define SUCD_PLANE_BRIDGE    0x01u /* 0x00000000–0x0010FFFF  (1:1 with Unicode) */
+#define SUCD_PLANE_BRIDGE    0x01u /* 0x00000000–0x0010FFFF  (Unicode positions; SUVMP-versioned) */
 #define SUCD_PLANE_SCP       0x02u /* 0x00110000–0x0011FFFF  (control plane)    */
 #define SUCD_PLANE_NATIVE    0x04u /* 0x00120000–0x7FFFFFEF  (native/neography) */
 #define SUCD_PLANE_RNUR      0x08u /* 0x00160000–0x0016FFFF  (inside NATIVE)    */

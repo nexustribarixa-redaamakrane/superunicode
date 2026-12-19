@@ -74,7 +74,7 @@ typedef uint64_t sucs_ex_char_t;
 
 /* ── Base SUCS zone boundaries (duplicated for freestanding SCSS) ─── */
 #ifndef SUTS_SCSS_ZONE_UNICODE_MAX
-#define SCSS_ZONE_UNICODE_MAX  ((sucs_ex_char_t)0x0010FFFFULL) /* UCB, 1:1 with Unicode */
+#define SCSS_ZONE_UNICODE_MAX  ((sucs_ex_char_t)0x0010FFFFULL) /* UCB positions; assignments SUVMP-versioned */
 #define SCSS_ZONE_SCP_MIN      ((sucs_ex_char_t)0x00110000ULL)
 #define SCSS_ZONE_SCP_MAX      ((sucs_ex_char_t)0x0011FFFFULL)
 #define SCSS_ZONE_NATIVE_MIN   ((sucs_ex_char_t)0x00120000ULL)

@@ -314,14 +314,16 @@ is an application responsibility layered on SUCF-D, not a separate form.
 - **Backward compatibility.** SUCF is **versioned**: the decomposition and
   composition data are fixed to the SUCD version used by a given SuperUnicode
   release. New characters may be added in later versions, but existing
-  canonical mappings never change, so data normalized under an older version
-  remains canonical under the newer one (as in Unicode).
+  canonical mappings are versioned data (SUVMP applies), so data normalized
+  under an older version must be re-checked under a newer one rather than
+  assumed canonical (see SUTR-8 and `sucs_mutability.h`).
 - **Composition version.** A codepoint is excluded from composition if it was
   excluded at the time it was canonically added (post-composition version);
-  the exclusion is permanent for the class of that codepoint.
-- **Stable codepoints.** Certain codepoints are **stable**: they have the same
-  (identity) decomposition and are neither composed into nor decomposed out of
-  in any version.
+  the exclusion applies for that codepoint's class in the versioned
+  normalization data.
+- **Stable codepoints.** Certain codepoints are **stable** within a version:
+  they have the same (identity) decomposition and are neither composed into
+  nor decomposed out of in that version.
 - **Concatenation is not guaranteed closed.** The concatenation of two
   canonically-normalized strings is **not** necessarily canonical: a mark at
   the start of the second segment may compose with, or reorder against, the

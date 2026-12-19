@@ -429,9 +429,10 @@ rather than emit it.
 
 Text objects cover the Base SUCS space `0x00000000`-`0x7FFFFFEF`, excluding
 the SCP and the sixteen terminal values. The Unicode Bridge range
-`0x00000000`-`0x0010FFFF` is permanently 1:1 with Unicode (SUTR-6), so a
-text object may hold any Unicode text without conversion. Native-plane
-codepoints encode as five- or six-byte SUTF-8 sequences.
+`0x00000000`-`0x0010FFFF` uses Unicode's numeric positions (SUTR-6); the
+effective assignment at a position is SUVMP-versioned. A text object may hold
+any Unicode text without conversion. Native-plane codepoints encode as five-
+or six-byte SUTF-8 sequences.
 
 ### 8.4 Boundary conversion
 

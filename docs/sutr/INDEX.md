@@ -24,7 +24,7 @@ implementation evidence, but they never create an obligation.
 | [SUTR-3](SUTR-3-superunicode-storage.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-3.html)) | SuperUnicode Storage — the OWFS/USFS partition policy | 0.1.0 | Repo |
 | [SUTR-4](SUTR-4-extsucs-transport.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-4.html)) | ExtSUCS Transport — vector, vSUTF and e-SUST framing | 0.1.0 | Repo |
 | [SUTR-5](SUTR-5-plugin-lifecycle.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-5.html)) | Plugin Lifecycle & Blob Format — stage, checksum gate, mount, registry | 0.1.0 | Repo |
-| [SUTR-6](SUTR-6-unicode-bridge.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-6.html)) | Unicode Compatibility Bridge — the permanent 1:1 guarantee | 0.1.0 | Repo |
+| [SUTR-6](SUTR-6-unicode-bridge.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-6.html)) | Unicode Compatibility Bridge - the positional bridge (assignments SUVMP-versioned) | 0.1.0 | Repo |
 | [SUTR-7](SUTR-7-sucem.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-7.html)) | SUCEM — the SuperUnicode Character Encoding Model: ACR → SUCS → SUTF → SUST | 0.1.0 | Repo |
 | [SUTR-8](SUTR-8-sucpm.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-8.html)) | SUCPM — the SuperUnicode Character Property Model: tiers, dual lookup engine, bitmask packing | 0.1.0 | Repo |
 | [SUTR-9](SUTR-9-sumnls.md) ([web](https://nexustribarixa-redaamakrane.github.io/superunicode/reports/SUTR-9.html)) | SUMNLS — SuperUnicode Mathematical Notation and Layout Support: math repertoire, O(1) math properties, kernel box-model layout engine | 0.1.0 | Repo |
@@ -41,7 +41,8 @@ implementation evidence, but they never create an obligation.
 ## Core invariants every report honors
 
 - `SUCS_CP` is 31-bit; `sucs_ex_char_t` is 64-bit.
-- `0x000000–0x10FFFF` is permanently 1:1 with Unicode.
+- `0x000000-0x10FFFF` uses Unicode's numeric positions; assignments are
+  SUVMP-versioned.
 - The 16 terminal values `0x7FFFFFF0`–`0x7FFFFFFF` are unallocatable: 15
   trap slots, then the Sentinel at `0x7FFFFFFF`. The last allocatable
   codepoint is `0x7FFFFFEF`.

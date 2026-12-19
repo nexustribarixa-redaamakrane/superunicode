@@ -404,7 +404,7 @@ using the boundaries of SUTR-0:
 
 | Plane | Range | Notes |
 |-------|-------|-------|
-| Bridge | `0x00000000–0x0010FFFF` | permanently 1:1 with Unicode |
+| Bridge | `0x00000000-0x0010FFFF` | Unicode numeric positions; assignments SUVMP-versioned |
 | SCP | `0x00110000–0x0011FFFF` | system directives |
 | Native | `0x00120000–0x7FFFFFEF` | native allocations |
 | RNUR | `0x00160000–0x0016FFFF` | neography carve-out (inside Native) |

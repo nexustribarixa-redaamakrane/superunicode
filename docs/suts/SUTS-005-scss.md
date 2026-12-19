@@ -405,7 +405,7 @@ using the boundaries of SUTR-0:
 
 | Plane | Range | Notes |
 |-------|-------|-------|
-| Bridge | `0x00000000–0x0010FFFF` | permanently 1:1 with Unicode |
+| Bridge | `0x00000000-0x0010FFFF` | Unicode numeric positions; assignments SUVMP-versioned |
 | SCP | `0x00110000–0x0011FFFF` | system directives |
 | Native | `0x00120000–0x7FFFFFEF` | native allocations |
 | RNUR | `0x00160000–0x0016FFFF` | neography carve-out (inside Native) |
@@ -556,8 +556,10 @@ translation unit.
 * Additive fields are appended before the reserved tail or replace it in a
   minor revision; a reader ignores a field it does not know.
 * The curated tables may grow in a minor revision; the order of existing
-  records is stable, and **no codepoint is ever re-keyed to a different
-  verdict**.
+  records is stable. A codepoint's verdict may be revised only by a versioned
+  data revision: SuperUnicode does not adopt Unicode's Stability Policy
+  (SUVMP, `sucs_mutability.h`), and a re-keying is recorded in the versioned
+  data rather than applied silently.
 * Removing a record or re-pointing a skeleton is a major revision and is
   avoided.
 
@@ -677,8 +679,8 @@ concatenates a Latin prefix with a Native logograph is rejected by
 - **SUTS-004 (SIVD)** — System Ideographic Variation Database (the sibling
   binary-compiled kernel primitive)
 - **SUTR-0 (SUCS Core)** — the three-space layout, SCP, traps, and Sentinel
-- **SUTR-6 (Unicode Compatibility Bridge)** — the permanent 1:1 guarantee and
-  the Bridge boundary SCSS protects
+- **SUTR-6 (Unicode Compatibility Bridge)** - the positional Unicode bridge and
+  the Bridge boundary SCSS protects (assignments SUVMP-versioned)
 - **SUTR-7 (SUCEM)** — the four-level character encoding model
 - **SUTR-8 (SUCPM)** — the RNUR registry space and property tiers
 - **SUTR-10 (SUCM)** — the conformance model and the zero-allocation mandate

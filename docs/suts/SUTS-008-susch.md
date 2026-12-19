@@ -727,7 +727,7 @@ and the mask of defined bits is `SUSCH_WARN_MASK_DEFINED` (`0x000F`).
   the confusable skeleton model)
 - **SUTR-0 (SUCS Core)** - the three-space layout, SCP, traps, and Sentinel
 - **SUTR-1 (SUTF)** - the "No Surrogates" invariant
-- **SUTR-6 (Unicode Compatibility Bridge)** - the permanent 1:1 guarantee
+- **SUTR-6 (Unicode Compatibility Bridge)** - the positional Unicode bridge (assignments SUVMP-versioned)
 - **SUTR-7 (SUCEM)** - the four-level character encoding model
 - **SUTR-8 (SUCPM)** - the RNUR registry space and property tiers
 - **SUTR-10 (SUCM)** - the conformance model and the zero-allocation mandate
