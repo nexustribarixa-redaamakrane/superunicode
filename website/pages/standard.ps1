@@ -24,7 +24,7 @@ $Pages['standard/index'] = @{
         @{ t = 'h2'; html = 'Core invariants' }
         @{ t = 'ul'; items = @(
             '<span class="mono">SUCS_CP</span> is 31-bit; <span class="mono">sucs_ex_char_t</span> is 64-bit.'
-            '<span class="mono">0x000000&ndash;0x10FFFF</span> is permanently 1:1 with Unicode.'
+            '<span class="mono">0x000000&ndash;0x10FFFF</span> uses Unicode&rsquo;s numeric positions; assignments are SUVMP-versioned.'
             '<span class="mono">0x7FFFFFFF</span> is the Sentinel; the terminal 16 values <span class="mono">0x7FFFFFF0&ndash;0x7FFFFFFF</span> are never allocated.'
             'Plugin codepoints live in the Native plane (<span class="mono">0x120000&ndash;0x7FFFFFEF</span>) or strictly above <span class="mono">0x7FFFFFFF</span>, and mount only after the boot checksum gate.'
         ) }
@@ -46,7 +46,7 @@ $Pages['standard/what-is'] = @{
         @{ t = 'h2'; html = 'What it contains' }
         @{ t = 'ul'; items = @(
             '<strong>A character system.</strong> Codepoints in a 31-bit space, organized into a fixed hierarchy.'
-            '<strong>A Unicode bridge.</strong> The low range is permanently 1:1 with Unicode.'
+            '<strong>A Unicode bridge.</strong> The low range uses Unicode&rsquo;s numeric positions; assignments are SUVMP-versioned.'
             '<strong>Machine instructions.</strong> Codepoints can be instructions that the kernel executes, not just glyphs.'
             '<strong>A database.</strong> Every codepoint, block, property, name and mapping is machine-readable (SUCD).'
             '<strong>Storage and transport.</strong> Framing (SUTF), serialization (SUST), storage (OWFS/USFS) and extended transport (vsutf/e-SUST).'

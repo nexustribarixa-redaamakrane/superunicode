@@ -50,7 +50,7 @@
 <p>This report specifies the mathematical character repertoire and its mapping into the Bridge and the Native Math ExtSUCS Space, the <span class='mono'>Math</span> and <span class='mono'>MathClass</span> properties and their bitmask packing, the kernel box-model layout algorithm, and the System Control Plane math directives. It does <strong>not</strong> define a document markup language, a serialization format, or a font file format. MathML, TeX, and OpenMath remain higher-level protocols (SUTR-8 §6.3); SUF remains the font container (SUTR-4); and the property model that carries <span class='mono'>Math</span> and <span class='mono'>MathClass</span> is SUTR-8 (SUCPM).</p>
 <h3>1.3 Key architectural concepts</h3>
 <p><strong>1.3.1 Mathematical alphanumeric and symbol mapping</strong></p>
-<p>The mathematical repertoire is mapped in two tiers. Everything the Unicode repertoire already carries is preserved as a permanent 1:1 Bridge mapping (SUTR-6): the Mathematical Alphanumeric Symbols block <span class='mono'>0x1D400&ndash;0x1D7FF</span>, the Mathematical Operators block <span class='mono'>0x2200&ndash;0x22FF</span>, and the surrounding symbol blocks. Everything the repertoire does <strong>not</strong> carry &mdash; additional alphabet styles, native Greek and multi-script math alphabets, large operator assembly parts, and native fences &mdash; is allocated in the <strong>Native Math ExtSUCS Space <span class='mono'>0x00170000&ndash;0x0017FFFF</span></strong> (§3).</p>
+<p>The mathematical repertoire is mapped in two tiers. Everything the Unicode repertoire already carries is preserved at the same Bridge positions (SUTR-6); the effective assignment at a position is SUVMP-versioned. The repertoire includes the Mathematical Alphanumeric Symbols block <span class='mono'>0x1D400-0x1D7FF</span>, the Mathematical Operators block <span class='mono'>0x2200-0x22FF</span>, and the surrounding symbol blocks. Everything the repertoire does <strong>not</strong> carry &mdash; additional alphabet styles, native Greek and multi-script math alphabets, large operator assembly parts, and native fences &mdash; is allocated in the <strong>Native Math ExtSUCS Space <span class='mono'>0x00170000&ndash;0x0017FFFF</span></strong> (§3).</p>
 <p><strong>1.3.2 O(1) property flags in SUCD</strong></p>
 <p>Every mathematical character carries two properties that a layout engine reads on the hot path: the binary <span class='mono'>Math</span> property and the enumerated <span class='mono'>MathClass</span> property, whose values mark an operator as unary, binary, relational, a fence delimiter, a big operator, punctuation, or ordinary. Both are packed into the SUCPM masks (SUTR-8 §5) so classification is a single mask test with no table walk and no heap (§4).</p>
 <p><strong>1.3.3 Kernel box-model and layout engine</strong></p>
@@ -66,8 +66,8 @@
 </tr></thead><tbody>
 <tr>
 <td>Math repertoire (Bridge)</td>
-<td><span class='mono'>0x1D400&ndash;0x1D7FF</span>, <span class='mono'>0x2200&ndash;0x22FF</span>, symbol blocks</td>
-<td>Permanent 1:1 Bridge mapping (SUTR-6)</td>
+<td><span class='mono'>0x1D400-0x1D7FF</span>, <span class='mono'>0x2200-0x22FF</span>, symbol blocks</td>
+<td>Bridge positions (SUTR-6); SUVMP-versioned assignments</td>
 <td>Repertoire, charts, SUCD</td>
 </tr>
 <tr>
@@ -112,7 +112,7 @@
 <td>SUTR-0</td>
 </tr>
 <tr>
-<td>Permanent 1:1 Unicode Bridge</td>
+<td>Positional Unicode Bridge (SUVMP-versioned)</td>
 <td>SUTR-6</td>
 </tr>
 <tr>
@@ -239,8 +239,8 @@
 <h3>2.4 Plain-text and encoded math</h3>
 <p>A higher-level protocol may encode a formula as a linear string of math-alphanumeric characters and operators. Because the style lives in the characters and the structure is carried by SCP directives (§6), such a linear form is a complete, self-describing input to the layout engine. Markup languages (TeX, MathML, OpenMath) remain supported but are not required; they compile down to the same characters and directives.</p>
 <h2>3. Mathematical alphanumeric and symbol mapping</h2>
-<h3>3.1 The Bridge mappings are permanent</h3>
-<p>The Bridge (SUTR-6) guarantees a permanent 1:1 mapping between <span class='mono'>0x000000&ndash;0x10FFFF</span> and Unicode. SUMNLS allocates <strong>no</strong> character inside the Bridge; it consumes the existing mappings unchanged. In particular:</p>
+<h3>3.1 The Bridge positions are fixed; the assignments are versioned</h3>
+<p>The Bridge (SUTR-6) fixes the numeric correspondence between <span class='mono'>0x000000-0x10FFFF</span> and Unicode. SUMNLS allocates <strong>no</strong> character inside the Bridge; it consumes the existing assignment at a declared SuperUnicode version unchanged. SUVMP may rename, merge, relocate or delete a Bridge assignment by a versioned rule, without ever renumbering a position. In particular:</p>
 <ul>
 <li>the Mathematical Alphanumeric Symbols block <span class='mono'>0x1D400&ndash;0x1D7FF</span> keeps its exact Unicode layout, so a style variant is addressed by its Unicode-assigned codepoint;</li>
 <li>the operator and symbol blocks keep theirs;</li>
@@ -823,7 +823,7 @@
 <li><strong>Directive IDs are fixed.</strong> The <span class='mono'>0x00110030&ndash;0x0011003F</span> assignment of §6.1 is a closed enumeration; a new structural directive requires a new block.</li>
 <li><strong>Property values may grow.</strong> The <span class='mono'>MathClass</span> set may gain values in a future version; an existing value never changes meaning.</li>
 <li><strong>Geometry is stable per font.</strong> A font's math constants and stretch data are stable within a font version; a font update may change them and the engine follows.</li>
-<li><strong>Bridge is permanent.</strong> No Bridge math character is ever re-mapped or re-classified in a way that changes its identity (SUTR-6).</li>
+<li><strong>Bridge positions are fixed.</strong> No Bridge math character is ever renumbered. SUVMP may rename, merge, relocate or delete a Bridge assignment at a version (SUTR-6; <span class='mono'>sucs_mutability.h</span>).</li>
 </ul>
 <h2>11. Compliance matrix</h2>
 <div class="table-wrap"><table class="plain"><thead><tr>

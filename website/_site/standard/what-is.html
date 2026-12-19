@@ -36,7 +36,7 @@
 <h2>What it contains</h2>
 <ul>
 <li><strong>A character system.</strong> Codepoints in a 31-bit space, organized into a fixed hierarchy.</li>
-<li><strong>A Unicode bridge.</strong> The low range is permanently 1:1 with Unicode.</li>
+<li><strong>A Unicode bridge.</strong> The low range uses Unicode&rsquo;s numeric positions; assignments are SUVMP-versioned.</li>
 <li><strong>Machine instructions.</strong> Codepoints can be instructions that the kernel executes, not just glyphs.</li>
 <li><strong>A database.</strong> Every codepoint, block, property, name and mapping is machine-readable (SUCD).</li>
 <li><strong>Storage and transport.</strong> Framing (SUTF), serialization (SUST), storage (OWFS/USFS) and extended transport (vsutf/e-SUST).</li>

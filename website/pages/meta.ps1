@@ -374,7 +374,7 @@ $Pages['glossary'] = @{
              @('<strong>Plane</strong>', '256 offsets = 65,536 codepoints; plane = <span class="mono">CP &gt;&gt; 8 &amp; 0xFF</span>.')
              @('<strong>District</strong>', '256 planes = 16,777,216 codepoints; district = <span class="mono">CP &gt;&gt; 16 &amp; 0xFF</span>.')
              @('<strong>Zone</strong>', '256 districts; zone = <span class="mono">CP &gt;&gt; 24 &amp; 0x7F</span>. The top bit field, 128 zones total.')
-            @('<strong>Unicode Compatibility Space</strong>', '<span class="mono">0x000000&ndash;0x10FFFF</span>, permanently 1:1 with Unicode.')
+            @('<strong>Unicode Compatibility Space</strong>', '<span class="mono">0x000000&ndash;0x10FFFF</span>, Unicode numeric positions; assignments SUVMP-versioned.')
             @('<strong>System Control Plane (SCP)</strong>', '<span class="mono">0x110000&ndash;0x11FFFF</span>; machine instructions, host of the BANcode Registry.')
             @('<strong>BANcode Registry</strong>', 'The BANcode, WARNcode, COMcode and SOFTcode diagnostic blocks.')
             @('<strong>Trap</strong>', '<span class="mono">0x7FFFFFF0&ndash;0x7FFFFFFE</span>; raises the stream into diagnostics.')

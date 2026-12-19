@@ -831,13 +831,13 @@ deprecated instead, and the interpretation of existing documents is unchanged.
 **7.2.2 Stability of result when applying the property**
 
 Stability of result is the characteristic of a stable property. Once a
-character is encoded, its CCC and decomposition are stable with respect to
-normalization: if a string contains only characters from a given version and is
-normalized under that version, a future property correction can change that.
-SuperUnicode does not adopt Unicode's Stability Policy: property data is
-versioned, and corrections are versioned operations under SUVMP
-(`sucs_mutability.h`), provided the mistake is obvious and any alternative
-would violate the character's identity.
+character is encoded, its CCC and decomposition are normally stable with
+respect to normalization: if a string contains only characters from a given
+version and is normalized under that version, it usually stays normalized.
+SuperUnicode does not adopt Unicode's Stability Policy, however: a future
+property correction can change that, and corrections are versioned operations
+under SUVMP (`sucs_mutability.h`), provided the mistake is obvious and any
+alternative would violate the character's identity.
 
 **7.2.3 Stability of the set of values**
 

@@ -25,7 +25,7 @@ $Pages['index'] = @{
         @{ t = 'h2'; html = 'Why SuperUnicode?' }
         @{ t = 'grid'; cards = @(
             @{ title = 'Native';       html = 'The kernel speaks one character system end-to-end. No code pages, no transcoding layers, no ambiguity.' }
-            @{ title = 'Unicode-compatible'; html = 'The low range is a permanent 1:1 bridge. Every Unicode codepoint exists in SuperUnicode with the same value.' }
+            @{ title = 'Unicode-compatible'; html = 'The low range uses Unicode&rsquo;s numeric positions. Every Unicode codepoint has the same numeric value in SuperUnicode; assignments are versioned by SUVMP.' }
             @{ title = 'Instruction-grade';  html = 'Codepoints can be machine instructions. The SCP gives the kernel diagnostics, traps and control, not just text.' }
             @{ title = 'Unbounded';    html = 'ExtSUCS has no ceiling. Plugins declare ranges in the Native plane or above <span class="mono">0x7FFFFFFF</span> and mount them securely at boot.' }
         ) }
@@ -78,7 +78,7 @@ $Pages['main'] = @{
         ) }
         @{ t = 'h2'; html = 'How the space is organized' }
         @{ t = 'spaces'; items = @(
-            @{ cls = 'u'; title = 'Unicode Compatibility Space'; range = '0x000000 &ndash; 0x10FFFF'; html = '1:1 with Unicode, forever &mdash; even when Unicode publishes new versions or codepoints.' }
+            @{ cls = 'u'; title = 'Unicode Compatibility Space'; range = '0x000000 &ndash; 0x10FFFF'; html = 'Unicode&rsquo;s numeric positions, even when Unicode publishes new versions or codepoints; assignments are versioned by SUVMP.' }
             @{ cls = 's'; title = 'System Control Plane'; range = '0x110000 &ndash; 0x11FFFF'; html = 'Machine instructions. Hosts the BANcode Registry (diagnostics, WARN/COM/SOFT codes).' }
             @{ cls = 'g'; title = 'Native SuperUnicode Space'; range = '0x120000 &ndash; 0x7FFFFFEF'; html = 'OpenWindows&rsquo; own allocations &mdash; and plugin-claimed ranges. Above the Sentinel, ExtSUCS extends without limit.' }
         ) }

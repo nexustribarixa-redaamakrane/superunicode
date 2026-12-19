@@ -66,7 +66,7 @@
 <tr>
 <td>Level 1</td>
 <td>Unicode Bridge Conformance</td>
-<td>Permanent 1:1 bridge equivalence, zero normalization drift</td>
+<td>Positional bridge equivalence, zero normalization drift, SUVMP-versioned assignments</td>
 </tr>
 <tr>
 <td>Level 2</td>
@@ -99,7 +99,7 @@
 <tr>
 <td>Bridge equivalence</td>
 <td>Level 1</td>
-<td>1:1 round-trip over <span class='mono'>0x000000&ndash;0x10FFFF</span>, no drift</td>
+<td>Positional round-trip over <span class='mono'>0x000000&ndash;0x10FFFF</span>, no drift (assignments SUVMP-versioned)</td>
 <td><span class='mono'>ctest</span></td>
 </tr>
 <tr>
@@ -152,7 +152,7 @@
 <td>SUTR-5</td>
 </tr>
 <tr>
-<td>Permanent 1:1 bridge guarantee</td>
+<td>Positional Unicode bridge (assignments SUVMP-versioned)</td>
 <td>SUTR-6</td>
 </tr>
 <tr>
@@ -206,11 +206,11 @@
 </ol>
 <p>Level 0 is the floor. A subsystem that allocates on the hot path, that scans in variable time, or that lets an SCP marker through an invariant is not Level-0 conformant even if its output is otherwise correct.</p>
 <h3>3.2 Level 1 &mdash; Unicode Bridge Conformance</h3>
-<p><strong>Level 1 (Unicode Bridge Conformance):</strong> guarantees permanent, invariant 1:1 round-trip equivalence across the <span class='mono'>0x000000&ndash;0x10FFFF</span> bridge range under SUTR-6, with zero normalization drift.</p>
+<p><strong>Level 1 (Unicode Bridge Conformance):</strong> guarantees positional round-trip equivalence across the <span class='mono'>0x000000&ndash;0x10FFFF</span> bridge range under SUTR-6, with zero normalization drift within a declared SuperUnicode version. It does not guarantee that assignments are permanent: SUVMP may rectify a Bridge character at a later version.</p>
 <p>A Level-1 unit must:</p>
 <ol>
 <li>satisfy Level 0;</li>
-<li>preserve the permanent <strong>1:1</strong> correspondence between Bridge codepoints and their Unicode scalar values (SUTR-6); no Bridge codepoint may be re-mapped, merged, or aliased;</li>
+<li>preserve the <strong>positional</strong> correspondence between Bridge codepoints and their Unicode scalar values (SUTR-6): a Bridge codepoint is never renumbered. Effective names and allocations are resolved through SUVMP at the declared SuperUnicode version, and a merged, relocated or deleted assignment must not be presented as an active independent character;</li>
 <li>round-trip <strong>losslessly</strong>: decoding an encoded Bridge stream and re-encoding it reproduces the original codepoint sequence exactly, with no insertion, deletion, or reordering;</li>
 <li>exhibit <strong>zero normalization drift</strong>: text that is in a Normalization Form before a transform is in the same form after any Bridge-preserving transform, in agreement with SUCF (SUAS-004);</li>
 <li>report any codepoint the Bridge does not carry &mdash; above <span class='mono'>0x10FFFF</span> &mdash; as <strong>Native</strong>, never as a Bridge character.</li>
@@ -301,7 +301,7 @@
 <p><strong>SUCM-C1.</strong> A process that purports to implement a SuperUnicode conformance tier shall claim that tier by name (<span class='mono'>L0</span>, <span class='mono'>L1</span>, or <span class='mono'>L2</span>) in a published manifest (§8), and shall claim no tier whose clauses it does not satisfy.</p>
 <p><strong>SUCM-C2.</strong> A process that claims a tier shall satisfy every clause of that tier and of every lower tier (§3.4); the tiers are cumulative.</p>
 <p><strong>SUCM-C3.</strong> A process that claims a core engine shall hold the zero-allocation and O(1) mandate of §4 for that engine's entire public surface.</p>
-<p><strong>SUCM-C4.</strong> A process that claims Level 1 shall preserve the permanent 1:1 Bridge guarantee of SUTR-6, with zero normalization drift.</p>
+<p><strong>SUCM-C4.</strong> A process that claims Level 1 shall preserve the positional Unicode Bridge of SUTR-6 with zero normalization drift, and shall resolve Bridge assignments through SUVMP at the declared SuperUnicode version.</p>
 <p><strong>SUCM-C5.</strong> A process that claims Level 2 shall enforce the Native-plane range gate and the SUTR-5 integrity gate before mount, and shall resolve PUA neography to the <span class='mono'>0x00160000&ndash;0x0016FFFF</span> carve-out.</p>
 <p><strong>SUCM-C6.</strong> A process shall not publish a conformance claim that is not backed by a passing gate record (§7); an unproven claim is void.</p>
 <p>Conformance to these clauses does not constrain a process from offering <em>informal</em> extensions &mdash; additional engines, higher-level parsers, host-side tooling &mdash; provided such extensions are not described as part of the standard and do not weaken a claimed tier.</p>
@@ -321,7 +321,7 @@
 <p><strong>SUCM-R6.</strong> <strong>Bounded.</strong> Every core engine declares a compile-time memory class and time class, and holds them under test (§4.2).</p>
 <p><strong>SUCM-R7.</strong> <strong>Single pass.</strong> Every core engine consumes each input unit once and carries bounded state (§4.3).</p>
 <p><strong>SUCM-R8.</strong> <strong>SCP invariance.</strong> No System Control Plane marker may be admitted as identifier text, user text, a property value, a canonical input, or a break opportunity. An SCP marker is either decoded as a directive by its owner or rejected, never silently absorbed.</p>
-<p><strong>SUCM-R9.</strong> <strong>Bridge 1:1.</strong> The bridge range <span class='mono'>0x000000&ndash;0x10FFFF</span> is permanently 1:1 with Unicode; round-trips are lossless and drift-free (§3.2).</p>
+<p><strong>SUCM-R9.</strong> <strong>Bridge positions.</strong> The bridge range <span class='mono'>0x000000-0x10FFFF</span> uses Unicode's numeric positions; round-trips are lossless and drift-free. Assignments are SUVMP-versioned and may be renamed, merged, relocated or deleted without renumbering (§3.2).</p>
 <p><strong>SUCM-R10.</strong> <strong>Native gate.</strong> Plugin codepoints are allocated only in <span class='mono'>0x00120000&ndash;0x7FFFFFEF</span> or above <span class='mono'>0x7FFFFFFF</span>; trap slots and the Sentinel are unallocatable (§3.3).</p>
 <p><strong>SUCM-R11.</strong> <strong>Integrity gate.</strong> A plugin mounts only after its CRC32c or Fletcher-64 checksum matches its declared digest (SUTR-5).</p>
 <p><strong>SUCM-R12.</strong> <strong>Neography mapping.</strong> PUA neography resolves to the <span class='mono'>0x00160000&ndash;0x0016FFFF</span> carve-out, deterministically and without aliasing a Bridge character (§3.3).</p>
@@ -373,7 +373,7 @@
 <li><strong>Time class is a claim, not a hope.</strong> A memory/time class is declared at compile time and asserted by the suite; an engine that cannot state its class cannot claim a tier.</li>
 <li><strong>SCP is decoded once.</strong> A marker is either consumed by its owning directive decoder or rejected at the tier boundary; it is never pushed into an invariant.</li>
 <li><strong>The gates are the contract.</strong> The clauses of §5&ndash;§6 are meaningful only because §7 turns them into a pass/fail signal. Read together, they are the compliance surface.</li>
-<li><strong>Bridge is forever.</strong> The Level-1 guarantee is permanent and versionless: no future release re-maps a Bridge codepoint (SUTR-6).</li>
+<li><strong>Bridge positions are fixed; assignments are not.</strong> Level-1 conformance is positional: no future release renumbers a Bridge codepoint. SUVMP may rectify its name or allocation at a version (SUTR-6; <span class='mono'>sucs_mutability.h</span>).</li>
 <li><strong>Plugins fail closed.</strong> A plugin that cannot prove its range and its checksum contributes nothing; it never degrades to a partial mount.</li>
 <li><strong>Order is normative.</strong> Build, then test, then docs, then image (§7.4). A gate run out of order is not evidence.</li>
 <li><strong>Case is not load-bearing.</strong> §2.3 describes a claim identifier as "an uppercase ASCII string", but every example in this report writes the unit in lower case (<span class='mono'>L1/sucf/0.1.0</span>, <span class='mono'>L0/sis/0.1.0</span>). The implementation therefore accepts letters in either case and matches the tier component case-insensitively, so that the report's own examples are valid claims.</li>
@@ -392,7 +392,7 @@
 <li><strong>Never absorb an SCP marker.</strong> Decode it or reject it; silence is a defect.</li>
 </ol>
 <h2>11. Stability and versioning</h2>
-<p>SUCM inherits the SUCS stability guarantees (SUTR-0) and the bridge permanence (SUTR-6), and adds the following:</p>
+<p>SUCM inherits the positional Unicode bridge of SUTR-0 and SUTR-6. It does not inherit Unicode's Stability Policy: character assignments are governed by SUVMP (<span class='mono'>sucs_mutability.h</span>) and may be rectified at a version. SUCM adds the following:</p>
 <ul>
 <li><strong>Tier count is fixed at three.</strong> The tier set <span class='mono'>L0</span>, <span class='mono'>L1</span>, <span class='mono'>L2</span> is a closed enumeration; a future tier is appended, never inserted, and never renumbers an existing tier.</li>
 <li><strong>Clause identifiers are stable.</strong> <span class='mono'>SUCM-Dn</span>, <span class='mono'>SUCM-Cn</span>, and <span class='mono'>SUCM-Rn</span> are never renumbered; a withdrawn clause is marked and never reused.</li>
@@ -438,7 +438,7 @@
 <td>SUCM-R8; §3.1</td>
 </tr>
 <tr>
-<td>Bridge range is permanently 1:1</td>
+<td>Bridge positions fixed; assignments SUVMP-versioned</td>
 <td>Yes</td>
 <td>SUCM-C4, R9; §3.2</td>
 </tr>
@@ -508,7 +508,7 @@
 <tr>
 <td>SUTR-6</td>
 <td>Unicode Compatibility Bridge</td>
-<td>Permanent 1:1 codepoint mapping guarantee (<span class='mono'>0x000000&ndash;0x10FFFF</span>)</td>
+<td>Positional codepoint mapping (<span class='mono'>0x000000&ndash;0x10FFFF</span>); assignments SUVMP-versioned</td>
 </tr>
 <tr>
 <td>SUTR-7</td>

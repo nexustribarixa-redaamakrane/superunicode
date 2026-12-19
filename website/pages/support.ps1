@@ -152,7 +152,7 @@ $Pages['faq/compatibility'] = @{
     h1      = 'FAQ &mdash; <span class="grad">Compatibility</span>'
     body    = @(
         @{ t = 'p'; html = '<strong>Is SuperUnicode compatible with Unicode?</strong>' }
-        @{ t = 'p'; html = 'Yes. Codepoints <span class="mono">0x000000&ndash;0x10FFFF</span> are 1:1 with Unicode &mdash; the <em>Unicode Compatibility Space</em>. The guarantee is permanent: even if Unicode releases a new version or assigns new codepoints, this range still matches Unicode exactly.' }
+        @{ t = 'p'; html = 'Yes. Codepoints <span class="mono">0x000000&ndash;0x10FFFF</span> use Unicode&rsquo;s numeric positions &mdash; the <em>Unicode Compatibility Space</em>. New Unicode versions and codepoints keep the same numbers. Character assignments are versioned by SUVMP, so names and allocations may be rectified; see SUTR-6.' }
         @{ t = 'p'; html = '<strong>Will new Unicode codepoints break SuperUnicode?</strong>' }
         @{ t = 'p'; html = 'No. The bridge is defined by position, not by version. A codepoint&rsquo;s meaning in SuperUnicode is fixed at <span class="mono">0x000000&ndash;0x10FFFF</span>; when Unicode grows, SuperUnicode simply remains in sync with the same numeric values.' }
         @{ t = 'p'; html = '<strong>Can a SuperUnicode string be passed to a Unicode API?</strong>' }

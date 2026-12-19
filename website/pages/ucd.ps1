@@ -55,7 +55,7 @@ $Pages['ucd/properties'] = @{
     body      = @(
         @{ t = 'p'; html = 'Properties are stored in <span class="mono">Props/PropList.txt</span> and the derived tables under <span class="mono">Derived/</span>. The starter set for 0.1.0:' }
         @{ t = 'table'; head = @('Property', 'Scope', 'Meaning'); rows = @(
-                @('<span class="mono">Unicode_Bridged</span>', '<span class="mono">0x000000&ndash;0x10FFFF</span>', 'Value is 1:1 with Unicode')
+                @('<span class="mono">Unicode_Bridged</span>', '<span class="mono">0x000000&ndash;0x10FFFF</span>', 'Value uses Unicode&rsquo;s numeric positions')
                 @('<span class="mono">Control_Plane</span>', '<span class="mono">0x110000&ndash;0x11FFFF</span>', 'Member of the SCP')
                 @('<span class="mono">Diagnostic_BAN / WARN / COM / SOFT</span>', 'BANcode registry blocks', 'Member of a diagnostic registry block')
                 @('<span class="mono">Printable</span>', '<span class="mono">0x120000&ndash;0x7FFFFFEF</span>', 'Advances the cursor')

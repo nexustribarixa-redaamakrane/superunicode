@@ -98,7 +98,7 @@
 <p>So the correct chain is <span class='mono'>codepoint &lt; plane &lt; district &lt; zone</span>, with Block and Range as orthogonal semantic overlays. A document that writes <span class='mono'>codepoint &lt; block &lt; range &lt; plane &lt; district &lt; zone &lt; territory</span> has invented two address levels that do not exist.</p>
 <h2>2. Scope</h2>
 <p>SUTR-0 defines the coded character set itself &mdash; the mapping from abstract characters to integers, and the structure of that integer space. It does not define how codepoints are framed (SUTR-1, SUTF), serialized (SUTR-4, SUST), stored (SUTR-3), or extended beyond 31 bits (SUTR-5, plugin space). It does not define the abstract characters themselves (SUTR-7, Level 1 / ACR).</p>
-<p>The one guarantee SUTR-0 makes about Unicode &mdash; that <span class='mono'>0x000000</span>&ndash;<span class='mono'>0x10FFFF</span> is 1:1 with Unicode, permanently &mdash; is specified in full by SUTR-6 and summarized here only as the ownership boundary of §3.</p>
+<p>The one guarantee SUTR-0 makes about Unicode &mdash; that <span class='mono'>0x000000</span>-<span class='mono'>0x10FFFF</span> uses Unicode's numeric positions &mdash; is specified in full by SUTR-6 and summarized here only as the ownership boundary of §3. The effective character assignment at those positions is versioned by SUVMP and is not guaranteed frozen.</p>
 <h2>3. Definitions</h2>
 <ul>
 <li><strong>ED1 &mdash; <span class='mono'>SUCS_CP</span>.</strong> The Base SUCS codepoint type: a <span class='mono'>uint32_t</span> carrying 31 significant bits.</li>
@@ -118,8 +118,8 @@
 </tr></thead><tbody>
 <tr>
 <td><strong>Unicode Compatibility Space</strong></td>
-<td><span class='mono'>0x000000</span>&ndash;<span class='mono'>0x10FFFF</span></td>
-<td>1:1 with Unicode, permanently. New Unicode codepoints appear at the same numeric values. Never remapped. (SUTR-6)</td>
+<td><span class='mono'>0x000000</span>-<span class='mono'>0x10FFFF</span></td>
+<td>Unicode's numeric positions. New Unicode codepoints appear at the same values. Effective assignments are SUVMP-versioned: names and allocations may be renamed, merged, relocated or deleted. (SUTR-6)</td>
 </tr>
 <tr>
 <td><strong>System Control Plane (SCP)</strong></td>

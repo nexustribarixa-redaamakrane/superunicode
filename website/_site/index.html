@@ -46,7 +46,7 @@
 <h2>Why SuperUnicode?</h2>
 <div class="grid">
 <div class='card'><h3>Native</h3><p>The kernel speaks one character system end-to-end. No code pages, no transcoding layers, no ambiguity.</p></div>
-<div class='card'><h3>Unicode-compatible</h3><p>The low range is a permanent 1:1 bridge. Every Unicode codepoint exists in SuperUnicode with the same value.</p></div>
+<div class='card'><h3>Unicode-compatible</h3><p>The low range uses Unicode&rsquo;s numeric positions. Every Unicode codepoint has the same numeric value in SuperUnicode; assignments are versioned by SUVMP.</p></div>
 <div class='card'><h3>Instruction-grade</h3><p>Codepoints can be machine instructions. The SCP gives the kernel diagnostics, traps and control, not just text.</p></div>
 <div class='card'><h3>Unbounded</h3><p>ExtSUCS has no ceiling. Plugins declare ranges in the Native plane or above <span class="mono">0x7FFFFFFF</span> and mount them securely at boot.</p></div>
 </div>
